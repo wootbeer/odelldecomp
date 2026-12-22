@@ -689,6 +689,12 @@ static void track_key(WPARAM vk)
             if (i >= 0) {
                 set_sel(level, i);
                 choose(level);
+            } else if (level == 0 && (i = mnemonic(T.bar, (int)vk)) >= 0) {
+                /* Alt, then a letter: Alt alone has opened the first menu already, which Windows does not do */
+                T.keyboard = 1;
+                select_bar(i);
+                if (T.depth)
+                    set_sel(0, next_item(T.m[0], -1, 1));
             }
         }
         break;
