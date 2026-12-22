@@ -2,8 +2,11 @@
 
     BC31_DIR=... python decomp/tools/link.py [-k DIR]
 
--k keeps everything that was built (objects, map, EXE) in DIR.
+-k keeps everything that was built (objects, map, EXE) in DIR. The resources (dialogs, menus, icons, sounds) are not in
+this repository: they are taken from your own ODELL.EXE. As in the original, the program is linked with debug
+information, RLINK adds the resources and TDSTRIP takes the debug information away again.
 """
+import hashlib
 import os
 import re
 import shutil
@@ -16,7 +19,30 @@ sys.path.insert(0, HERE)
 from match import FLAGS, MATCH, order  # noqa: E402
 from odtool import NE, game_file       # noqa: E402
 
-TLINK = os.environ.get('TLINK_FLAGS', '/Twe /c /s')
+TLINK = os.environ.get('TLINK_FLAGS', '/Twe /c /s /v')
+NAMES = {0xff01: b'IMAGE', 0xff02: b'PALETTE', 0xff03: b'SOUND', 0xff04: b'TEXT'}       # what the name table says
+
+
+def resources():
+    """the resources of the original as a .RES file"""
+    d = open(game_file('ODELL.EXE'), 'rb').read()
+
+    def w(i):
+        return int.from_bytes(d[i:i + 2], 'little')
+    ne = w(0x3c)
+    i = ne + w(ne + 0x24)
+    shift, i, out = w(i), i + 2, []
+    while w(i):
+        kind, count = w(i), w(i + 2)
+        i += 8
+        for _ in range(count):
+            at, size, flags, ident = w(i) << shift, w(i + 2) << shift, w(i + 4), w(i + 6)
+            i += 12
+            if kind != 0x800f:                          # the name table: RLINK writes it
+                name = NAMES[kind] + b'\0' if kind in NAMES else b'\xff' + (kind & 0x7fff).to_bytes(2, 'little')
+                out.append(name + b'\xff' + (ident & 0x7fff).to_bytes(2, 'little') + flags.to_bytes(2, 'little')
+                           + size.to_bytes(4, 'little') + d[at:at + size])
+    return b''.join(out)
 
 
 def build(tmp):
@@ -25,7 +51,7 @@ def build(tmp):
     for f in os.listdir(MATCH):
         data = open(os.path.join(MATCH, f), 'rb').read().replace(b'\r\n', b'\n').replace(b'\n', b'\r\n')
         open(os.path.join(tmp, f.upper()), 'wb').write(data)
-    shutil.copy(os.path.join(bc, 'BIN', 'WINSTUB.EXE'), tmp)
+    open(os.path.join(tmp, 'ODELL.RES'), 'wb').write(resources())
     bat = []
     for f in src:
         b = f.split('.')[0].upper()
@@ -36,6 +62,8 @@ def build(tmp):
     rsp = ' +\r\n'.join(lines) + '\r\nODELL.EXE\r\nODELL.MAP\r\nC:\\LIB\\IMPORT.LIB C:\\LIB\\MATHWL.LIB C:\\LIB\\CWL.LIB\r\nODELL.DEF\r\n'
     open(os.path.join(tmp, 'LINK.RSP'), 'w', newline='').write(rsp)
     bat.append(f'C:\\BIN\\TLINK.EXE {TLINK} @LINK.RSP > LINK.TXT')
+    bat.append('C:\\BIN\\RLINK.EXE -t -31 ODELL.RES ODELL.EXE > RLINK.TXT')
+    bat.append('C:\\BIN\\TDSTRIP.EXE ODELL.EXE > STRIP.TXT')
     open(os.path.join(tmp, 'GO.BAT'), 'w', newline='').write('\r\n'.join(bat) + '\r\n')
     conf = os.path.join(tmp, 'db.conf')
     open(conf, 'w').write(f'[dosbox]\nmemsize=32\n[cpu]\ncore=dynamic\ncycles=max\n[mixer]\nnosound=true\n[autoexec]\n'
@@ -61,7 +89,13 @@ def compare(exe):
         good &= ok
         print(f'segment {i:2}: ' + ('identical' if ok else f'{len(x.data)} bytes, original {len(y.data)}, {len(bad)} differ'
               + (f' from {bad[0]:04x}' if bad else '') + ('' if rel else ', relocations differ') + f', flags {x.flags:x} {y.flags:x}'))
-    return good
+    x, y = open(exe, 'rb').read(), open(game_file('ODELL.EXE'), 'rb').read()
+    for n, d in (('built', x), ('original', y)):
+        print(f'{n:9}{len(d)} bytes, SHA-256 {hashlib.sha256(d).hexdigest()}')
+    bad = [i for i in range(min(len(x), len(y))) if x[i] != y[i]]
+    print('The whole file is identical.' if x == y else
+          f'The files differ: {len(bad)} bytes' + (f', the first at {bad[0]:x}' if bad else ''))
+    return x == y
 
 
 def main():
