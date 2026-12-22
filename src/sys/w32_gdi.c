@@ -448,5 +448,15 @@ HBRUSH w32_CreateSolidBrush(COLORREF c)
 
 DWORD w32_GetSysColor(int what)
 {
-    return what == COLOR_WINDOW ? RGB(255, 255, 255) : RGB(192, 192, 192);
+    switch (what) {             /* Windows 3.1's own */
+    case 5: case 6 + 3: case 14: case 20:   /* window, caption text, selected text, button highlight */
+        return RGB(255, 255, 255);
+    case 6: case 7: case 8: case 18:        /* window frame, the texts of menus, windows and buttons */
+        return RGB(0, 0, 0);
+    case 2: case 13:                        /* caption, selection */
+        return RGB(0, 0, 128);
+    case 16: case 17:                       /* button shadow, greyed text */
+        return RGB(128, 128, 128);
+    }
+    return RGB(192, 192, 192);
 }

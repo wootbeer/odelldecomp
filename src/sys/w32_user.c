@@ -915,11 +915,20 @@ BOOL w32_ScrollWindow(HWND h, int dx, int dy, const RECT *r, const RECT *clip)
 
 static void paint_window(HWND h)
 {
+    HWND kids[MAX_WINDOWS];
+    int i, n;
+
     h->u.win.needs_paint = 0;
     w32_paint_nc(h);
     w32_SendMessage(h, WM_PAINT, 0, 0);
-    if (valid(h) && !(h->u.win.style & WS_CLIPCHILDREN))
+    if (!valid(h))
+        return;
+    if (!(h->u.win.style & WS_CLIPCHILDREN))
         children_need_paint(h);
+    n = children_of(h, kids);           /* at once, so that no picture is shown without them */
+    for (i = 0; i < n; i++)
+        if (valid(kids[i]) && kids[i]->u.win.needs_paint && w32_IsWindowVisible(kids[i]))
+            paint_window(kids[i]);
 }
 
 BOOL w32_UpdateWindow(HWND h)

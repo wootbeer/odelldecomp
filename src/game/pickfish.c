@@ -153,7 +153,7 @@ void sub_3_10d0(DRAWITEMSTRUCT *a_6, u16 *a_a)
     i32 v_c;
     i32 v_10;
     i16 v_12;
-    char v_30[30];
+    char v_30[36];
 
     v_8 = GetTextColor(a_6->hDC);
     v_10 = GetBkColor(a_6->hDC);
