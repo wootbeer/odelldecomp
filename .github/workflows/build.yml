@@ -1,0 +1,63 @@
+# Builds every push and pull request. The game's files aren't in the repository, so nothing is played here.
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  linux:
+    # Built in the Steam Runtime (sniper) so it runs on the Steam Deck and most Linux from 2020 on
+    runs-on: ubuntu-latest
+    container: registry.gitlab.steamos.cloud/steamrt/sniper/sdk:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build (SDL2 built in)
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DODELL_STATIC_SDL2=ON
+          cmake --build build -j4
+          strip build/odell
+      - name: Needs glibc 2.31 or older
+        run: |
+          v=$(objdump -T build/odell | grep -o 'GLIBC_[0-9.]*' | sort -V | tail -1)
+          echo "$v"
+          [ "$(printf '%s\nGLIBC_2.31\n' "$v" | sort -V | tail -1)" = GLIBC_2.31 ]
+      - uses: actions/upload-artifact@v4
+        with:
+          name: odell-linux
+          path: |
+            build/odell
+            README.md
+            COPYING
+            licenses/
+
+  windows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: MinGW-w64
+        run: sudo apt-get update && sudo apt-get install -y gcc-mingw-w64-x86-64 g++-mingw-w64-x86-64
+      - name: Build (SDL2 and the C run-time built in)
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DODELL_STATIC_SDL2=ON -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-w64.cmake
+          cmake --build build -j4
+          x86_64-w64-mingw32-strip build/odell.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: odell-windows
+          path: |
+            build/odell.exe
+            README.md
+            COPYING
+            licenses/
+
+  msvc:
+    # Only checks that Visual Studio builds it too
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build with Visual Studio
+        run: |
+          cmake -S . -B build -A x64 -DODELL_STATIC_SDL2=ON
+          cmake --build build --config Release -j 4

@@ -29,10 +29,11 @@ void Status_Draw(i16 a_6, i16 a_8)
     u16 v_3c;
     i16 v_3e;
     i16 v_40;
-    char v_86[70];
-    char v_cc[70];
-    char v_112[70];
-    char v_158[70];
+    /* the sizes the strings can have; the original had 70 bytes for each and ran over */
+    char v_86[256];
+    char v_cc[256];
+    char v_112[256];
+    char v_158[1024];
 
     v_3e = 0x53f;
     v_40 = 0x515;

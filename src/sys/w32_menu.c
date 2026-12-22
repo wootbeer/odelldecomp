@@ -149,6 +149,12 @@ DWORD w32_CheckMenuItem(HMENU m, UINT id, UINT flags)
     return old;
 }
 
+int w32_menu_enabled(HMENU m, UINT id)
+{
+    MenuItem *it = m ? find_item(m, id, 0) : NULL;
+    return it && !(it->flags & (MF_GRAYED | MF_DISABLED));
+}
+
 BOOL w32_EnableMenuItem(HMENU m, UINT id, UINT flags)
 {
     MenuItem *it = find_item(m, id, flags);

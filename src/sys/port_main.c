@@ -12,6 +12,7 @@
  * --fullscreen starts in full screen (always on the Steam Deck); F11 or Alt+Enter switches.
  * --headless opens no window, for tests. --screenshot saves the screen after MS
  * milliseconds (default 3000) and quits.
+ * --speed N runs the game's clock N times as fast. --random SEED plays by itself, clicking anywhere, for tests.
  * The rest script a test, MS milliseconds after the start: keys are F1-F12, LEFT, RIGHT, UP,
  * DOWN, RETURN, ESCAPE, SPACE, TAB, BACK, DELETE, ALT, or a letter or digit. --shot saves the
  * window's inside and goes on, X,Y are pixels of the game's window, menu bar included, --menu sends a menu command (its IDM_ number), --focus makes the window
@@ -33,6 +34,8 @@ static SDL_Renderer *renderer;
 static SDL_Texture *texture;
 static int tex_w, tex_h;
 static int headless;
+static int monkey;
+static unsigned monkey_seed;
 static const char *shot_file;
 static Uint32 shot_at = 3000, start;
 static int scale;               /* the window's size at the start, in times the game's */
@@ -262,11 +265,54 @@ void port_present(void)
     SDL_RenderPresent(renderer);
 }
 
+/* a test player: moves, clicks and keys at random, and picks menu commands now and then */
+
+static int monkey_rand(int n)
+{
+    monkey_seed = monkey_seed * 1103515245u + 12345;
+    return (int)((monkey_seed >> 16 & 0x7fff) % (unsigned)n);
+}
+
+static void monkey_step(void)
+{
+    static const WPARAM keys[] = {VK_RETURN, VK_ESCAPE, VK_SPACE, VK_TAB, VK_DOWN, VK_UP, VK_LEFT, VK_RIGHT};
+    /* no Exit (105); a new game often */
+    static const WPARAM menu[] = {108, 108, 108, 108, 101, 104, 120, 109, 110, 115, 116, 121, 119, 112, 117, 111, 113, 114};
+    static Uint32 last;
+    Uint32 now = SDL_GetTicks();
+    RECT v;
+    int k = monkey_rand(1000), x, y;
+
+    if (now - last < 4)
+        return;
+    last = now;
+    w32_view(&v);
+    x = v.left + monkey_rand(v.right - v.left);
+    y = v.top + 20 + monkey_rand(v.bottom - v.top - 20);
+    if (k < 300)
+        w32_post_move(x, y);
+    else if (k < 550)
+        w32_post_click(x, y, 0);
+    else if (k < 560)
+        w32_post_click(x, y, 1);
+    else if (k < 700)
+        w32_post_key(keys[k % 8], 1), w32_post_key(keys[k % 8], 0);
+    else if (k < 710)
+        w32_post_char('a' + k % 26);
+    else if (k < 713 && !w32_main_window->u.win.disabled) {
+        WPARAM id = menu[monkey_rand(18)];
+        if (w32_menu_enabled(w32_GetMenu(w32_main_window), (UINT)id))
+            w32_PostMessage(w32_main_window, WM_COMMAND, id, 0);
+    }
+}
+
 void port_check_quit(void)
 {
     static int done;
     int i, ox = w32_main_window ? w32_main_window->u.win.x : 0, oy = w32_main_window ? w32_main_window->u.win.y : 0;
 
+    if (monkey)
+        monkey_step();
     for (i = 0; i < nevents; i++) {
         const char *c;
         if (events[i].done || SDL_GetTicks() - start < events[i].at)
@@ -422,7 +468,12 @@ int main(int argc, char **argv)
         else if ((kind = event_option(argv[i])) >= 0 && i + 1 < argc &&
                  add_event(kind, argv[i + 1]))
             i++;
-        else if (!strcmp(argv[i], "--scale") && i + 1 < argc)
+        else if (!strcmp(argv[i], "--speed") && i + 1 < argc)
+            w16_speed = atoi(argv[++i]) > 0 ? atoi(argv[i]) : 1;
+        else if (!strcmp(argv[i], "--random") && i + 1 < argc) {
+            monkey = 1;
+            monkey_seed = (unsigned)atoi(argv[++i]);
+        } else if (!strcmp(argv[i], "--scale") && i + 1 < argc)
             scale = atoi(argv[++i]) > 0 ? atoi(argv[i]) : 1;
         else {
             fprintf(stderr, "usage: %s [--game DIR] [--fullscreen] [--headless] [--screenshot FILE.bmp] "

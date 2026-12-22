@@ -174,6 +174,7 @@ int w32_is_descendant(HWND h, HWND of);
 
 /* menus (w32_menu.c) */
 int w32_menu_bar_height(HWND h);
+int w32_menu_enabled(HMENU m, UINT id);
 void w32_menu_paint_bar(HWND h, HDC dc, int x, int y, int w);
 LRESULT w32_menu_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp);
 int w32_menu_bar_hit(HWND h, int sx, int sy);  /* screen coordinates: the bar item, or -1 */
@@ -190,6 +191,7 @@ int w32_list_dir(const char *winpattern, char ***names);
 
 /* between the game's Windows 3.1 and this (w16.c) */
 void w16_forget(void *p);        /* an object is gone: so is its 16-bit handle */
+extern int w16_speed;            /* the game's clock, times the real one */
 void w16_timers(void);           /* posts the WM_TIMERs that are due */
 void w16_mouse_over(HWND h);     /* the pointer's shape belongs to the window it is over */
 void w16_music_poll(void);       /* sound.c: posts MM_MCINOTIFY */

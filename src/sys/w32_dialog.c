@@ -639,7 +639,7 @@ static void paint_scrollbar_v(HDC dc, int x, int t, int b, int pos, int range, i
     RECT r;
     int len = b - t - 2 * SCROLL_W, th, ty;
 
-    fill(dc, x, t, x + SCROLL_W, b, RGB(224, 224, 224));
+    fill(dc, x, t, x + SCROLL_W, b, RGB(192, 192, 192));
     r.left = x;
     r.right = x + SCROLL_W;
     r.top = t;
@@ -1328,7 +1328,7 @@ static void paint_sb(HWND h, HDC dc)
 
     w32_GetClientRect(h, &r);
     sb_geometry(h, &len, &thumb, &pos);
-    w32_fill(dc, &r, RGB(224, 224, 224));
+    w32_fill(dc, &r, RGB(192, 192, 192));
     b = r;
     if (v)
         b.bottom = b.top + SCROLL_W;

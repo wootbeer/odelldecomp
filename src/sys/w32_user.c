@@ -244,6 +244,8 @@ const BYTE *w32_owner_map(void)
     if (!owner_dirty)
         return owner;
     owner_dirty = 0;
+    if (!owner_w || !owner_h)
+        return owner;
     memset(owner, 0, (size_t)owner_w * owner_h);
     all.left = all.top = 0;
     all.right = owner_w;
@@ -487,8 +489,8 @@ BOOL w32_DestroyWindow(HWND h)
         if (windows[i] && windows[i]->u.win.parent == h)
             w32_DestroyWindow(windows[i]);
     w32_SendMessage(h, WM_DESTROY, 0, 0);
-    if (h->u.win.list)
-        w32_DestroyWindow(h->u.win.list);
+    if (h->u.win.list && !strcasecmp(h->u.win.cls, "combobox"))
+        w32_DestroyWindow(h->u.win.list);   /* a dropped-down list's own points back at its combo box */
     for (i = 0; i < MAX_WINDOWS; i++)
         if (windows[i] == h)
             windows[i] = NULL;

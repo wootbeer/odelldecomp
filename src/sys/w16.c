@@ -422,6 +422,10 @@ LPARAM16 w16_SendMessage(HWND16 h16, UINT16 msg, WPARAM16 wp, LPARAM16 lp)
     LPARAM l = (LPARAM)lp;
     LRESULT r;
 
+    if (msg == WM_SETTEXT) {
+        w32_SetWindowText(h, (const char *)l);
+        return 1;
+    }
     from_game(h, &m, &w, &l);
     r = w32_SendMessage(h, m, w, l);
     return m == WM_GETFONT ? num((void *)r) : (LPARAM16)r;
@@ -460,7 +464,8 @@ BOOL16 w16_PeekMessage(MSG16 *m, HWND16 h, UINT16 lo, UINT16 hi, UINT16 flags)
 {
     (void)h, (void)lo, (void)hi;
     if (!w32_PeekMessage(&current, NULL, 0, 0, flags)) {
-        SDL_Delay(1);
+        if (w16_speed == 1)
+            SDL_Delay(1);
         return 0;
     }
     memset(m, 0, sizeof *m);
@@ -488,6 +493,20 @@ LRESULT16 w16_DispatchMessage(const MSG16 *m)
 
 void w16_PostQuitMessage(i16 code) { w32_PostQuitMessage(code); }
 
+/* --- the game's clock ---------------------------------------------------------------------- */
+
+int w16_speed = 1;              /* times the real one */
+
+static Uint32 clock_ms(void)
+{
+    static Uint32 last, game;
+    Uint32 now = SDL_GetTicks();
+
+    game += (now - last) * (Uint32)w16_speed;
+    last = now;
+    return game;
+}
+
 /* --- timers -------------------------------------------------------------------------------- */
 
 static struct {
@@ -509,7 +528,7 @@ UINT16 w16_SetTimer(HWND16 h, UINT16 id, UINT16 ms, FARPROC16 proc)
     timers[at].h = (HWND)obj(h);
     timers[at].id = id;
     timers[at].every = ms < 55 ? 55 : ms;           /* the PC's timer ticked 18.2 times a second */
-    timers[at].next = SDL_GetTicks() + timers[at].every;
+    timers[at].next = clock_ms() + timers[at].every;
     return id;
 }
 
@@ -527,7 +546,7 @@ BOOL16 w16_KillTimer(HWND16 h, UINT16 id)
 
 void w16_timers(void)
 {
-    Uint32 now = SDL_GetTicks();
+    Uint32 now = clock_ms();
     int i;
 
     for (i = 0; i < 8; i++) {
@@ -541,7 +560,7 @@ void w16_timers(void)
     }
 }
 
-DWORD16 w16_GetTickCount(void) { return SDL_GetTicks(); }
+DWORD16 w16_GetTickCount(void) { return clock_ms(); }
 
 /* --- windows ------------------------------------------------------------------------------- */
 

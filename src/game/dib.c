@@ -28,16 +28,18 @@ i16 Img_CellHeight(Image *a_6, i16 a_a)
 {
     ImgFrame *v_6;
 
-    v_6 = &a_6[0].frame[a_a];
+    v_6 = &a_6[0].frame[a_a & 0x7fff];
     return v_6->f_00;
 }
+
+/* The index may have its top bit set, for a mirrored frame: in 16 bits, a frame being 24 bytes, it fell away. */
 
 /* 2:0d40 */
 i16 Img_CellWidth(Image *a_6, i16 a_a)
 {
     ImgFrame *v_6;
 
-    v_6 = &a_6[0].frame[a_a];
+    v_6 = &a_6[0].frame[a_a & 0x7fff];
     return v_6->width;
 }
 
@@ -46,7 +48,7 @@ void Img_GetOrigin(Image *a_6, i16 a_a, i16 *a_c)
 {
     ImgFrame *v_6;
 
-    v_6 = &a_6[0].frame[a_a];
+    v_6 = &a_6[0].frame[a_a & 0x7fff];
     *a_c = v_6->x;
     a_c[1] = v_6->y;
 }
@@ -56,7 +58,7 @@ void Img_GetRect(Image *a_6, i16 a_a, i16 *a_c)
 {
     ImgFrame *v_6;
 
-    v_6 = &a_6[0].frame[a_a];
+    v_6 = &a_6[0].frame[a_a & 0x7fff];
     a_c[1] = v_6->f_0e;
     a_c[3] = v_6->h;
     *a_c = v_6->f_0c;
@@ -126,7 +128,7 @@ i16 sub_2_10cd(Image *a_6, i16 a_a, Image *a_c, i16 a_10, i16 a_12, i16 a_14, i1
 
     v_6 = &a_c[0].frame[a_10];
     v_e = (char *)a_c + v_6->bits;
-    v_a = &a_6[0].frame[a_a];
+    v_a = &a_6[0].frame[a_a & 0x7fff];
     v_12 = (char *)((char *)a_6 + v_a->bits) + 4;
     a_1a += v_6->x;
     a_1c += v_6->y;

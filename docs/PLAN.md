@@ -12,8 +12,8 @@ the game.
 All 272 functions in C and assembly that build to the original ODELL.EXE, byte for byte. Needs Borland C++ 3.1,
 see [MATCHING.md](MATCHING.md). It stays as it is in `decomp/match/`.
 
-3. Port
--------
+3. Port (done for Windows and Linux, see [PORT.md](PORT.md); Android next)
+--------------------------------------------------------------------------
 The same C on a small Windows 3.1 layer over SDL2, as in MicroMan and Endorfun: windows, menus and
 dialogs drawn from the EXE's resources, 8-bit DIBs with a palette, sounds, MIDI on an emulated OPL3 or a
 SoundFont. Windows, Linux, Steam Deck, Android. The game files are the player's own. The original

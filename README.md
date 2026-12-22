@@ -1,19 +1,23 @@
 # Odell Down Under Decomp and Port
 
-A decompile of **Odell Down Under** (MECC, 1994, Windows 3.1) into C, to be followed by a port to
-Windows 10/11, Linux, the Steam Deck and Android.
+A decompile of **Odell Down Under** (MECC, 1994, Windows 3.1) into C, and a port of it to Windows 10/11, Linux
+and the Steam Deck. Android is planned.
 
 Unofficial fan project, not affiliated with the rights holders. **No game files are included.** You need
 your own copy of the game.
 
 ## Status
-The decompile is finished: the source builds the original ODELL.EXE, byte for byte. The port comes next, so
-there is nothing new to play yet.
+The decompile is finished: the source in `decomp/match` builds the original ODELL.EXE, byte for byte. The port
+plays the whole game; it is new, so expect bugs.
 - [x] The original mapped: every function found, the resource formats read
 - [x] Byte-matching C: the whole EXE is identical
-- [ ] Port
+- [x] Port: all game modes, the field guide, saved games, sound and music, any window size, full screen (F11)
 - [ ] Modern features
 - [ ] The whole reef as one large or scrolling screen
+
+## Playing
+Put the game files (below) in a `gamefiles` folder next to the program and start it. Saved games go to your user
+folder. Building it yourself: [docs/PORT.md](docs/PORT.md).
 
 See [docs/PLAN.md](docs/PLAN.md), [docs/DECOMP.md](docs/DECOMP.md) for the tools and
 [docs/NOTES.md](docs/NOTES.md) for how the game works.
@@ -43,6 +47,8 @@ Copy these from the game's `ODELL` folder into `gamefiles`:
 
 ## Credits
 - MECC, for the original game
+- [SDL2](https://libsdl.org), [ymfm](https://github.com/aaronsgiles/ymfm), ymfmidi, DMXOPL, TinySoundFont and Liberation Sans; see
+  [licenses](licenses)
 
 ## License
 The project's own code is GPL-3.0; see [COPYING](COPYING). The game itself remains the property of its

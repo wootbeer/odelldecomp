@@ -139,3 +139,10 @@ Bugs and oddities in the original
 - `Reef_Distance` (6:29d2) means to measure across the wrap but does `if (dx > 1535) dx = 1535 - dx`,
   which can never help: dx is at most 1535. So creatures never see each other across the reef's edge.
 - The wrap is by 1535, not 1536.
+
+Dialogs
+-------
+
+All dialogs use MS Sans Serif 8, which Windows 3.1 made bold: a dialog unit is 7/4 x 13/8 pixels. The manual's
+screenshots agree (the field guide's 230x152 picture in its 533 pixel wide dialog), and so does the logo on the
+start screen, which ends exactly where the address begins. The texts end their lines with LF CR.

@@ -23,7 +23,7 @@ void Game_Tick(void)
                 char v_130[256];
                 char v_230[256];
                 char v_330[256];
-                char v_530[512];
+                char v_530[1024];
     
     /* the compiler's temporary for a switch is at switch_temp_30 */
 
@@ -270,9 +270,9 @@ void Screen_Leave(void)
 void sub_8_1125(i16 a_6, i16 a_8)
 {
     i32 v_6;
-    char v_6a[100];
-    char v_ce[100];
-    char v_132[100];
+    char v_6a[256];
+    char v_ce[1024];
+    char v_132[256];
     char v_164[50];
 
     if (g_0cb0 == 2)
