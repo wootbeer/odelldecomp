@@ -610,7 +610,7 @@ void far sub_7_0cba(int);
 int far sub_7_0e41(int);
 int far sub_7_0e60(int, int, long, int);
 int far sub_7_0f2b(int);
-int far Key_Down(void far *, int);
+int far Key_Down(long, int);
 int far Cursor_Set(long, int);
 void far sub_7_110b(int, void far *);
 void far sub_7_115e(void far *);
