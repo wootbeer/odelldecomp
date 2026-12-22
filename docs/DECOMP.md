@@ -6,6 +6,7 @@ Decomp
 | Analysis tools (NE reader, disassembler, resources) | `decomp/tools/` |
 | Function map, 339 functions | `decomp/functions.txt` |
 | Names | `decomp/symbols.txt` |
+| The matching C and assembly | `decomp/match/` |
 
 More: [NOTES.md](NOTES.md) (how the original works), [MATCHING.md](MATCHING.md), [PLAN.md](PLAN.md).
 
@@ -27,10 +28,9 @@ python decomp/tools/odtool.py strings      # the data segment's strings
 `funcs` also lists the bytes no function reaches. In the game's segments those are jumps the compiler
 left behind and a few tables.
 
-## Keeping the byte match
+Keeping the byte match
+----------------------
+The build is byte-identical to the 1994 ODELL.EXE, so `decomp/match/` is frozen as the historical copy. It
+only changes in ways that still give the same bytes (names, comments); `link.py` says whether they do.
 
-Once the build is byte-identical to the 1994 `ODELL.EXE`, the source in
-`decomp/match/` is frozen as the historical copy: it only ever changes in ways
-that still give the same bytes (names, comments), and the commit gets a tag.
-The modern version starts as a separate copy in its own folder, so features are
-never added to the matching source.
+The modern version starts as a separate copy in its own folder. Features are never added to the matching source.

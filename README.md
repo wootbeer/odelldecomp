@@ -7,9 +7,10 @@ Unofficial fan project, not affiliated with the rights holders. **No game files 
 your own copy of the game.
 
 ## Status
-Early: there is nothing to play yet.
+The decompile is finished: the source builds the original ODELL.EXE, byte for byte. The port comes next, so
+there is nothing new to play yet.
 - [x] The original mapped: every function found, the resource formats read
-- [ ] Byte-matching C
+- [x] Byte-matching C: the whole EXE is identical
 - [ ] Port
 - [ ] Modern features
 - [ ] The whole reef as one large or scrolling screen

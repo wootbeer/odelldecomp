@@ -2,9 +2,9 @@ Matching status
 ===============
 
 Written by `python decomp/tools/match.py all`. A function counts when every byte of it matches
-ODELL.EXE, addresses included.
+ODELL.EXE. `link.py` compares the whole file.
 
-**272 of 272 functions match, 73018 of 73034 bytes (100.0%).** Borland's run-time (segment 1)
+**272 of 272 functions match, 73018 of 73034 bytes (100.0%).** The rest fills up to even addresses. Borland's run-time (segment 1)
 is not counted.
 
 | File | Matching | Functions |
@@ -35,7 +35,9 @@ is not counted.
 | SEG8B.C | 5 of 5 | Game_Tick, Screen_Enter, Screen_Leave, sub_8_1125, DlgBonus |
 | SEG8C.C | 11 of 11 | sub_8_1418, sub_8_149e, sub_8_153d, sub_8_1605, sub_8_175a, sub_8_1837, Sprites_Init, sub_8_19ee, sub_8_1a32, sub_8_1c19, sub_8_1cd8 |
 | SEG9A.C | 16 of 16 | sub_9_0000, sub_9_00a1, sub_9_00b4, Stage_Draw, sub_9_065b, sub_9_0695, sub_9_07c6, sub_9_08b2, sub_9_0988, sub_9_0a60, sub_9_0b13, sub_9_0b44, sub_9_0bdf, sub_9_0c1b, sub_9_0cab, sub_9_0cc8 |
-| SEG9B.C | 9 of 9 | sub_9_0ce6, sub_9_0d00, sub_9_0ddc, sub_9_0eb2, sub_9_0eec, sub_9_0fb0, Status_Draw, sub_9_19c3, sub_9_1a90 |
+| SEG9B.C | 6 of 6 | sub_9_0ce6, sub_9_0d00, sub_9_0ddc, sub_9_0eb2, sub_9_0eec, sub_9_0fb0 |
+| SEG9C.C | 3 of 3 | Status_Draw, sub_9_19c3, sub_9_1a90 |
 | SEG10A.C | 10 of 10 | sub_10_0000, sub_10_0101, sub_10_0141, Title_Tick, sub_10_04a9, sub_10_06f0, sub_10_07e6, Title_ScrollRulers, sub_10_0b91, sub_10_0e5a |
 | SEG10B.C | 1 of 1 | sub_10_0ed2 |
-| SEG11.C | 21 of 21 | sub_11_0000, sub_11_0012, Sponge_Load, sub_11_0441, Sponge_Draw, sub_11_0612, sub_11_0681, sub_11_06ef, sub_11_097b, sub_11_0e30, sub_11_0ee3, sub_11_0f80, sub_11_10bd, sub_11_1118, sub_11_117d, Grid_Init, sub_11_1267, sub_11_12be, sub_11_1411, sub_11_1466, sub_11_1500 |
+| SEG11A.C | 20 of 20 | sub_11_0000, sub_11_0012, Sponge_Load, sub_11_0441, Sponge_Draw, sub_11_0612, sub_11_0681, sub_11_06ef, sub_11_097b, sub_11_0e30, sub_11_0ee3, sub_11_0f80, sub_11_10bd, sub_11_1118, sub_11_117d, Grid_Init, sub_11_1267, sub_11_12be, sub_11_1411, sub_11_1466 |
+| SEG11B.C | 1 of 1 | sub_11_1500 |

@@ -7,10 +7,10 @@ NE reader, disassembler that follows relocations and switch tables, function fin
 dialog and string extraction (`decomp/tools/odtool.py`). 339 functions: 67 in Borland's run-time, 272 in
 the game.
 
-2. Matching C
--------------
-Every function of segments 2-11 in C that compiles to the original's bytes. Needs Borland C++ 3.1, see
-[MATCHING.md](MATCHING.md). The original's bugs are kept and marked.
+2. Matching C (done)
+--------------------
+All 272 functions in C and assembly that build to the original ODELL.EXE, byte for byte. Needs Borland C++ 3.1,
+see [MATCHING.md](MATCHING.md). It stays as it is in `decomp/match/`.
 
 3. Port
 -------

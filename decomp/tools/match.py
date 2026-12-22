@@ -278,8 +278,8 @@ def main():
         gsize = sum(len(s.data) for s in ck.ne.segs[1:11])
         with open(os.path.join(MATCH, 'STATUS.md'), 'w') as f:
             f.write('Matching status\n===============\n\nWritten by `python decomp/tools/match.py all`. A function '
-                    'counts when every byte of it matches\nODELL.EXE, addresses included.\n\n'
-                    f'**{good} of {len(game)} functions match, {size} of {gsize} bytes ({100 * size / gsize:.1f}%).** '
+                    'counts when every byte of it matches\nODELL.EXE. `link.py` compares the whole file.\n\n'
+                    f'**{good} of {len(game)} functions match, {size} of {gsize} bytes ({100 * size / gsize:.1f}%).** The rest fills up to even addresses. '
                     f"Borland's run-time (segment 1)\nis not counted.\n\n| File | Matching | Functions |\n|---|---|---|\n"
                     + '\n'.join(rows) + '\n')
 
