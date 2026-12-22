@@ -42,8 +42,9 @@ def compile_files(paths, flags=FLAGS):
                 shutil.copy(os.path.join(MATCH, h), os.path.join(tmp, h.upper()))
         bat = []
         for i, p in enumerate(paths):
-            shutil.copy(p, os.path.join(tmp, f'F{i}.C'))
-            bat.append(f'C:\\BIN\\BCC.EXE {flags} -IC:\\INCLUDE;D:\\ F{i}.C > F{i}.TXT')
+            shutil.copy(p, os.path.join(tmp, f'F{i}' + os.path.splitext(p)[1].upper()))
+            bat.append(f'C:\\BIN\\BCC.EXE {flags} -IC:\\INCLUDE;D:\\ F{i}.C > F{i}.TXT' if p.upper().endswith('.C') else
+                       f'C:\\BIN\\TASM.EXE /ml F{i}.ASM > F{i}.TXT')
         open(os.path.join(tmp, 'GO.BAT'), 'w').write('\r\n'.join(bat) + '\r\n')
         conf = os.path.join(tmp, 'db.conf')
         open(conf, 'w').write(f'[dosbox]\nmemsize=32\n[cpu]\ncore=dynamic\ncycles=max\n[mixer]\nnosound=true\n[autoexec]\n'
@@ -69,6 +70,10 @@ def addresses(path):
         m = re.match(r'/\* (\d+):([0-9a-fA-F]{4}) \*/', line)
         if m:
             want = (int(m.group(1)), int(m.group(2), 16))
+            continue
+        m = re.match(r'; (\d+):([0-9a-f]{4})$', line)       # BLIT.ASM
+        if m:
+            out.append((f'sub_{m.group(1)}_{m.group(2)}', int(m.group(1)), int(m.group(2), 16)))
         elif want and line.strip():
             m = re.search(r'(\w+)\s*\(', line)
             if m:
@@ -160,7 +165,7 @@ class Checker:
             elif rel and rel[1][0] == 'int':                    # a segment, or a function's offset
                 t = rel[1]
                 if kind == 'ext' and self.func(tname):
-                    ok = self.func(tname) == (t[1], t[2])
+                    ok = self.func(tname)[0] == t[1] if loc == 2 else self.func(tname) == (t[1], t[2])
                 elif kind == 'seg' and tname.endswith('_TEXT'):
                     ok = None
                 else:
@@ -226,12 +231,17 @@ def show(mine, orig, off, whole):
             print(f'  {"=" if op == "equal" else "|"} {l:46.46}  {r}')
 
 
+def order(name):
+    m = re.match(r'SEG(\d+)(.*)', name)
+    return (int(m.group(1)), m.group(2)) if m else (5, 'Z')
+
+
 def main():
     if len(sys.argv) < 2 or sys.argv[1] not in ('cmp', 'all', 'raw'):
         sys.exit(__doc__)
     files = [a for a in sys.argv[2:] if not a.startswith('-')]
     if sys.argv[1] == 'all':
-        files = [os.path.join(MATCH, f) for f in sorted(os.listdir(MATCH)) if f.upper().endswith('.C')]
+        files = [os.path.join(MATCH, f) for f in sorted(os.listdir(MATCH), key=order) if f.upper().endswith(('.C', '.ASM'))]
     built = compile_files(files)
     if sys.argv[1] == 'raw':
         for p, (obj, log) in built.items():
@@ -241,11 +251,12 @@ def main():
                     for i in disasm().disasm(bytes(b), 0):
                         print(f'{i.address:04x}  {i.mnemonic} {i.op_str}')
         return
-    ck = Checker([os.path.join(MATCH, f) for f in os.listdir(MATCH) if f.upper().endswith('.C')] + files)
+    ck = Checker([os.path.join(MATCH, f) for f in os.listdir(MATCH) if f.upper().endswith(('.C', '.ASM'))] + files)
     good = total = size = 0
     rows = []
     for p, (obj, log) in built.items():
-        if not obj or 'Error' in log or 'Warning' in log:
+        log = '\n'.join(l for l in log.split('\n') if re.search(r'Error|Fatal' + ('|Warning' if '-v' in sys.argv else ''), l) and 'messages:' not in l)
+        if log:
             print(log)
         res = []
         for n, s, o in addresses(p):

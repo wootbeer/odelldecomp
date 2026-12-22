@@ -177,6 +177,21 @@ typedef struct {                /* an off-screen picture */
     unsigned char bits[1];
 } Dib;
 
+typedef struct {                /* PRODUCT.PF, written by MECC's Copy/Label Utility */
+    int f_00;
+    int f_02;
+    int f_04;
+    char f_06[12];
+    int major;
+    int minor;
+    char f_16[41];
+    char f_3f[41];
+    char f_68[41];
+    char f_91[41];
+    char owner[123];
+    char f_135[41];
+} Product;
+
 extern int g_1562;
 extern int g_1564;
 extern RECT far *g_479c;        /* the sponges on this screen */
@@ -683,7 +698,7 @@ void far sub_10_07e6(void);
 void far Title_ScrollRulers(void);
 void far sub_10_0b91(Image far *, int, int, int, RECT far *, int);
 void far sub_10_0e5a(int);
-void far sub_10_0ed2(int, int);
+void far sub_10_0ed2(HWND, int);
 void far Sponge_Load(int);
 void far sub_11_0441(void);
 void far Sponge_Draw(int, int);
