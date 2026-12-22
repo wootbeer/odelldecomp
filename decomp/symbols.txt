@@ -74,3 +74,14 @@
 11:0228 Sponge_Load          # the sponges painted on this screen
 11:04a2 Sponge_Draw          # one of 4 pictures, by how much is eaten
 11:11d2 Grid_Init            # the nine screens' rectangles in the reef
+1:022c F_SCOPY@
+1:0326 F_SPUSH@
+1:048c srand
+1:049f rand
+1:05f0 time
+1:0a40 itoa
+1:0a8c ltoa
+1:0adc memset
+1:0c42 strcpy
+1:0c6e strlen
+1:0c90 strncpy

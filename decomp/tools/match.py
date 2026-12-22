@@ -10,7 +10,7 @@ BC31_DIR is the folder with Borland C++ 3.1's BIN, INCLUDE and LIB. Needs dosbox
 A function is compared when the line before it is a comment with its address: /* 6:2440 */
 Every byte has to be the same. Where the compiler left an address to the linker, the address
 itself is checked: calls by the callee's name (its own address comment, or decomp/symbols.txt, or
-sub_SEG_OFF), globals by decomp/globals.txt (or g_XXXX, its offset). What can't be checked is
+sub_SEG_OFF), globals by the address in decomp/match/ODELL.H (or in the name, g_XXXX). What can't be checked is
 counted and reported ("unchecked").
 """
 import os
@@ -28,8 +28,8 @@ from odtool import ROOT, SYMS, disasm, game_file, read_functions  # noqa: E402
 from omf import Obj  # noqa: E402
 
 MATCH = os.path.join(ROOT, 'decomp', 'match')
-FLAGS = os.environ.get('BCC_FLAGS', '-c -ml -3 -W -Z -r-')
-RTL = {'N_SCOPY@': (1, 0x22c), 'N_SPUSH@': (1, 0x326)}
+FLAGS = os.environ.get('BCC_FLAGS', '-c -ml -3 -W -Z -r- -v')
+RTL = {'F_SCOPY@': (1, 0x22c), 'F_SPUSH@': (1, 0x326)}
 
 
 def compile_files(paths, flags=FLAGS):
@@ -88,7 +88,10 @@ class Checker:
         self.funcs = {n: a for a, n in load_symbols(SYMS).items()}
         for p in files:
             self.funcs.update({n: (s, o) for n, s, o in addresses(p)})
-        self.globals = {n: o for (_, o), n in load_symbols(os.path.join(ROOT, 'decomp', 'globals.txt')).items()}
+        from ctypes16 import Types
+        ty = Types()                    # the addresses of the globals are in the header
+        ty.load(open(os.path.join(MATCH, 'ODELL.H')).read())
+        self.globals = {n: o for n, (o, _) in ty.vars.items()}
         self.api = {n.upper(): (m, o) for (m, o), n in load_ordinals().items()}
 
     def func(self, name):
@@ -113,20 +116,21 @@ class Checker:
         s = self.ne.segs[seg - 1]
         orig = s.data[off:self.end[(seg, off)]]
         fix = {o - start: f for o, f in obj.fixups[sname].items() if start <= o < stop}
-        bad, unchecked = set(), []
+        bad, unchecked, len0 = set(), [], len(mine)
+        exact = bytes(mine)
         for i in range(max(len(mine), len(orig))):
             if i >= len(mine) or i >= len(orig) or mine[i] != orig[i]:
                 bad.add(i)
         for o, (loc, _, (kind, tname), disp) in fix.items():
             size = {1: 2, 2: 2, 3: 4, 5: 2}.get(loc, 2)
             where = set(range(o, o + size))
-            inline = int.from_bytes(mine[o:o + 2], 'little')
+            inline = int.from_bytes(exact[o:o + 2], 'little')
             rel = s.relocs.get(off + o)
-            if loc == 3 or (loc == 1 and kind == 'ext' and mine[o - 1] == 0xe8):        # a call
+            if loc == 3 or (loc == 1 and kind == 'ext' and exact[o - 1] == 0xe8):        # a call
                 want = self.func(tname) if kind == 'ext' else None
                 api = self.api.get(tname) if kind == 'ext' else None
                 ok = None
-                if mine[o - 1] == 0x9a and orig[o - 1:o + 2] == b'\x90\x0e\xe8':         # shortened by TLINK
+                if exact[o - 1] == 0x9a and orig[o - 1:o + 2] == b'\x90\x0e\xe8':         # shortened by TLINK
                     t = (off + o + 4 + int.from_bytes(orig[o + 2:o + 4], 'little')) & 0xffff
                     ok = want == (seg, t) if want else None
                     where |= {o - 1}
@@ -163,6 +167,10 @@ class Checker:
             if ok is None:
                 unchecked.append(tname)
             bad = bad - where if ok or ok is None else bad | where
+            if ok and len(mine) == len0:                        # show what is right as it is in the original
+                for q in where:
+                    if q < len(mine) and q < len(orig):
+                        mine[q] = orig[q]
         msg = f'{len(orig)} bytes' + (f', unchecked: {" ".join(sorted(set(unchecked)))}' if unchecked else '')
         return not bad, msg, bytes(mine), orig, bad
 
