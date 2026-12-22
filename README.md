@@ -14,7 +14,7 @@ plays the whole game; it is new, so expect bugs.
 - [x] Port: all game modes, the field guide, saved games, sound and music, any window size, full screen (F11)
 - [x] The whole reef as one large or scrolling screen, if you want it
 - [x] Gamepad, own keys, save states, rewind, fast-forward, picture and volume settings
-- [x] Android, with touch controls. New, and not tried on a real device yet
+- [x] Android, with touch controls. New: tried in an emulator (Android 9), not on a real device yet
 
 ## Playing
 Put the game files (below) in a `gamefiles` folder next to the program and start it. Saved games go to your user
