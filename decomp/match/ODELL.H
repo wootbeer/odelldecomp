@@ -94,10 +94,10 @@ struct Sprite {
     Frame old;
     int far *image;
     Image far *f_3c;
-    RECT f_40;
-    int f_48;
-    int f_4a;
-    int f_4c;
+    int f_40;
+    int f_42;
+    int f_44;
+    RECT f_46;
     int f_4e;
     int species;
     int flip;
@@ -109,7 +109,7 @@ struct Sprite {
     int slot;
     long time;
     long state;
-    unsigned long f_6c;
+    long f_6c;
     int f_70;
     int f_72;
     int f_74;
@@ -128,11 +128,8 @@ typedef struct {
     RECT rect;
     RECT f_14;
     int f_1c;
-    POINT f_1e;
-    char u_22[56];
-    POINT f_5a;
-    POINT f_5e;
-    char u_62[112];
+    Image far *f_1e[15];
+    RECT f_5a[15];
     Sprite far *first;
     Sprite far *last;
 } Stage;
@@ -141,6 +138,36 @@ typedef struct {
     Image far *image;
     int f_4;
 } Six;
+
+typedef struct {                /* what is loaded of one species */
+    int far *frames;            /* the animations, 2000 + species */
+    HGLOBAL res;
+    Image far *image;           /* 3000 + species */
+    int used;
+    int count;
+    int f_0e;
+    int f_10;
+} SpriteRes;
+
+typedef struct {                /* one step of a figure on the title screen */
+    int cell;
+    int x;
+    int y;
+} Step;
+
+typedef struct {
+    int f_0;
+    int image;                  /* into g_4328 */
+    int frame;
+    int flip;
+} Cell;
+
+typedef struct {                /* a figure on the title screen */
+    HGLOBAL res;
+    RECT rect;
+    int loaded;
+    int f_0c;
+} Track;
 
 typedef struct {                /* an off-screen picture */
     char u_000[0x3d6];
@@ -235,7 +262,7 @@ extern int g_065a;
 extern int g_067a;
 extern int g_067c;
 extern int g_067e;
-extern long g_0680;
+extern POINT g_0680;
 extern int g_06b2;
 extern long g_06bc;
 extern int g_0786;
@@ -389,25 +416,25 @@ extern int g_157a;
 extern unsigned g_157c;
 extern unsigned g_157e;
 extern unsigned g_1580;
-extern void far *g_1582;
+extern POINT far *g_1582;
 extern unsigned g_1586;
 extern Sprite g_1588[75];
-extern void far *g_3c34;
-extern void far *g_3c38;
-extern long g_3c3c[75];
+extern SpriteRes far *g_3c34;
+extern int far *g_3c38;
+extern Sprite far *g_3c3c[75];
 extern RECT g_3d68[75];
 extern int g_3fc0;
 extern RECT g_3fc2[49];
 extern RECT g_414a[1];
 extern RECT g_4152[50];
-extern int g_42e2;
-extern int g_42e4;
+extern unsigned g_42e2;
+extern unsigned g_42e4;
 extern long g_42e6;
 extern long g_42ee;
 extern long g_42f2;
 extern long g_42f6;
 extern int g_42fa;
-extern long g_42fc;
+extern POINT g_42fc;
 extern RECT g_4300;
 extern int g_4308;
 extern int g_430a;
@@ -418,23 +445,22 @@ extern Image far *g_4314[5];
 extern Six g_4328[90];
 extern int g_4544;
 extern int g_4546;
-extern RECT far *g_4548;
-extern POINT g_454c[17];
-extern int far *g_4590;
-extern void far *g_45c8;
+extern Cell far *g_4548;
+extern Step far *g_454c[30];
+extern Track far *g_45c8;
 extern unsigned g_45cc;
 extern unsigned g_45ce;
 extern unsigned g_45d0;
 extern unsigned g_45d2;
 extern long g_45e2;
-extern long g_45e6[75];
+extern Sprite far *g_45e6[75];
 extern int g_4712;
 extern int g_4772;
 extern Image far *g_47a0;
 extern unsigned g_47a6;
 LRESULT FAR PASCAL MainWndProc(HWND, UINT, WPARAM, LPARAM);
 void far App_Cleanup(int);
-unsigned long far Time_Ticks60(void);
+long far Time_Ticks60(void);
 void far * far sub_2_08bd(int);
 void far * far sub_2_08f5(int);
 void far sub_2_092d(int);
@@ -635,7 +661,7 @@ void far sub_9_0a60(Stage far *, Sprite far *);
 void far sub_9_0b13(Stage far *, Sprite far *);
 void far sub_9_0b44(Sprite far *);
 void far sub_9_0bdf(Stage far *, Sprite far *, int, int);
-void far sub_9_0c1b(void far *, int, int, void far *);
+int far sub_9_0c1b(Sprite far *, Sprite far *, int far *);
 void far sub_9_0cab(void far *);
 void far sub_9_0cc8(void far *);
 void far sub_9_0ce6(void);
@@ -646,7 +672,7 @@ void far sub_9_0eec(void);
 void far sub_9_0fb0(int, Dib far *);
 void far Status_Draw(int, int);
 void far sub_9_19c3(char far *, char far *, char far *, char far *);
-void far sub_9_1a90(void far *, char far *);
+void far sub_9_1a90(long, char far *);
 void far sub_10_0000(int, int);
 void far sub_10_0101(void);
 void far sub_10_0141(int);
@@ -655,7 +681,7 @@ void far sub_10_04a9(int);
 void far sub_10_06f0(void);
 void far sub_10_07e6(void);
 void far Title_ScrollRulers(void);
-void far sub_10_0b91(int, int, int, int, int, int far *, int);
+void far sub_10_0b91(Image far *, int, int, int, RECT far *, int);
 void far sub_10_0e5a(int);
 void far sub_10_0ed2(int, int);
 void far Sponge_Load(int);
@@ -671,4 +697,4 @@ void far sub_11_117d(Sprite far *, Fish far *);
 void far Grid_Init(void);
 int far sub_11_1267(POINT far *, int);
 int far sub_11_12be(int, int);
-void far sub_11_1411(POINT far *, int far *);
+void far sub_11_1411(POINT far *, POINT far *);
