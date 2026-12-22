@@ -16,6 +16,19 @@ plays the whole game; it is new, so expect bugs.
 - [x] Gamepad, own keys, save states, rewind, fast-forward, picture and volume settings
 - [x] Android, with touch controls. New: tried in an emulator (Android 9), not on a real device yet
 
+## Download
+Get the latest version from [Releases](https://github.com/wootbeer/odelldecomp/releases) (none yet: until then, a build
+from [Actions](https://github.com/wootbeer/odelldecomp/actions)). What changed is in [CHANGELOG.md](CHANGELOG.md).
+
+- **Windows**: the `windows-x64` download. Extract it, copy the game files (below) into `gamefiles`, start `odell.exe`.
+- **Linux**: the `linux-x64` download, the same way. It needs nothing installed.
+- **Steam Deck**: the `linux-x64` download. In Desktop Mode, extract it, copy the game files into `gamefiles`, and add
+  `odell` to Steam with "Add a Non-Steam Game". No Proton is needed. It starts full screen and the Deck's controls work
+  as a gamepad.
+- **Android**: install the APK. It asks for the game files when it starts: pick a zip of them, the files, or their
+  folder. [Obtainium](https://github.com/ImranR98/Obtainium) can keep it updated: add
+  `https://github.com/wootbeer/odelldecomp`.
+
 ## Playing
 Put the game files (below) in a `gamefiles` folder next to the program and start it. Saved games go to your user
 folder. Building it yourself: [docs/PORT.md](docs/PORT.md).
@@ -42,8 +55,7 @@ Port > Controls changes the keys and buttons.
 **On a touch screen** the fish follows your finger: tap a creature to bite it, spread or pinch two fingers to move
 the camera, and use the round buttons at the sides for the rest. Android's Back opens the menu.
 
-**On Android** the app asks for the game files at the first start: pick a zip of them, the files, or their folder.
-It saves the game by itself when you leave it: Port > Load state > Automatic.
+**On Android** the game is saved when you leave it: Port > Load state > Automatic.
 
 See [docs/PLAN.md](docs/PLAN.md), [docs/DECOMP.md](docs/DECOMP.md) for the tools and
 [docs/NOTES.md](docs/NOTES.md) for how the game works.

@@ -29,6 +29,7 @@ jobs:
           path: |
             build/odell
             README.md
+            CHANGELOG.md
             COPYING
             licenses/
 
@@ -49,6 +50,7 @@ jobs:
           path: |
             build/odell.exe
             README.md
+            CHANGELOG.md
             COPYING
             licenses/
 

@@ -338,9 +338,11 @@ static void click(HWND h)
             if (g[i] != h && cls_is(g[i], "button") && btype(g[i]) == BS_AUTORADIOBUTTON &&
                 g[i]->u.win.check) {
                 g[i]->u.win.check = 0;
+                g[i]->u.win.style &= ~WS_TABSTOP;
                 w32_InvalidateRect(g[i], NULL, TRUE);
             }
         h->u.win.check = 1;
+        h->u.win.style |= WS_TABSTOP;
     }
     w32_InvalidateRect(h, NULL, TRUE);
     notify(h, BN_CLICKED);
@@ -364,6 +366,13 @@ static LRESULT button_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
     case BM_GETCHECK:
         return h->u.win.check;
     case BM_SETCHECK:
+        /* of a group of radio buttons, Tab goes to the one that is on */
+        if ((h->u.win.style & 0xf) == BS_RADIOBUTTON || (h->u.win.style & 0xf) == BS_AUTORADIOBUTTON) {
+            if (wp)
+                h->u.win.style |= WS_TABSTOP;
+            else
+                h->u.win.style &= ~WS_TABSTOP;
+        }
         if (h->u.win.check != (int)wp) {
             h->u.win.check = (int)wp;
             w32_InvalidateRect(h, NULL, TRUE);

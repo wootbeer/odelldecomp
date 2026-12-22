@@ -12,15 +12,15 @@ the game.
 All 272 functions in C and assembly that build to the original ODELL.EXE, byte for byte. Needs Borland C++ 3.1,
 see [MATCHING.md](MATCHING.md). It stays as it is in `decomp/match/`.
 
-3. Port (done for Windows and Linux, see [PORT.md](PORT.md); Android next)
---------------------------------------------------------------------------
+3. Port (done, see [PORT.md](PORT.md))
+--------------------------------------
 The same C on a small Windows 3.1 layer over SDL2, as in MicroMan and Endorfun: windows, menus and
 dialogs drawn from the EXE's resources, 8-bit DIBs with a palette, sounds, MIDI on an emulated OPL3 or a
 SoundFont. Windows, Linux, Steam Deck, Android. The game files are the player's own. The original
 behaviour stays the default.
 
-4. Modern features
-------------------
+4. Modern features (done)
+-------------------------
 - Full screen, any window size, sharp or smooth scaling, screen filters
 - Gamepad and touch (the game is mouse-driven: the stick steers the fish, a second one aims at others)
 - Remappable controls, save states, rewind, fast-forward

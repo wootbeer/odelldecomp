@@ -236,6 +236,8 @@ int w32_menu_bar_height(HWND h)
                : 0;
 }
 
+#define MENU_BACK RGB(255, 255, 255)    /* white, as in Windows 3.1 */
+
 static struct {
     HWND owner;
     HMENU bar;
@@ -251,14 +253,22 @@ static struct {
 
 int w32_menu_tracking(void) { return T.active; }
 
-/* the bar items' extents, in the bar */
-static int bar_item_x(HDC dc, HMENU m, int i, int *w)
+/* the bar items' extents, in the bar, which is `bar` wide. From an item with MF_HELP on they stand at its right end. */
+static int bar_item_x(HDC dc, HMENU m, int i, int bar, int *w)
 {
-    int x = 0, k;
+    int x = 0, k, j;
+    char label[128], accel[64];
 
     for (k = 0; k <= i && k < m->u.menu.n; k++) {
-        char label[128], accel[64];
-        int iw;
+        int iw, rest = 0;
+        if (m->u.menu.items[k].flags & MF_HELP) {
+            for (j = k; j < m->u.menu.n; j++) {
+                split(m->u.menu.items[j].text, label, sizeof label, accel, sizeof accel);
+                rest += label_width(dc, label) + BAR_PAD;
+            }
+            if (bar - rest > x)
+                x = bar - rest;
+        }
         split(m->u.menu.items[k].text, label, sizeof label, accel, sizeof accel);
         iw = label_width(dc, label) + BAR_PAD;
         if (k == i) {
@@ -276,14 +286,14 @@ void w32_menu_paint_bar(HWND h, HDC dc, int x, int y, int w)
     HMENU m = h->u.win.menu;
     int i;
 
-    fill(dc, x, y, x + w, y + BAR_H, FACE);
-    fill(dc, x, y + BAR_H - 1, x + w, y + BAR_H, SHADOW);
+    fill(dc, x, y, x + w, y + BAR_H, MENU_BACK);
+    fill(dc, x, y + BAR_H - 1, x + w, y + BAR_H, DARK);
     w32_SetBkMode(dc, TRANSPARENT);
     for (i = 0; i < m->u.menu.n; i++) {
         MenuItem *it = &m->u.menu.items[i];
         char label[128], accel[64];
         RECT r;
-        int iw, ix = bar_item_x(dc, m, i, &iw);
+        int iw, ix = bar_item_x(dc, m, i, w, &iw);
         int sel = T.active && T.owner == h && T.bar_sel == i;
         split(it->text, label, sizeof label, accel, sizeof accel);
         r.left = x + ix;
@@ -313,7 +323,7 @@ int w32_menu_bar_hit(HWND h, int sx, int sy)
         return -1;
     dc = w32_GetDC(h);
     for (i = 0; i < h->u.win.menu->u.menu.n; i++) {
-        int w, x = bar_item_x(dc, h->u.win.menu, i, &w);
+        int w, x = bar_item_x(dc, h->u.win.menu, i, wr.right - in.right - wr.left - in.left, &w);
         if (bx >= x && bx < x + w)
             hit = i;
     }
@@ -371,8 +381,9 @@ static void paint_popup(HWND h, HDC dc)
         return;
     m = T.m[level];
     w32_GetClientRect(h, &r);
-    w32_fill(dc, &r, FACE);
-    w32_frame3d(dc, &r, 0);
+    w32_fill(dc, &r, DARK);
+    r.left++, r.top++, r.right--, r.bottom--;
+    w32_fill(dc, &r, MENU_BACK);
     w32_SetBkMode(dc, TRANSPARENT);
     for (i = 0; i < m->u.menu.n; i++) {
         MenuItem *it = &m->u.menu.items[i];
@@ -382,13 +393,12 @@ static void paint_popup(HWND h, HDC dc)
         COLORREF fg;
 
         ir.left = 3;
-        ir.right = r.right - 3;
+        ir.right = r.right - 2;
         ir.top = y;
         ir.bottom = y + ih;
         y += ih;
         if (it->flags & MF_SEPARATOR) {
-            fill(dc, ir.left + 1, ir.top + 3, ir.right - 1, ir.top + 4, SHADOW);
-            fill(dc, ir.left + 1, ir.top + 4, ir.right - 1, ir.top + 5, HILITE);
+            fill(dc, r.left, ir.top + 4, r.right, ir.top + 5, DARK);
             continue;
         }
         if (sel)
@@ -479,10 +489,10 @@ static void select_bar(int i)
     T.owner->u.win.needs_paint = 1;
     w32_InvalidateRect(T.owner, NULL, FALSE);
     dc = w32_GetDC(T.owner);
-    x = bar_item_x(dc, T.bar, i, &w);
-    w32_ReleaseDC(T.owner, dc);
     w32_GetWindowRect(T.owner, &wr);
     w32_nc_insets(T.owner, &in);
+    x = bar_item_x(dc, T.bar, i, wr.right - in.right - wr.left - in.left, &w);
+    w32_ReleaseDC(T.owner, dc);
     if (T.bar->u.menu.items[i].sub) {
         open_popup(T.bar->u.menu.items[i].sub, wr.left + in.left + x, wr.top + in.top);
         if (T.keyboard)

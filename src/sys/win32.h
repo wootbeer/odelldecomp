@@ -319,6 +319,7 @@ typedef struct {
 #define WM_NCLBUTTONDOWN 0x00A1
 #define HTMENU 5
 #define MF_POPUP 0x0010
+#define MF_HELP 0x4000          /* on a menu bar: at the right end */
 #define MF_SEPARATOR 0x0800
 #define MF_END 0x0080
 #define MF_MENUBARBREAK 0x0020

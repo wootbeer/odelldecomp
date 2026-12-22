@@ -15,7 +15,7 @@ stage() {   # stage NAME ARTIFACT PROGRAM_PATH PROGRAM_NAME
     s=$(mktemp -d)/$1
     mkdir -p "$s/gamefiles"
     cp "$A/$2/$3" "$s/"
-    cp -R "$A/$2/README.md" "$A/$2/COPYING" "$A/$2/licenses" "$s/"
+    cp -R "$A/$2/README.md" "$A/$2/CHANGELOG.md" "$A/$2/COPYING" "$A/$2/licenses" "$s/"
     sed -e "s|@VERSION@|$V|" -e "s|@PROGRAM@|$4|" "$HERE/START-HERE.txt" > "$s/START-HERE.txt"
     cp "$HERE/gamefiles-README.txt" "$s/gamefiles/README.txt"
     echo "$s"

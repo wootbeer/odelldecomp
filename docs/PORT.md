@@ -62,6 +62,9 @@ plays by itself, `--speed N` runs the clock faster. With the sanitizers:
 `--set touch=2` shows the touch buttons and large menus on a desktop; `--fdown`, `--fmove` and `--fup X,Y@MS` are a
 finger, in thousandths of the screen, and `--gdown`, `--gmove`, `--gup` a second one.
 
+The original EXE runs in Wine (32-bit, `WINEARCH=win32`; its About box and Info crash there), which is the way to compare
+the port with it. The port's Windows build runs in Wine too.
+
 Bugs of the original fixed in the port
 --------------------------------------
 
