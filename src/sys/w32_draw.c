@@ -79,8 +79,13 @@ static BYTE *at(Target *t, int x, int y)
 /* the screen buffer and bitmaps hold hardware palette indices */
 static BYTE index_of(HDC dc, COLORREF c)
 {
-    if (!dc->u.dc.hwnd && dc->u.dc.bitmap)  /* a picture has the game's own colour numbers */
-        return (c >> 24) == 1 ? (BYTE)c : w32_nearest_logical(c);
+    if (!dc->u.dc.hwnd && dc->u.dc.bitmap) {    /* a picture has the game's own colour numbers */
+        /* PALETTEINDEX counts in the selected palette. The game selects none here, so it is Windows' default one with
+         * 20 colours, and a number past its end gives colour 0: white in the game's pictures */
+        if ((c >> 24) == 1)
+            return dc->u.dc.palette || (BYTE)c < 20 ? (BYTE)c : 0;
+        return w32_nearest_logical(c);
+    }
     if ((c >> 24) == 1) /* PALETTEINDEX */
         return w32_palmap[(BYTE)c];
     return w32_nearest(c);
