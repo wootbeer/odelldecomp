@@ -157,6 +157,8 @@ def dstr(a):
 
 def combine(h, l):
     """the 32-bit value with these halves"""
+    if h.k in ('ds', 'ss') and l.k == 'cond':
+        return E('cond', l.a[0], combine(h, l.a[1]), combine(h, l.a[2]))
     if h.k == 'hi' and l.k == 'lo' and same(h.a[0], l.a[0]):
         if h.a[0].k == 'call' and h.a[0].a[0] in GUESSED and rethint.get(h.a[0].a[0]) != 'p':
             rethint[h.a[0].a[0]] = 4
@@ -187,9 +189,45 @@ def combine(h, l):
             pb = x.a[0].a[0]
             if pb == 'glob' and b is None or pb == 'loc' and b == 'bp':
                 return E('addr', lv(pb, c & 0xffff if pb == 'glob' else c, t, 0))
+    if h.k == 'hi' and h.a[0].k in ('zext', 'sext') and same(h.a[0].a[0], l):
+        return h.a[0]
     if isc(h, 0):
-        return E('zext', l)
+        return E('zext', l, 'p')
     return E('mk', l, h)
+
+
+# --- signedness ---------------------------------------------------------------------------
+GU, GS, GP = set(), set(), []                 # for globals, parameters and fields: over all functions
+
+
+def skey(x):
+    if isinstance(x, E) and x.k == 'lv' and x.a[3] == 2:
+        if x.a[0] == 'loc':
+            return None if x.a[2] else x.a[1]
+        if x.a[0] == 'glob':
+            return ('glob', x.a[1] & 0xffff)
+        try:
+            t = tyof(x.a[0])
+        except Exception:
+            return None
+        if t[0] == 'ptr' and t[1][0] == 'struct':
+            return ('fld', t[1][1], x.a[1])
+    return None
+
+
+def vote(x, unsigned):
+    k = skey(x)
+    if k is not None:
+        (F.u if unsigned else F.s).add(k)
+
+
+def solve(u, s, pairs):
+    out = set(u) - s
+    for a, b in pairs:
+        if a in out or b in out:
+            continue
+        out |= {k for k in (a, b) if k is not None and k not in s}
+    return out
 
 
 # --- types --------------------------------------------------------------------------------
@@ -200,8 +238,10 @@ class Fn:
         self.size = {}                        # frame offset -> access sizes
         self.type = {}                        # frame offset -> type hint
         self.uns = set()
+        self.u, self.s, self.pairs = set(), set(), []
         self.temps = set()
         self.init = {}
+        self.arr = {}
         self.words = set()                    # offsets read or written as words
         self.long = set()                     # offsets surely 32 bits wide
 
@@ -219,7 +259,7 @@ def glob_at(off):
 
 def loc_at(off):
     """(start, type) of the local or parameter holding a frame offset"""
-    for o, t in F.type.items():
+    for o, t in sorted(F.type.items(), key=lambda q: -T.size(q[1])):
         if o <= off < o + T.size(t):
             return o, t
     return None
@@ -236,6 +276,8 @@ def tyof(e):
         return r[1]
     if k == 'addr':
         r = resolve(e.a[0], True)
+        if r[1][0] == 'arr':
+            return ('ptr', r[1][1])
         return ('ptr', r[1])
     if k == 'call':
         p = proto(e.a[0])
@@ -252,6 +294,8 @@ def tyof(e):
         if a[0] == 'ptr':
             return a
         if a[0] == 'int' and b[0] == 'int':
+            if isc(e.a[2]) and not isc(e.a[1]):
+                return a
             return a if a[1] > b[1] or (a[1] == b[1] and not a[2]) else b
         return a
     if k in ('neg', 'com', 'post'):
@@ -343,6 +387,7 @@ def resolve(e, whole=False):
             return f'{r[0]} /*?? +{off - at[0]} size {size}*/', fallback
         F.size.setdefault(off, set()).add(size)
         if terms:
+            F.arr[off] = (min(k for k, _ in terms), size)
             return f'{vname(off)}[{index(terms, 0, size or 1)[0]}]', fallback
         return vname(off), UINT if off in F.uns and size == 2 else fallback
     if base == 'glob':
@@ -381,7 +426,9 @@ def resolve(e, whole=False):
         s += f' + {off}' if off > 0 else f' - {-off}'
     for k, x in terms:
         s += f' + {rv(x, 13)}' + (f' * {k}' if k != 1 else '')
-    c = {1: 'char', 2: 'int', 4: 'long'}.get(size, 'void')
+    if size == 8:
+        fallback = ('struct', 'RECT')
+    c = {1: 'char', 2: 'int', 4: 'long', 8: 'RECT'}.get(size, 'void')
     return (f'*({c} far *)({s})' if s.count(' + ') or off else f'*({c} far *){p}'), fallback
 
 
@@ -489,6 +536,8 @@ def rv(e, want=0):
             return s
     if k == 'lo':
         x = e.a[0]
+        if x.k in ('bin', 'chain') and x.a[0] in '/%*>>':
+            return wrap(f'(int)({rv(x)})', 13, want)
         if x.k == 'call' and x.a[0] in GUESSED and rethint.get(x.a[0]) not in (4, 'p') and T.size(tyof(x)) <= 2:
             return rv(x, want)
         if x.k in ('call',) and T.size(tyof(x)) == 2:
@@ -505,7 +554,8 @@ def rv(e, want=0):
     if k == 'sext' and len(e.a) > 1:
         return wrap(f'(LPSTR){rv(e.a[0], 13)}', 13, want)
     if k == 'sext':
-        return wrap(f'(long){rv(e.a[0], 13)}', 13, want)
+        x = e.a[0]
+        return wrap(f'(long)({rv(x)})' if x.k == 'bin' and x.a[0] == '*' else f'(long){rv(x, 13)}', 13, want)
     if k == 'zext':
         t = tyof(e.a[0])
         return wrap(('(long)' if t[0] == 'int' and not t[2] else '(long)(unsigned)') + rv(e.a[0], 13), 13, want)
@@ -515,6 +565,8 @@ def rv(e, want=0):
         return e.a[0]
     if k == 'cast':
         return wrap(f'({T.write(e.a[0])}){rv(e.a[1], 13)}', 13, want)
+    if k == 'lob':
+        return rv(e.a[0], want)
     if k == 'ds':
         return '??ds'
     if k == 'q':
@@ -535,7 +587,7 @@ def arg(x, t):
     if t and t[0] == 'ptr' and isc(x) and 0 < x.a[0] < 0x10000:
         return f'MAKEINTRESOURCE({num(x.a[0])})'
     if t and t[0] == 'ptr' and x.k == 'zext':
-        return f'MAKEINTRESOURCE({rv(x.a[0])})'
+        return f'(LPSTR)(unsigned){rv(x.a[0], 13)}' if len(x.a) > 1 else f'MAKEINTRESOURCE({rv(x.a[0])})'
     if t and t[0] == 'ptr' and t[1] != VOID and x.k in ('sext', 'fn', 'bin'):
         return f'({T.write(t)}){rv(x, 13)}'
     return s
@@ -963,6 +1015,8 @@ class Func:
         e = self.used(out, e)
         if l.k == 'lv':
             self.hint(l, e)
+        if asg == '=' and e.k == 'chain' and e.a[0] in ('/', '%') and same(e.a[1], l):
+            asg, e = e.a[0] + '=', e.a[2]
         out.append(['asg', asg, l, e])
 
     def isptr(self, l, x):
@@ -998,6 +1052,8 @@ class Func:
                 gtype.setdefault(l.a[1] & 0xffff, []).append(t)
         if l.k == 'lv' and l.a[0] == 'loc' and not l.a[2] and l.a[1] < 0 and l.a[1] not in F.type and l.a[3] == 4:
             t = tyof(e)
+            if t[0] == 'ptr' and t[1][0] == 'arr':
+                t = ('ptr', t[1][1])
             if e.k == 'lv' and t == LONG and '(' in resolve(e)[0]:
                 return
             if t[0] == 'fn':
@@ -1068,9 +1124,12 @@ class Func:
             if l1.a[0] == 'loc' and l2.a[0] == 'glob' and not l2.a[2] and not glob_at(l2.a[1] & 0xffff):
                 o = l2.a[1] & 0xffff
                 rel = ne.segs[ne.autodata - 1].relocs
-                if any(o <= q < o + n for q in rel):
+                if n == 8 and l1.a[1] not in F.arr:
+                    F.type[l1.a[1]] = ('struct', 'RECT')
+                    x = '{ ' + ', '.join(str(v) for v in struct.unpack_from('<4h', DS, o)) + ' }'
+                elif any(o <= q < o + n for q in rel):
                     F.type[l1.a[1]] = ('arr', ('ptr', CHAR), n // 4)
-                    x = '{ ' + ', '.join(dstr(struct.unpack_from('<H', DS, q)[0]) or '??' for q in range(o, o + n, 4)) + ' }'
+                    x = '{ ' + ', '.join(dstr(rel[q][1][2] if q in rel else 0) or '""' for q in range(o, o + n, 4)) + ' }'
                 elif dstr(o) is not None and len(dstr(o)) > 3:
                     F.type[l1.a[1]] = ('arr', CHAR, n)
                     x = dstr(o)
@@ -1225,11 +1284,11 @@ class Func:
         if m in ('mov', 'movsx', 'movzx'):
             e = g(1)
             if m == 'movsx':
+                vote(self.plain(e), False)
                 e = E('sext', self.plain(e)) if ops[0].size == 4 else E('sext8', e)
             elif m == 'movzx':
                 e = self.plain(e)
-                if e.k == 'lv' and e.a[0] == 'loc' and not e.a[2]:
-                    F.uns.add(e.a[1])
+                vote(e, True)
                 e = E('zext', e) if ops[0].size == 4 else E('zext8', e)
             if ops[0].type == REG:
                 if e.k == 'asgref':
@@ -1358,11 +1417,17 @@ class Func:
             if x.k == 'lo' and x.a[0].k == 'sext' and d.k == 'hi':
                 x = x.a[0].a[0]
             elif m == 'div':
-                if x.k == 'lv' and x.a[0] == 'loc':
-                    F.uns.add(x.a[1])
+                vote(x, True)
                 x = E('cast', UINT, x) if tyof(x) == INT else x
             else:
                 x = combine(d, x)
+            q = self.prev[a]
+            q2 = self.prev.get(q)
+            if y.k == 'c' and q2 in self.ins and self.ins[q].mnemonic in ('cdq', 'cwd', 'xor') and self.ins[q2].op_str.startswith('ax, word ptr') and \
+                    self.prev.get(q2) in self.ins and self.ins[self.prev[q2]].op_str.startswith('bx, ') and x.k == 'lv':
+                st.r['ax'], st.r['dx'] = E('chain', '/', x, y), E('chain', '%', x, y)
+                st.fresh = True
+                return
             st.r['ax'], st.r['dx'] = E('bin', '/', x, y), E('bin', '%', x, y)
             st.e.pop('ax', None)
             st.e.pop('dx', None)
@@ -1427,7 +1492,7 @@ class Func:
             y = self.plain(self.get(st, i, ops[0]))
             x = self.plain(self.reg(st, 'ax'))
             st.e.pop('ax', None)
-            st.r['ax'] = E('bin', '*', x, y)
+            st.r['ax'] = E('bin', '*', x, y, t=INT)
             st.r.pop('dx', None)
             st.fresh = True
             return
@@ -1530,9 +1595,11 @@ class Func:
             if ops[1].type == IMM if len(ops) > 1 else False:
                 y = C(ops[1].imm, size)
             e = E('bin', op, x, y)
+            if m == 'sar' and isc(y) and x.k == 'bin' and x.a[0] == '-' and x.a[1].k == 'lo' and x.a[2].k == 'hi' and x.a[1].a[0].k == 'sext' and \
+                    same(x.a[1].a[0], x.a[2].a[0]) and y.a[0] == 1:
+                e = E('bin', '/', x.a[1].a[0].a[0], C(2))
             if m == 'shr' and size == 2 and tyof(x) == INT:
-                if x.k == 'lv' and x.a[0] == 'loc':
-                    F.uns.add(x.a[1])
+                vote(x, True)
                 e = E('bin', op, E('cast', UINT, x) if tyof(x) == INT else x, y)
         self.used(out, e)
         c = st.carry
@@ -1646,8 +1713,11 @@ class Func:
         x, y = st.flags
         op = CC[i.mnemonic]
         uns = i.mnemonic in ('jb', 'jae', 'jbe', 'ja')
-        if uns and x.k == 'lv' and x.a[0] == 'loc' and not x.a[2] and x.a[3] == 2:
-            F.uns.add(x.a[1])
+        if uns:
+            F.pairs.append((skey(x), skey(y)))
+        elif i.mnemonic in ('jl', 'jge', 'jle', 'jg'):
+            vote(x, False)
+            vote(y, False)
         if isc(y, 0) and op == '!=' and x.k in ('bin',) and x.a[0] == '&':
             return E('truth', x)
         if isc(y, 0) and op == '==' and x.k in ('bin',) and x.a[0] == '&':
@@ -1822,11 +1892,15 @@ class Func:
         for a in self.order:
             if start <= a < last and self.isjmp(a):
                 t = self.target(a)
-                if t >= last and t <= max(end, self.epi):
+                if t >= last and t <= max(end, self.epi) and not (self.thread(t) == self.epi and self.ret not in (None, VOID)):
                     outs[t] = outs.get(t, 0) + 1
         if dflt == last:
             beyond = {t: n for t, n in outs.items() if t > last}
             pe = self.prev[last]
+            if self.isjmp(dflt) and self.target(dflt) == self.next[dflt] and dflt not in outs:
+                beyond, brk0 = {}, self.next[dflt]
+            else:
+                brk0 = last
             # a default at the end: the case before it jumps past it
             if self.isjmp(pe) and self.target(pe) > last and self.target(pe) <= end:
                 brk = self.target(pe)
@@ -1835,7 +1909,7 @@ class Func:
                 if brk > end:
                     brk = last
             else:
-                brk = last
+                brk = brk0
         else:
             # the last case ends where the breaks go
             c = {t: n for t, n in outs.items() if t > last and t <= end}
@@ -1973,6 +2047,8 @@ class Func:
             x = combine(self.reg(st, 'dx'), x)
         self.used(out, x)
         x = self.plain(x)
+        if x.k == 'q':
+            return None
         if x.k == 'lo' and x.a[0].k == 'sext':
             x = x.a[0].a[0]
         if x.k == 'sext' and four:
@@ -2167,6 +2243,9 @@ class Func:
             out.append(['asm', f'{a:04x} {self.ins[a].mnemonic} {self.ins[a].op_str}: {e}'])
             return self.next[a]
         self.used(out, c)
+        r = self.valuejoin(c, n, x, s1, st, end, out)
+        if r is not None:
+            return r
         if x == n:
             out.append(['if', c, [['empty']], None])
             return n
@@ -2242,6 +2321,89 @@ class Func:
         st.r, st.e = dict(s1.r), dict(s1.e)
         return n
 
+    def trace(self, a, st):
+        """the straight code from a, over its jumps: [(address, state)]"""
+        s, o, r = State(st), [], []
+        k = len(st.stack)
+        for _ in range(24):
+            if a not in self.ins:
+                break
+            r.append((a, State(s)))
+            i = self.ins[a]
+            if a == self.epi:
+                break
+            if self.isjmp(a):
+                a = self.target(a)
+                continue
+            if i.mnemonic[0] == 'j':
+                break
+            try:
+                self.step(a, s, o)
+            except Exception:
+                break
+            if not self.simple(o, s, st):
+                break
+            a = self.next[a]
+        return r
+
+    def valuejoin(self, c, n, x, s1, st, end, out):
+        """c ? a : b and values of conditions: both ways come together with a value in ax"""
+        s1 = State(s1)
+        s1.stack = list(st.stack)
+        s2 = State(st).clear2()
+        s2.stack = list(st.stack)
+        u, s = set(F.u), set(F.s)
+        ta, tb = self.trace(n, s1), self.trace(x, s2)
+        F.u, F.s = u, s
+        at = {a: q for a, q in reversed(ta)}
+        if x in at:
+            return None
+        for j, q in tb[1:]:
+            if j in at and j != ta[0][0]:
+                break
+        else:
+            return None
+        qa = at[j]
+        if len(qa.stack) != len(q.stack):
+            return None
+        b, moved = x, False
+        while b != j:
+            if self.isjmp(b):
+                moved = True
+                b = self.next[b]
+                break
+            b = self.next[b]
+        live = self.livein(j)
+        if self.thread(j) == self.epi:
+            if b != j or not self.isjmp(j) or self.ret == VOID:
+                return None
+            if 'ax' not in self.wrote(ta, j) or 'ax' not in self.wrote(tb, j):
+                return None
+            live = {'ax', 'dx'} if self.ret and T.size(self.ret) == 4 else {'ax'}
+        elif len(qa.stack) > len(st.stack):
+            live = live - {'ax', 'dx'}
+        elif 'stack' in live or not (live & {'ax'}):
+            return None
+        elif 'ax' not in self.wrote(ta, j) or 'ax' not in self.wrote(tb, j):
+            return None
+        if b <= n or live - {"ax", "dx", "stack"} or b > end:
+            return None
+        if self.ins[j].mnemonic == 'add' and self.ins[j].op_str.startswith('sp') or self.ins[j].op_str == 'cx' and self.ins[j].mnemonic == 'pop':
+            return None
+        self.ternary(c, qa, q, st, live, out)
+        return b
+
+    def wrote(self, tr, j):
+        r = set()
+        for a, _ in tr:
+            if a == j:
+                break
+            for q in self.ins[a].regs_access()[1]:
+                m = R16.get(q) or R32.get(q)
+                if m:
+                    r.add(m)
+        return r
+
     def returns(self, p, n):
         """does the code before the jump at p set ax for a return?"""
         if self.ret == VOID:
@@ -2251,7 +2413,7 @@ class Func:
             return False
         i = self.ins[q]
         if self.ret is not None:
-            return True
+            return not (i.mnemonic[0] == 'j' or i.mnemonic in ('cmp', 'test') or i.operands and i.operands[0].type == MEM and i.mnemonic != 'push')
         return bool(i.operands) and i.operands[0].type == REG and i.operands[0].reg in (x86.X86_REG_AX, x86.X86_REG_EAX) and i.mnemonic in ('mov', 'xor')
 
     def ternary(self, c, sa, sb, st, live, out):
@@ -2259,6 +2421,8 @@ class Func:
 
         def mix(x, y):
             x, y = self.plain(x), self.plain(y)
+            if x.k in ('ds', 'ss') and x.k == y.k:
+                return x
             if isc(x, 1) and isc(y, 0):
                 return E('bool', c)
             if isc(x, 0) and isc(y, 1):
@@ -2312,11 +2476,13 @@ class Func:
         self.ret = p[0] if p and name not in GUESSED else None
         start = self.body_start()
         for _ in range(3):
-            size, types, uns = F.size, F.type, F.uns
+            size, types, uns = F.size, F.type, solve(F.u, F.s, F.pairs)
             n = Fn()
             n.long, n.words = set(F.long), set(F.words)
             n.size, n.type, n.uns, n.temps = {k: set(v) for k, v in size.items()}, dict(types), set(uns), set(F.temps)
             n.addr = getattr(F, 'addr', set())
+            n.arr = dict(F.arr)
+            n.oldpairs = (F.u, F.s, F.pairs)
             F = n
             off = 6
             if p:
@@ -2326,6 +2492,13 @@ class Func:
             self.known = set(self.labels)
             self.labels = set()
             stmts, _ = self.parse(start, self.epi, State(), {})
+        def g(k):
+            return ('arg', name, k) if isinstance(k, int) and k > 0 else k if not isinstance(k, int) else None
+        GU.update({g(k) for k in F.u} - {None})
+        GS.update({g(k) for k in F.s} - {None})
+        for a, b in F.pairs:                    # what is a local's business is no evidence for a global
+            if not (isinstance(a, int) and a < 0 and a in F.uns or isinstance(b, int) and b < 0 and b in F.uns):
+                GP.append((g(a), g(b)))
         return stmts
 
     def fixinit(self, s, top=False):
@@ -2389,10 +2562,19 @@ class Func:
         lines.append(f'{ret} {cc}{name}({", ".join(args) or "void"})')
         lines.append('{')
         pos = -2
-        for o in sorted(locs, reverse=True):
+        for o in sorted(set(locs) | {q for q in F.temps if q < 0}, reverse=True):
+            if o not in locs:
+                pos = o if o < pos else pos
+                continue
             t = locs[o]
             n = max(T.size(t), 1)
-            if o + n < pos and t == CHAR:
+            if o + n < pos and o in F.arr and F.arr[o][0] == F.arr[o][1] and F.arr[o][0] != n:
+                t = {1: CHAR, 2: INT, 4: LONG}.get(F.arr[o][0], t)
+                n = T.size(t)
+            if o + n < pos and o in F.arr and F.arr[o][0] == n:
+                n = (pos - o) // n * n
+                t = ('arr', t, n // T.size(t))
+            elif o + n < pos and t == CHAR:
                 t, n = ('arr', CHAR, pos - o), pos - o
             if o + n < pos:
                 lines.append(f'    char pad_{-pos:x}[{pos - o - n}];   /*?? unused */')
@@ -2514,7 +2696,7 @@ def best(ts):
 def infer():
     rounds = 3
     for r in range(rounds):
-        gsize.clear(), gcoef.clear(), gtype.clear(), votes.clear(), callargs.clear()
+        gsize.clear(), gcoef.clear(), gtype.clear(), votes.clear(), callargs.clear(), GU.clear(), GS.clear(), GP.clear()
         for sg, of in FUNCS:
             if sg == 1:
                 continue
@@ -2548,16 +2730,27 @@ def infer():
                     if not any(o <= off < o + max(T.size(t), 2) for o, t in lay.items()):
                         lay[off] = INT
                     off += 2
+            u = solve(GU, GS, GP)
+            for o in lay:
+                if lay[o] in (INT, UINT):
+                    lay[o] = UINT if ('arg', n, o) in u else INT
             new = [lay[o] for o in sorted(lay)]
             if n in PASCAL:
                 new.reverse()
             T.protos[n] = (inferred.get(n) or {'p': ('ptr', VOID), 4: LONG, 2: INT}.get(rethint.get(n), VOID), new)
+    u = solve(GU, GS, GP)
+    for k in sorted(k for k in u if k[0] == 'fld'):
+        print(f'/* unsigned: {k[1]}.{k[2]:x} */')
+    for k in sorted(k for k in u if k[0] == 'glob' and (glob_at(k[1]) or [0, 0, INT])[2] == INT):
+        print(f'/* unsigned: g_{k[1]:04x} */')
     seen = set()
     for o in sorted(set(gsize) | gles):
         if any(s <= o < e for s, e in seen) or glob_at(o):
             continue
         z = max(gsize.get(o, {2}))
         t = best(gtype.get(o, [])) or (('ptr', VOID) if o in gles else {0: BYTE, 1: BYTE, 2: INT, 4: LONG}.get(z, BYTE))
+        if t == INT and ('glob', o) in u:
+            t = UINT
         s = T.write(t, f'g_{o:04x}')
         c = gcoef.get(o)
         if o in gles and t[0] != 'ptr':

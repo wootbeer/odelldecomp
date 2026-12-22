@@ -78,10 +78,12 @@ class Types:
         text = re.sub(r'//.*', '', text)
         for m in re.finditer(r'^\s*#\s*define\s+(\w+)\s+(0x[0-9a-fA-F]+|\d+)\s*$', text, re.M):
             self.consts[m.group(1)] = int(m.group(2), 0)
+        text = re.sub(r'\w+\s*\(\s*CALLBACK\s*\*\s*(\w+)\)\s*\([^)]+\)', r'FARPROC \1', text)
         text = re.sub(r'^\s*#\s*define\s+(\w+)\s+(0x[0-9a-fA-F]+|\d+)\s*$', '', text, flags=re.M)
         text = re.sub(r'^\s*#(?:[^\n\\]|\\\n|\\.)*', '', text, flags=re.M)
         text = re.sub(r'extern\s+"C"\s*{', '', text)
         text = re.sub(r'DECLARE_HANDLE(?:32)?\((\w+)\)\s*;', r'typedef unsigned \1;', text)
+        text = re.sub(r'typedef const void NEAR\*\s*HGDIOBJ;', 'typedef unsigned HGDIOBJ;', text)
         p = 0
         while p < len(text):
             m = re.compile(r'\s*(@[0-9a-f]{4}@)?\s*').match(text, p)

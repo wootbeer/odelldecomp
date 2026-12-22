@@ -31,7 +31,7 @@ What the code shows
 - **Not optimised**: jumps to the next instruction, unreachable jumps after `break` and `return`, a
   variable read again on the line after it was written. No register variables (`-r-`).
 - `switch` in the three forms Borland uses: compares, a jump table, and a search of a value table.
-- Structure copies call the run-time (1:022c, `N_SCOPY@`).
+- Structure copies call the run-time (1:022c, `F_SCOPY@`).
 
 All of this makes matching much easier than in an optimised program: the C's statements and the order of
 its locals can be read off the code.

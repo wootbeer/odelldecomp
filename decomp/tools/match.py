@@ -92,12 +92,13 @@ class Checker:
         ty = Types()                    # the addresses of the globals are in the header
         ty.load(open(os.path.join(MATCH, 'ODELL.H')).read())
         self.globals = {n: o for n, (o, _) in ty.vars.items()}
+        self.upper = {n.upper(): a for n, a in self.funcs.items()}
         self.api = {n.upper(): (m, o) for (m, o), n in load_ordinals().items()}
 
     def func(self, name):
         n = name[1:] if name.startswith('_') else name
-        m = re.fullmatch(r'sub_(\d+)_([0-9a-f]{4})', n)
-        return self.funcs.get(n) or RTL.get(name) or ((int(m.group(1)), int(m.group(2), 16)) if m else None)
+        m = re.fullmatch(r'sub_(\d+)_([0-9a-f]{4})', n.lower())
+        return self.funcs.get(n) or RTL.get(name) or (self.upper.get(n) if n.isupper() else None) or ((int(m.group(1)), int(m.group(2), 16)) if m else None)
 
     def glob(self, name):
         n = name[1:] if name.startswith('_') else name
@@ -116,7 +117,7 @@ class Checker:
         s = self.ne.segs[seg - 1]
         orig = s.data[off:self.end[(seg, off)]]
         fix = {o - start: f for o, f in obj.fixups[sname].items() if start <= o < stop}
-        bad, unchecked, len0 = set(), [], len(mine)
+        bad, unchecked, wrong, len0 = set(), [], [], len(mine)
         exact = bytes(mine)
         for i in range(max(len(mine), len(orig))):
             if i >= len(mine) or i >= len(orig) or mine[i] != orig[i]:
@@ -127,6 +128,10 @@ class Checker:
             inline = int.from_bytes(exact[o:o + 2], 'little')
             rel = s.relocs.get(off + o)
             if loc == 3 or (loc == 1 and kind == 'ext' and exact[o - 1] == 0xe8):        # a call
+                if kind == 'seg' and tname == sname:                # a function further down this file
+                    at = disp + (inline if loc == 3 else 0)
+                    tname = next((n for n, x in obj.pubs.items() if x == (sname, at)), tname)
+                    kind = 'ext' if tname != sname else kind
                 want = self.func(tname) if kind == 'ext' else None
                 api = self.api.get(tname) if kind == 'ext' else None
                 ok = None
@@ -152,6 +157,8 @@ class Checker:
                     ok = t[1] == self.ne.autodata
             elif kind == 'ext':                                 # a global's offset
                 g = self.glob(tname)
+                if g is not None and len(mine) != len(orig):
+                    mine[o:o + 2] = ((g + inline + disp) & 0xffff).to_bytes(2, 'little')
                 ok = None if g is None else (g + inline + disp) & 0xffff == int.from_bytes(orig[o:o + 2], 'little')
             elif kind == 'seg' and tname.endswith('_TEXT'):     # a switch table
                 ok = (inline + disp - start + off) & 0xffff == int.from_bytes(orig[o:o + 2], 'little')
@@ -166,12 +173,16 @@ class Checker:
                 ok = None
             if ok is None:
                 unchecked.append(tname)
+            if ok is False:
+                wrong.append(tname)
             bad = bad - where if ok or ok is None else bad | where
             if ok and len(mine) == len0:                        # show what is right as it is in the original
                 for q in where:
                     if q < len(mine) and q < len(orig):
                         mine[q] = orig[q]
         msg = f'{len(orig)} bytes' + (f', unchecked: {" ".join(sorted(set(unchecked)))}' if unchecked else '')
+        if wrong and len(mine) == len(orig):
+            msg += f', wrong: {" ".join(sorted(set(wrong)))}'
         return not bad, msg, bytes(mine), orig, bad
 
 
