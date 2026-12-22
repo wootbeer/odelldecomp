@@ -1651,14 +1651,7 @@ HWND w32_create_control(HWND dlg, const char *cls, const char *text, DWORD style
 
 static HWND first_tabstop(HWND dlg)
 {
-    HWND c, best = NULL;
-
-    for (c = w32_next_window(NULL); c; c = w32_next_window(c))
-        if ((c->u.win.style & WS_CHILD) && c->u.win.parent == dlg &&
-            (c->u.win.style & WS_TABSTOP) && c->u.win.visible && !c->u.win.disabled &&
-            (!best || c->u.win.seq < best->u.win.seq))
-            best = c;
-    return best;
+    return w32_GetNextDlgTabItem(dlg, NULL, FALSE);     /* frames and texts do not take the focus */
 }
 
 /* MS Sans Serif, 8 points */

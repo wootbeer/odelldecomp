@@ -540,7 +540,7 @@ static void monkey_step(void)
         w32_post_key(keys[k % 8], 1), w32_post_key(keys[k % 8], 0);
     else if (k < 710)
         w32_post_char('a' + k % 26);
-    else if (k < 713 && !w32_main_window->u.win.disabled) {
+    else if (k < 713 && Game_Ready() && !w32_main_window->u.win.disabled) {      /* no menu behind the logo */
         WPARAM id = menu[monkey_rand(24)];
         if (w32_menu_enabled(w32_GetMenu(w32_main_window), (UINT)id))
             w32_PostMessage(w32_main_window, WM_COMMAND, id, 0);
