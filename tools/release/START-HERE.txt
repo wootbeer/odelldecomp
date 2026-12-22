@@ -1,0 +1,14 @@
+Odell Down Under port @VERSION@
+
+This plays Odell Down Under (MECC, 1994, for Windows).
+The game's own files are not included: you need your own copy.
+
+1. Copy the files of the game's ODELL folder (ODELL.EXE, the six .DLL and the .MID files) into the
+   gamefiles folder next to the program.
+2. Start the program: @PROGRAM@
+3. The Port menu has everything that is new. F7 shows the whole reef and F8 a scrolling one, F11 is
+   full screen. A gamepad works too.
+
+Android: install the APK, start it, and pick the zip or the files when it asks.
+
+More: README.md, and https://github.com/wootbeer/odelldecomp

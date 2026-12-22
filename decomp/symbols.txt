@@ -1,0 +1,87 @@
+# Names for ODELL.EXE's functions: SEG:OFF NAME. Only functions whose purpose has been read in
+# the code are named; the rest are sub_SEG_OFF. The original's own names are not known, except
+# MAINWNDPROC (exported).
+2:0000 WinMain
+2:025e MainWndProc
+2:0795 App_Cleanup
+2:0890 Time_Ticks60          # GetTickCount() * 6 / 100
+2:0944 App_RegisterClass
+2:09ae App_CreateWindow
+2:0acc Pal_Load              # PALETTE resource -> g_palette
+2:0c5a Pal_Free
+2:0c96 Res_Lock              # FindResource + LoadResource + LockResource
+2:0ce2 Res_Free
+2:0d0e Img_CellHeight
+2:0d40 Img_CellWidth
+2:0d73 Img_GetOrigin
+2:0db8 Img_GetRect
+2:12a3 Dib_Show              # StretchDIBits from an off-screen DIB to the window
+2:14e1 Dib_Create
+2:15e2 Dib_Free
+2:1989 DlgIntroduction       # 112
+2:1a2d DlgHelp               # 114
+2:1ce8 DlgSplash             # 143
+3:0000 DlgReefRulers         # dialog 108
+3:082f DlgCongratulations    # 111
+3:0881 DlgEnterName          # 109
+3:093e DlgPickRulerList      # 110
+3:0cdc DlgPickAFish          # 116 and 2116
+4:0000 DlgCreateAFish        # 122
+4:150a DlgFieldGuide         # 123
+4:1631 DlgFieldGuidePage     # 125
+4:182a DlgGlossary           # 144
+5:0000 Game_StartFish        # sets the player's species and fills the reef
+5:0060 Game_New              # New Game / Load Game commands
+5:03f2 Game_End              # 0 close, 1 died, 2 next fish, 3 quit, 4 won
+5:07bd Game_Save
+5:0842 Game_Load
+5:0b60 DlgChooseGame         # 117
+5:0c7b Sound_Play            # SOUND resource id
+5:0cfa Music_Pump
+5:0d2d Music_Init
+5:0d5b Music_Stop
+5:0db0 Music_Start
+5:0de2 Music_Select          # 0-7, or -1 for a random one
+6:000e Reef_Init
+6:00b7 Reef_Attach           # rebuilds the per-screen lists (loaded game)
+6:01d5 Reef_Tick             # every creature on all nine screens, once a tick
+6:0241 Fish_Update
+6:0ed4 Fish_Bite             # eater, eaten: applies Species.eats
+6:153f Fish_Remove
+6:21c7 Fish_SetIdle
+6:2207 Fish_UpdateScreen     # clamp, wrap, move to the right screen's list
+6:2440 Reef_WrapPoint        # x wraps at 1535, y is kept in 0-944
+6:28ba Species_Get
+6:28f0 Fish_Get
+6:29d2 Reef_Distance
+6:2f1c Reef_Populate
+6:3540 Reef_Restock
+6:3a76 Fish_Spawn
+7:0000 Data_Load             # Species table and the Fish slots
+7:0fab Key_Down
+7:102b Cursor_Set
+7:1d68 Screen_LoadBackdrop
+8:0000 Player_Move
+8:0780 Game_Tick
+8:0d2b Screen_Enter
+8:109e Screen_Leave
+8:1223 DlgBonus              # 105
+8:18e5 Sprites_Init
+9:00c2 Stage_Draw            # dirty rectangles: erase, draw the sprites, show
+9:1032 Status_Draw           # the 22-pixel bar under the reef
+10:01a3 Title_Tick
+10:07fa Title_ScrollRulers
+11:0228 Sponge_Load          # the sponges painted on this screen
+11:04a2 Sponge_Draw          # one of 4 pictures, by how much is eaten
+11:11d2 Grid_Init            # the nine screens' rectangles in the reef
+1:022c F_SCOPY@
+1:0326 F_SPUSH@
+1:048c srand
+1:049f rand
+1:05f0 time
+1:0a40 itoa
+1:0a8c ltoa
+1:0adc memset
+1:0c42 strcpy
+1:0c6e strlen
+1:0c90 strncpy
