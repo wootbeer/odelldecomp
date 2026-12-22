@@ -132,6 +132,8 @@ def linear(e):
             return -c2, [(-k, z) for k, z in t2], None
         if op in ('*', '<<') and c2 >= 0 and not t2 and not b2 and not b1:
             k = c2 if op == '*' else 1 << (c2 & 31)
+            if c1 and t1:                                       # (x + 1) * 2 was not x * 2 + 2
+                return 0, [(k, x)], None
             return c1 * k, [(q * k, z) for q, z in t1], None
     return 0, [(1, e)], None
 
@@ -1897,7 +1899,8 @@ class Func:
         if dflt == last:
             beyond = {t: n for t, n in outs.items() if t > last}
             pe = self.prev[last]
-            if self.isjmp(dflt) and self.target(dflt) == self.next[dflt] and dflt not in outs:
+            if self.isjmp(dflt) and dflt not in outs and (self.target(dflt) == self.next[dflt] or
+                                                          self.isjmp(self.next[dflt]) and self.next[dflt] <= end):
                 beyond, brk0 = {}, self.next[dflt]
             else:
                 brk0 = last
@@ -2005,6 +2008,9 @@ class Func:
     def clear_at_label(self, st, a):
         if not any(s > a for s in self.targets[a]) and False:
             return
+        src = self.targets[a]
+        if len(src) == 1 and self.ins[src[0]].mnemonic in CC and self.isjmp(self.next[src[0]]) and self.next[self.next[src[0]]] == a:
+            return                                              # only a long conditional jump
         if not (self.livein(a) - {'stack'}):
             st.clear2()
 
@@ -2381,7 +2387,7 @@ class Func:
                 return None
             live = {'ax', 'dx'} if self.ret and T.size(self.ret) == 4 else {'ax'}
         elif len(qa.stack) > len(st.stack):
-            live = live - {'ax', 'dx'}
+            return None                                         # both arms push: two calls with a shared end
         elif 'stack' in live or not (live & {'ax'}):
             return None
         elif 'ax' not in self.wrote(ta, j) or 'ax' not in self.wrote(tb, j):
@@ -2530,7 +2536,7 @@ class Func:
                     t = ('ptr', VOID) if 'p' in z else LONG if 4 in z else UINT if o in F.uns else INT if 2 in z else CHAR if 1 in z else INT
                 locs[o] = t
         # what is below a switch's temporary was declared in a block after it
-        inner = {o: t for o, t in locs.items() if F.temps and o < max(F.temps)}
+        inner = {o: t for o, t in locs.items() if F.temps and o < max(F.temps) and not any(x[1] == o for x in inits)}
         if inner:
             b = s
             while True:

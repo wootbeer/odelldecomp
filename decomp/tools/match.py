@@ -28,7 +28,7 @@ from odtool import ROOT, SYMS, disasm, game_file, read_functions  # noqa: E402
 from omf import Obj  # noqa: E402
 
 MATCH = os.path.join(ROOT, 'decomp', 'match')
-FLAGS = os.environ.get('BCC_FLAGS', '-c -ml -3 -W -Z -r- -v')
+FLAGS = os.environ.get('BCC_FLAGS', '-c -ml -3 -W -Z -d -r- -v')
 RTL = {'F_SCOPY@': (1, 0x22c), 'F_SPUSH@': (1, 0x326)}
 
 
@@ -116,12 +116,22 @@ class Checker:
         mine = bytearray(code[start:stop])
         s = self.ne.segs[seg - 1]
         orig = s.data[off:self.end[(seg, off)]]
+        if len(orig) == len(mine) + 1 and orig[-1] == 0 and (off + len(orig)) % 2 == 0:
+            orig = orig[:-1]                    # the last function of a file: a byte to fill up
         fix = {o - start: f for o, f in obj.fixups[sname].items() if start <= o < stop}
         bad, unchecked, wrong, len0 = set(), [], [], len(mine)
         exact = bytes(mine)
         for i in range(max(len(mine), len(orig))):
             if i >= len(mine) or i >= len(orig) or mine[i] != orig[i]:
                 bad.add(i)
+        # a near call back to a function of this file, which has moved while others do not match yet
+        for i in range(2, min(len(mine), len(orig)) - 2):
+            if exact[i - 1:i + 1] == b'\x0e\xe8' == orig[i - 1:i + 1] and not {i + 1, i + 2} & set(fix):
+                at = start + i + 3 + int.from_bytes(exact[i + 1:i + 3], 'little', signed=True)
+                to = (off + i + 3 + int.from_bytes(orig[i + 1:i + 3], 'little', signed=True)) & 0xffff
+                callee = next((n for n, x in obj.pubs.items() if x == (sname, at)), None)
+                if callee and self.func(callee) == (seg, to):
+                    bad -= {i + 1, i + 2}
         for o, (loc, _, (kind, tname), disp) in fix.items():
             size = {1: 2, 2: 2, 3: 4, 5: 2}.get(loc, 2)
             where = set(range(o, o + size))
@@ -168,7 +178,16 @@ class Checker:
                 a = inline + disp
                 e = data.find(b'\0', a)
                 dseg = self.ne.segs[self.ne.autodata - 1].data
-                ok = bytes(data[a:e + 1]) == dseg[q:q + e + 1 - a] if tname in ('_DATA', 'DGROUP') and e >= 0 else None
+                dfix, drel = obj.fixups.get('_DATA', {}), self.ne.segs[self.ne.autodata - 1].relocs
+                if tname in ('_DATA', 'DGROUP') and a in dfix:  # an array of pointers to strings
+                    ok, k = True, 0
+                    while a + k in dfix and q + k in drel and drel[q + k][1][0] == 'int':
+                        x, y = int.from_bytes(data[a + k:a + k + 2], 'little') + dfix[a + k][3], drel[q + k][1][2]
+                        ok = ok and data[x:data.find(b'\0', x) + 1] == dseg[y:dseg.find(b'\0', y) + 1]
+                        k += 4
+                    ok = ok and k > 0
+                else:
+                    ok = bytes(data[a:e + 1]) == dseg[q:q + e + 1 - a] if tname in ('_DATA', 'DGROUP') and e >= 0 else None
             else:
                 ok = None
             if ok is None:
@@ -181,6 +200,8 @@ class Checker:
                     if q < len(mine) and q < len(orig):
                         mine[q] = orig[q]
         msg = f'{len(orig)} bytes' + (f', unchecked: {" ".join(sorted(set(unchecked)))}' if unchecked else '')
+        if bad and len(bad) < 12:
+            msg += ', at ' + ' '.join(f'{off + b:04x}' for b in sorted(bad))
         if wrong and len(mine) == len(orig):
             msg += f', wrong: {" ".join(sorted(set(wrong)))}'
         return not bad, msg, bytes(mine), orig, bad

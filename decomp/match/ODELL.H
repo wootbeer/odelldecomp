@@ -8,6 +8,11 @@
 #include <time.h>
 
 typedef struct {
+    char name[16];
+    DWORD score;
+} RulerEntry;             /* RULE.LST: three lists of ten */
+
+typedef struct {
     unsigned long state;        /* what it is doing, bits */
     int species;
     int other;                  /* prey, enemy, cleaner; 0xff none */
@@ -44,16 +49,14 @@ typedef struct {
     int f_2a0;
     int active;                 /* 1 day, 2 night, 3 both */
     int f_2a4;
-    int endurance;
+    unsigned endurance;
     int f_2a8;
     int f_2aa;
     int count;
     int f_2ae;
-    int f_2b0;
-    int f_2b2;
-    int f_2b4;
-    int f_2b6;
-    int f_2b8;
+    struct Image far *image;    /* the picture for the field guide */
+    unsigned far *frames;       /* the order its frames are shown in */
+    int loaded;
 } Species;
 
 typedef struct {                /* a frame of a picture */
@@ -70,7 +73,7 @@ typedef struct {                /* a frame of a picture */
     long bits;                  /* offset of its rows in the resource */
 } ImgFrame;
 
-typedef struct {                /* an IMAGE resource */
+typedef struct Image {          /* an IMAGE resource */
     int count;
     int f_2;
     ImgFrame frame[1];
@@ -250,7 +253,7 @@ extern int g_0cac;
 extern unsigned g_0cae;
 extern int g_0cb0;
 extern int g_0cb2;
-extern unsigned g_0cb4;
+extern int g_0cb4;
 extern int g_0cb6[4];
 extern long g_0cbe;
 extern long g_0cc2;
@@ -291,11 +294,11 @@ extern Image far *g_0d30;
 extern Dib far *g_0d34;
 extern unsigned g_0d38;
 extern int g_0d3a;
-extern void far *g_0d3c;
+extern char far *g_0d3c;             /* RulerEntry[3][10] */
 extern unsigned g_0d40;
 extern char g_0d42[16];
 extern unsigned g_0d52;
-extern void far *g_0d54;
+extern unsigned far *g_0d54;
 extern int g_0d58;
 extern unsigned g_0d5a;
 extern unsigned g_0d5c;
@@ -308,21 +311,17 @@ extern int g_0d90;
 extern unsigned g_0d92;
 extern int g_0d94;
 extern int g_0d96;
-extern int g_0d98;
-extern int g_0d9a;
+extern POINT g_0d98;
 extern int g_0d9c;
 extern Dib far *g_0d9e;
 extern Image far *g_0da2;
-extern unsigned g_0da6;
-extern unsigned g_0da8;
-extern unsigned g_0daa;
-extern unsigned g_0dac;
+extern RECT g_0da6;
 extern int g_0db0;
 extern int g_0db2;
 extern Image far *g_0dcd;
-extern void far *g_0dd1;
+extern unsigned far *g_0dd1;
 extern unsigned g_0dd6;
-extern void far *g_0dd8;
+extern unsigned far *g_0dd8;
 extern unsigned g_0ddc;
 extern Image far *g_0dde;
 extern Dib far *g_0de2;
@@ -337,9 +336,7 @@ extern OPENFILENAME g_0e5e;
 extern int g_0ea6;
 extern int g_0ea8;
 extern unsigned char g_0eaa;
-extern long g_0eab;
-extern long g_0eaf;
-extern long g_0eb3;
+extern MCI_PLAY_PARMS g_0eab;
 extern unsigned g_0eb7;
 extern unsigned g_0eba;
 extern int g_0ebc;
@@ -356,7 +353,7 @@ extern unsigned g_0ed2;
 extern int g_0ed4;
 extern int g_0ed6;
 extern unsigned g_0eec;
-extern void far *g_0ef2;
+extern Species far *g_0ef2;
 extern unsigned g_0ef6;
 extern unsigned g_0ef8;
 extern RECT g_141a;
@@ -379,11 +376,8 @@ extern int g_153c;
 extern int g_153e;
 extern int g_1540;
 extern int g_1542;
-extern void far *g_1544;
-extern unsigned g_1548;
-extern unsigned g_154a;
-extern unsigned g_154c;
-extern unsigned g_154e;
+extern unsigned far *g_1544;
+extern RECT g_1548;
 extern Dib far *g_1550;
 extern unsigned g_1554;
 extern Image far *g_1556;
@@ -464,15 +458,15 @@ void far sub_3_0191(int, int);
 void far sub_3_01fd(int, int);
 int far sub_3_025c(void);
 void far sub_3_02e7(void);
-void far sub_3_0315(void);
+int far sub_3_0315(void);
 void far sub_3_0342(int, int);
 void far sub_3_03b1(int, int);
-int far sub_3_0450(void far *, int);
-void far sub_3_04de(void far *, int, int far *);
+int far sub_3_0450(DWORD, int);
+void far sub_3_04de(DWORD, int, char far *);
 void far sub_3_0597(void);
-int far sub_3_060a(int);
-int far sub_3_062e(void far *, int, char far *);
-int far sub_3_0742(int, int, int, void far *, int);
+char far * far sub_3_060a(int);
+int far sub_3_062e(DWORD, int, char far *);
+int far sub_3_0742(int, int, int, DWORD, int);
 BOOL FAR PASCAL DlgCongratulations(HWND, UINT, WPARAM, LPARAM);
 BOOL FAR PASCAL DlgEnterName(HWND, UINT, WPARAM, LPARAM);
 BOOL FAR PASCAL DlgPickRulerList(HWND, UINT, WPARAM, LPARAM);
@@ -488,12 +482,12 @@ int far sub_4_0b10(int, int);
 void far sub_4_0cc5(int);
 void far sub_4_0cf4(int);
 void far sub_4_0d32(int, void far *);
-void far sub_4_0de1(int, int, int);
+void far sub_4_0de1(int);
 int far sub_4_0f54(void);
 void far sub_4_0ffb(void);
 void far sub_4_1156(void);
 void far sub_4_11b1(int, int, int, int);
-void far sub_4_134c(void far *, int, int, int);
+void far sub_4_134c(void far *, void far *, int);
 BOOL FAR PASCAL DlgFieldGuide(HWND, UINT, WPARAM, LPARAM);
 BOOL FAR PASCAL DlgFieldGuidePage(HWND, UINT, WPARAM, LPARAM);
 BOOL FAR PASCAL DlgGlossary(HWND, UINT, WPARAM, LPARAM);
@@ -517,9 +511,9 @@ void far Music_Init(void);
 void far Music_Stop(void);
 void far Music_Start(void);
 void far Music_Select(int);
-long far sub_5_0e1a(unsigned, int);
+long far sub_5_0e1a(unsigned, unsigned char);
 long far sub_5_0f2c(void);
-void far sub_5_0f90(void);
+long far sub_5_0f90(void);
 void far sub_6_0000(void);
 void far Reef_Init(int, int);
 void far sub_6_0067(void);
