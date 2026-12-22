@@ -38,6 +38,53 @@ i16 g_0566 = 0;
 i16 g_0568 = 0;
 i16 g_056a = 0;
 
+/* a creature on the screen that is shown moves at every step; the others less often */
+#define SHOWN(screen) (reef_wide || (screen) == g_157a)
+
+/* In the whole reef, a position the short way round from another. The original forgot that the reef goes round. */
+i16 Reef_Shift(i16 from, i16 to)
+{
+    if (reef_wide) {
+        if (to - from > 0x5ff / 2)
+            to -= 0x5ff;
+        else if (to - from < -(0x5ff / 2))
+            to += 0x5ff;
+    }
+    return to;
+}
+
+/* The creatures around one: those on its screen, or in the whole reef those as near as a screen is large, which has
+   no edges in the middle of the water. 255 ends. */
+static i16 Near_Next(Fish *me, i16 i)
+{
+    if (!reef_wide)
+        return g_fish[i].next;
+    for (i++; i < 119; i++) {
+        Fish *f = &g_fish[i];
+
+        if (!(f->state & 0x400) && abs(f->pos.y - me->pos.y) <= 200 && abs(Reef_Shift(me->pos.x, f->pos.x) - me->pos.x) <= 256)
+            return i;
+    }
+    return 255;
+}
+
+static i16 Near_First(Fish *me)
+{
+    return reef_wide ? Near_Next(me, -1) : g_firstOnScreen[me->screen];
+}
+
+/* one that has starved is gone, out of sight; in the whole reef nothing is, so its picture goes with it */
+static void Fish_Vanish(i16 a_6)
+{
+    Sprite *s = g_fish[a_6].sprite;
+
+    if (reef_wide && s != NULL && s != (Sprite *)0xffff) {
+        sub_8_1837(g_stage, s, 1);
+        g_fish[a_6].sprite = NULL;
+    }
+    Fish_Remove(a_6);
+}
+
 /* 6:0000 */
 void sub_6_0000(void)
 {
@@ -155,7 +202,7 @@ void Fish_Update(i16 a_6)
         if (v_c->screen == g_157a)
             sub_6_27e5(a_6, v_c->other);
         else
-            Fish_Remove(a_6);
+            Fish_Vanish(a_6);
         return;
     }
     if (!(v_c->state & 0x100000) && (v_c->energy < 1 || v_c->health < 1)) {
@@ -181,7 +228,7 @@ void Fish_Update(i16 a_6)
         sub_6_1d6b(a_6);
         return;
     }
-    if (v_c->state & 0x10000 || (v_c->timer-- > 0 && v_c->screen != g_157a)) {
+    if (v_c->state & 0x10000 || (v_c->timer-- > 0 && !SHOWN(v_c->screen))) {
         if (v_c->state & 16) {
             if (v_c->state & 8)
                 sub_6_27a8(a_6, v_c->target, 3);
@@ -301,7 +348,7 @@ void Fish_Update(i16 a_6)
             sub_6_27a8(a_6, v_c->target, 3);
         else
             sub_6_0e1c(a_6, v_c->other);
-        if (v_c->screen != g_157a && v_c->state & 0x60000)
+        if (!SHOWN(v_c->screen) && v_c->state & 0x60000)
             Fish_Bite(a_6, v_c->other);
         return;
     }
@@ -477,7 +524,7 @@ void sub_6_0e6f(i16 a_6)
         v_6->timer = 20;
         sub_6_27e5(a_6, (u16)(g_157a + 1) % 9);
     } else
-        Fish_Remove(a_6);
+        Fish_Vanish(a_6);
 }
 
 /* 6:0ed4 */
@@ -779,7 +826,7 @@ void sub_6_1771(i16 a_6, i16 a_8, i16 a_a)
 
     v_6 = Fish_Get(a_6);
     v_a = Fish_Get(a_8);
-    if (v_6->pos.x < v_a->pos.x)
+    if (v_6->pos.x < Reef_Shift(v_6->pos.x, v_a->pos.x))
         v_c = -150;
     else
         v_c = 150;
@@ -826,7 +873,7 @@ void sub_6_1839(i16 a_6, i16 a_8)
     case 6:
         v_12->other = a_8;
         sub_6_268b(a_6, a_8, 3);
-        v_1e = g_firstOnScreen[v_12->screen];
+        v_1e = Near_First(v_12);
         while (v_1e != 255) {
             v_16 = Fish_Get(v_1e);
             if (sub_8_05a7(a_6, v_1e) != 0) {
@@ -834,7 +881,7 @@ void sub_6_1839(i16 a_6, i16 a_8)
                 if (v_18 == 1 || v_18 == 3)
                     sub_6_1729(v_1e, a_6);
             }
-            v_1e = v_16->next;
+            v_1e = Near_Next(v_12, v_1e);
         }
         break;
     case 1:
@@ -854,24 +901,24 @@ void sub_6_1839(i16 a_6, i16 a_8)
         }
         break;
     case 8:
-        v_1e = g_firstOnScreen[v_12->screen];
+        v_1e = Near_First(v_12);
         while (v_1e != 255) {
             v_16 = Fish_Get(v_1e);
             v_18 = v_6[0].f_1ec[v_16->species];
             v_1c = Reef_Distance(v_12->pos, v_16->pos);
             if (v_18 == 6 && v_1e != 0 && v_1c < 100)
                 sub_6_1f6b(v_1e, a_6);
-            v_1e = v_16->next;
+            v_1e = Near_Next(v_12, v_1e);
         }
         break;
     case 7:
-        v_1e = g_firstOnScreen[v_12->screen];
+        v_1e = Near_First(v_12);
         while (v_1e != 255) {
             v_16 = Fish_Get(v_1e);
             v_a = Species_Get(v_16->species);
             if (v_a->f_2a0 != 0 && v_1e != 0)
                 sub_6_1f6b(v_1e, a_6);
-            v_1e = v_16->next;
+            v_1e = Near_Next(v_12, v_1e);
         }
         break;
     case 2:
@@ -892,19 +939,19 @@ void sub_6_1839(i16 a_6, i16 a_8)
         }
         break;
     case 5:
-        v_1e = g_firstOnScreen[v_12->screen];
+        v_1e = Near_First(v_12);
         while (v_1e != 255) {
             v_16 = Fish_Get(v_1e);
             v_18 = v_6[0].f_1ec[v_16->species];
             v_1c = Reef_Distance(v_12->pos, v_16->pos);
             if (v_16->state & 20 && v_16->other == a_6 && v_1c < 100 && (v_18 == 3 || v_18 == 1))
                 sub_6_1771(v_1e, a_6, 3);
-            v_1e = v_16->next;
+            v_1e = Near_Next(v_12, v_1e);
         }
         v_12->state = 128;
         break;
     case 4:
-        v_1e = g_firstOnScreen[v_12->screen];
+        v_1e = Near_First(v_12);
         while (v_1e != 255) {
             v_16 = Fish_Get(v_1e);
             v_18 = v_6[0].f_1ec[v_16->species];
@@ -918,12 +965,12 @@ void sub_6_1839(i16 a_6, i16 a_8)
                 } else if (v_18 == 1 || v_18 == 3)
                     sub_6_1729(v_1e, a_6);
             }
-            v_1e = v_16->next;
+            v_1e = Near_Next(v_12, v_1e);
         }
         v_12->state = 128;
         break;
     case 9:
-        v_1e = g_firstOnScreen[v_12->screen];
+        v_1e = Near_First(v_12);
         while (v_1e != 255) {
             v_16 = Fish_Get(v_1e);
             if (v_16->species == 79) {
@@ -932,7 +979,7 @@ void sub_6_1839(i16 a_6, i16 a_8)
                 v_16->timer = 5;
             } else if (v_16->species == 59)
                 sub_6_1771(v_1e, a_6, 3);
-            v_1e = v_16->next;
+            v_1e = Near_Next(v_12, v_1e);
         }
         break;
     }
@@ -960,7 +1007,7 @@ void sub_6_1d6b(i16 a_6)
     }
     v_16 = 1;
     if (v_10 == 5 || v_10 == 4) {
-        v_14 = g_firstOnScreen[v_a->screen];
+        v_14 = Near_First(v_a);
         while (v_14 != 255) {
             v_e = Fish_Get(v_14);
             v_12 = v_6[0].f_1ec[v_e->species];
@@ -969,7 +1016,7 @@ void sub_6_1d6b(i16 a_6)
                     sub_6_1729(v_14, a_6);
                 v_16 = 0;
             }
-            v_14 = v_e->next;
+            v_14 = Near_Next(v_a, v_14);
         }
     }
     if (v_16 != 0)
@@ -1164,8 +1211,11 @@ void sub_6_2494(i16 a_6, POINT a_8, i16 a_c)
     Fish *v_e;
     i16 v_10;
     i16 v_12;
+    i16 to = a_8.x;
 
     v_e = Fish_Get(a_6);
+    if (Species_Get(v_e->species)->f_2aa != 1 || a_6 == 0)
+        a_8.x = Reef_Shift(v_e->pos.x, a_8.x);
     v_10 = a_8.x - v_e->pos.x > 0 ? a_8.x - v_e->pos.x : -(a_8.x - v_e->pos.x);
     v_12 = a_8.y - v_e->pos.y > 0 ? a_8.y - v_e->pos.y : -(a_8.y - v_e->pos.y);
     if (v_10 > v_12) {
@@ -1188,7 +1238,7 @@ void sub_6_2494(i16 a_6, POINT a_8, i16 a_c)
         v_e->pos.y += v_8;
     } else
         v_e->pos.x += a_c;
-    v_e->target.x = a_8.x;
+    v_e->target.x = to;
     v_e->target.y = a_8.y;
     Fish_UpdateScreen(a_6);
 }
@@ -1333,7 +1383,7 @@ i16 Reef_Distance(POINT a_6, POINT a_a)
 
     v_4 = a_a.x - a_6.x > 0 ? a_a.x - a_6.x : -(a_a.x - a_6.x);
     v_6 = a_a.y - a_6.y > 0 ? a_a.y - a_6.y : -(a_a.y - a_6.y);
-    if (v_4 > 0x5ff)
+    if (v_4 > (reef_wide ? 0x5ff / 2 : 0x5ff))  /* the original's is never true */
         v_4 = 0x5ff - v_4;
     if (v_4 > v_6)
         return v_4;
@@ -1438,7 +1488,7 @@ void sub_6_2c88(i16 a_6)
     v_1a = 200;
     v_c = Fish_Get(a_6);
     v_24 = Species_Get(v_c->species);
-    v_4 = g_firstOnScreen[v_c->screen];
+    v_4 = Near_First(v_c);
     v_1c = 0;
     while (v_4 != 255 && v_1c < 119) {
         v_8 = Fish_Get(v_4);
@@ -1477,7 +1527,7 @@ void sub_6_2c88(i16 a_6)
                 g_0ece = v_4;
             }
         }
-        v_4 = v_8->next;
+        v_4 = Near_Next(v_c, v_4);
     }
 }
 

@@ -11,10 +11,25 @@ ODELL.EXE. It calls Windows 3.1 by its own names (`src/sys/win16.h`), and these 
 | `ne.c` | reads the resources of ODELL.EXE and the game's DLLs, and checks that they are the known version |
 | `sound.c`, `opl_music.cpp` | sounds, and music on an emulated OPL3 (or on `soundfont.sf2` in the game's folder) |
 | `font_data.h` | the fonts, drawn by `tools/mkfont.py` from Liberation Sans |
+| `port.c`, `port.h` | what is new: the Port menu, the settings (`port.ini` in the user folder), keys and gamepad |
 | `port_main.c` | the program: finds the game, shows the picture, test options |
 
 There is a desktop of 640x400, black, with the game's window in the middle. The program shows the part
 the windows cover: some dialogs are wider than the game's window.
+
+The whole reef
+--------------
+
+`src/game/reefview.c`. The original only has the screen the player is in: its creatures are sprites, all others are
+moved by simpler rules. With Port > Whole reef or Scrolling reef (`reef_wide`) all nine screens are one stage of
+1536x960, every creature is a sprite and moves by the rules of the player's screen, and the left and right edges
+meet. So the reef is a little livelier than in the original view, which is untouched and the default.
+
+The game's window is filled with one unused colour where the reef belongs, and the reef is drawn there in as many
+pixels as the screen has. The nine paintings have different colours where they meet; "Blend the seams" evens that out.
+
+Save states and rewind (`src/game/snapshot.c`) keep the reef's 119 creatures and the game's variables, not the
+sprites: these are made again. They work in and between all views.
 
 Building
 --------
@@ -34,6 +49,8 @@ plays by itself, `--speed N` runs the clock faster. With the sanitizers:
     cmake -S . -B build/dbg -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_FLAGS="-fsanitize=address,undefined -fno-sanitize=alignment"
     cmake --build build/dbg
     build/dbg/odell --game gamefiles --headless --speed 12 --random 1 --quit 40000
+
+`--set NAME=VALUE` changes a setting of `port.ini` for one run, such as `--set reef=2` for the whole reef.
 
 Bugs of the original fixed in the port
 --------------------------------------

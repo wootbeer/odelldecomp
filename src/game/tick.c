@@ -29,7 +29,9 @@ void Game_Tick(void)
 
     v_2a = 0;
     if (g_4712 == 0) {
-        if (g_fish->screen != g_157a) {
+        if (reef_wide)
+            g_157a = g_fish->screen;
+        else if (g_fish->screen != g_157a) {
             Sound_Play(305);
             Screen_Leave();
             Screen_Enter();
@@ -122,6 +124,7 @@ void Game_Tick(void)
                     v_c = GetDC(g_hwnd);
                     Stage_Draw(g_stage, g_0cf0, g_0ca6, v_c, 0, NULL);
                     ReleaseDC(g_hwnd, v_c);
+                    port_idle();
                 } while (Time_Ticks60() < v_10);
                 switch (g_0564) {
                 case 1:
@@ -184,6 +187,10 @@ void Screen_Enter(void)
     i16 v_1a;
     i16 v_1c;
 
+    if (reef_view != REEF_SCREENS) {
+        Reef_Enter();
+        return;
+    }
     v_18 = 0;
     v_1a = 0;
     g_4712 = 1;
@@ -252,6 +259,7 @@ void Screen_Leave(void)
 {
     i16 v_4;
 
+    Reef_Leave();
     sub_7_0615();
     sub_11_0612();
     if (g_stage != NULL) {

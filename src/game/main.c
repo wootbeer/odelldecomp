@@ -75,7 +75,13 @@ i16  WinMain(u16 a_e, u16 a_c, char *a_8, i16 a_6)
                 if (GetTickCount() > v_8) {
                     g_0c98 = 0;
                     v_8 = GetTickCount() + 50;
+                    if (port_rewinding()) {
+                        Rewind_Step(1);
+                        v_8 = GetTickCount() + 120;
+                        break;
+                    }
                     Game_Tick();
+                    Rewind_Note();
                     if (g_0c98 != 0)
                         Game_End(3);
                 }
@@ -272,6 +278,8 @@ LRESULT MainWndProc(HWND a_e, UINT a_c, WPARAM a_a, LPARAM a_6)
                 }
                 break;
             default:
+                if (port_command(a_a) != 0)
+                    break;
                 return DefWindowProc(a_e, a_c, a_a, a_6);
             }
         }

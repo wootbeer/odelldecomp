@@ -3,6 +3,10 @@
 #include <time.h>
 
 #include "win16.h"
+#include "port.h"
+
+#define SPRITES 160             /* 75 in the original, enough for one screen */
+#define CORALS 120              /* 15 in the original */
 
 typedef struct {
     char name[16];
@@ -125,8 +129,8 @@ typedef struct {
     RECT rect;
     RECT f_14;
     i16 f_1c;
-    Image *f_1e[15];
-    RECT f_5a[15];
+    Image *f_1e[CORALS];
+    RECT f_5a[CORALS];
     Sprite *first;
     Sprite *last;
 } Stage;
@@ -200,7 +204,7 @@ extern i16 g_476e;
 extern RECT g_4726[3][3];
 extern i16 g_4714[3][3];
 extern i16 g_4712;
-extern Sprite *g_45e6[75];
+extern Sprite *g_45e6[SPRITES];
 extern i32 g_45e2;
 extern u16 g_45d2;
 extern u16 g_45d0;
@@ -231,11 +235,11 @@ extern RECT g_4152[50];
 extern RECT g_414a[1];
 extern RECT g_3fc2[49];
 extern i16 g_3fc0;
-extern RECT g_3d68[75];
-extern Sprite *g_3c3c[75];
+extern RECT g_3d68[SPRITES];
+extern Sprite *g_3c3c[SPRITES];
 extern i16 *g_3c38;
 extern SpriteRes *g_3c34;
-extern Sprite g_1588[75];
+extern Sprite g_1588[SPRITES];
 extern u16 g_1586;
 extern POINT *g_1582;
 extern u16 g_1580;
@@ -711,3 +715,19 @@ void Grid_Init(void);
 i16 sub_11_1267(POINT *, i16);
 i16 sub_11_12be(i16, i16);
 void sub_11_1411(POINT *, POINT *);
+
+/* the whole reef as one stage (reefview.c) */
+void Reef_Enter(void);
+void Reef_Leave(void);
+void Reef_Draw(Stage *, i16 step);
+void Reef_Paint(HDC);
+POINT Reef_Point(POINT);
+void Reef_Pointer(POINT *);
+Sprite *Reef_SpriteAt(POINT, i16 margin, i16 player);
+i16 Reef_SpongeAt(POINT, i16 *fish);
+POINT Reef_PaintAt(POINT);
+void Reef_AddSprites(void);
+i16 Reef_Shift(i16 from, i16 to);
+void Game_Begin(void);
+i16 Save_Head(u8 *, i16 load);
+void Save_Fish(u8 *, Fish *, i16 load);

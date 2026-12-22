@@ -325,12 +325,14 @@ void sub_7_0cba(i16 a_6)
 /* 7:0cea */
 i16 sub_7_0cea(POINT *a_6)
 {
-    i16 v_4;
     i16 v_6;
     RECT v_e;
     Sprite *v_12;
 
-    v_4 = g_firstOnScreen[g_fish->screen];
+    if (reef_wide) {
+        v_12 = Reef_SpriteAt(Reef_Point(*a_6), 5, 1);
+        return v_12 != NULL ? v_12->slot : -1;
+    }
     v_6 = -1;
     v_12 = g_stage->last;
     while (v_12 != NULL) {
@@ -346,19 +348,22 @@ i16 sub_7_0cea(POINT *a_6)
 /* 7:0d86 */
 i16 sub_7_0d86(POINT *a_6)
 {
+    POINT at = *a_6;
     i16 v_4;
     u16 v_6;
     i16 v_8;
     i16 v_a;
     i16 v_c;
 
+    if (reef_wide)
+        at = Reef_PaintAt(Reef_Point(at));
     v_4 = -1;
     for (v_6 = 0; v_4 < 0 && v_6 < g_14f4; v_6++) {
-        if (PtInRect(&g_1454[v_6], *a_6) != 0) {
+        if (PtInRect(&g_1454[v_6], at) != 0) {
             v_a = *(i16 *)((char *)g_0570 + 2 + v_6 * 2);
             v_c = *(i16 *)((char *)g_0570 + 2 + (v_6 + 1) * 2);
             for (v_8 = v_a; v_4 < 0 && v_8 < v_c; v_8++) {
-                if (PtInRect(&g_056c[v_8], *a_6) != 0)
+                if (PtInRect(&g_056c[v_8], at) != 0)
                     v_4 = v_6;
             }
         }

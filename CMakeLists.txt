@@ -45,11 +45,12 @@ set(GAME_SOURCES
 	src/game/createfish.c src/game/guide.c src/game/newgame.c src/game/sound.c src/game/blit.c src/game/reef.c
 	src/game/data.c src/game/info.c src/game/keys.c src/game/guidepage.c src/game/guidefish.c src/game/backdrop.c
 	src/game/player.c src/game/tick.c src/game/anim.c src/game/stage.c src/game/draw.c src/game/status.c
-	src/game/title.c src/game/about.c src/game/grid.c src/game/spritedraw.c src/game/globals.c)
+	src/game/title.c src/game/about.c src/game/grid.c src/game/spritedraw.c src/game/globals.c
+	src/game/reefview.c src/game/snapshot.c)
 
 # Windows 3.1 on SDL2
 set(SYS_SOURCES
-	src/sys/w16.c src/sys/ne.c src/sys/sound.c src/sys/port_main.c
+	src/sys/w16.c src/sys/ne.c src/sys/sound.c src/sys/port_main.c src/sys/port.c
 	src/sys/w32_user.c src/sys/w32_dialog.c src/sys/w32_menu.c src/sys/w32_draw.c src/sys/w32_gdi.c
 	src/sys/w32_filedlg.c src/sys/w32_kernel.c)
 

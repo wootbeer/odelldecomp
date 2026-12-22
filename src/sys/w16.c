@@ -464,7 +464,7 @@ BOOL16 w16_PeekMessage(MSG16 *m, HWND16 h, UINT16 lo, UINT16 hi, UINT16 flags)
 {
     (void)h, (void)lo, (void)hi;
     if (!w32_PeekMessage(&current, NULL, 0, 0, flags)) {
-        if (w16_speed == 1)
+        if (w16_speed <= 4)
             SDL_Delay(1);
         return 0;
     }
@@ -917,21 +917,29 @@ HCURSOR16 w16_LoadCursor(HINSTANCE16 inst, LPCSTR16 name)
 BOOL16 w16_DestroyCursor(HCURSOR16 h) { void *p = obj(h); w16_forget(p); free(p); return 1; }
 
 /* black and white, 32 x 32: a hot spot, then a bitmap of two pictures, the lower the mask */
+static int cursor_scale = 1;    /* it grows with the picture */
+
 static SDL_Cursor *make_cursor(const uint8_t *d)
 {
     const uint8_t *image = d + 4 + 40 + 8, *mask = image + 128;
-    Uint8 data[128], keep[128];
-    int y, x;
+    int y, x, k = cursor_scale;
+    SDL_Surface *s;
+    SDL_Cursor *c = NULL;
 
     if (d[8] != 32 || d[12] != 64 || d[18] != 1)
         return NULL;
-    for (y = 0; y < 32; y++)
-        for (x = 0; x < 4; x++) {
-            Uint8 i = image[(31 - y) * 4 + x], m = mask[(31 - y) * 4 + x];
-            keep[y * 4 + x] = (Uint8)~m;                /* SDL: mask 1 opaque, data 1 black */
-            data[y * 4 + x] = (Uint8)(m ? ~m & ~i : ~i);
+    s = SDL_CreateRGBSurfaceWithFormat(0, 32 * k, 32 * k, 32, SDL_PIXELFORMAT_ARGB8888);
+    if (!s)
+        return NULL;
+    for (y = 0; y < 32 * k; y++)
+        for (x = 0; x < 32 * k; x++) {
+            int at = (31 - y / k) * 4 + x / k / 8, bit = 0x80 >> (x / k & 7);
+
+            ((Uint32 *)((char *)s->pixels + y * s->pitch))[x] = mask[at] & bit ? 0 : image[at] & bit ? 0xffffffffu : 0xff000000u;
         }
-    return SDL_CreateCursor(data, keep, 32, 32, d[0] | d[1] << 8, d[2] | d[3] << 8);
+    c = SDL_CreateColorCursor(s, (d[0] | d[1] << 8) * k, (d[2] | d[3] << 8) * k);
+    SDL_FreeSurface(s);
+    return c;
 }
 
 static HCURSOR16 cursor;
@@ -939,7 +947,7 @@ static int over_app = 1;
 
 static void show_cursor(void)
 {
-    static struct { const void *d; SDL_Cursor *c; } made[8];
+    static struct { const void *d; SDL_Cursor *c; int scale; } made[8];
     HCURSOR c = over_app ? (HCURSOR)obj(cursor) : NULL;
     static SDL_Cursor *arrow;
     int i;
@@ -959,11 +967,27 @@ static void show_cursor(void)
     }
     for (i = 0; i < 7 && made[i].d && made[i].d != c->u.rsrc.data; i++)
         ;
-    if (!made[i].d) {
+    if (!made[i].d || made[i].scale != cursor_scale) {
+        SDL_Cursor *old = made[i].c;
         made[i].d = c->u.rsrc.data;
+        made[i].scale = cursor_scale;
         made[i].c = make_cursor((const uint8_t *)c->u.rsrc.data);
+        SDL_SetCursor(made[i].c ? made[i].c : arrow);
+        if (old)
+            SDL_FreeCursor(old);
+        return;
     }
     SDL_SetCursor(made[i].c ? made[i].c : arrow);
+}
+
+void w16_cursor_scale(float times)
+{
+    int k = times < 1.5f ? 1 : times > 3.5f ? 4 : (int)(times + 0.5f);
+
+    if (k != cursor_scale) {
+        cursor_scale = k;
+        show_cursor();
+    }
 }
 
 HCURSOR16 w16_SetCursor(HCURSOR16 c)
@@ -1079,6 +1103,13 @@ i16 bc_rand(void)
 {
     seed = seed * 0x015A4E35u + 1;
     return (i16)(seed >> 16 & 0x7fff);
+}
+
+uint32_t port_rand(int set, uint32_t s)
+{
+    if (set)
+        seed = s;
+    return seed;
 }
 
 char *bc_ltoa(i32 v, char *buf, int radix)

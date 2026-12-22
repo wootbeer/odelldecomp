@@ -19,6 +19,28 @@ void sub_11_0012(POINT *a_6)
     RECT v_12;
 
     v_a = 0;
+    if (reef_wide) {
+        if (a_6->x < 0 || a_6->x >= 512 || a_6->y < 0 || a_6->y >= 320)
+            return;
+        v_6 = Reef_SpriteAt(Reef_Point(*a_6), g_0cac == 3 ? 5 : 10, g_0cac == 3);
+        if (g_0cac == 3) {
+            if (v_6 != NULL)
+                sub_7_03aa(a_6, v_6->slot);
+            else if (sub_11_1466(a_6, &v_8) != 0)
+                sub_7_0458(a_6);
+            else
+                sub_7_03aa(a_6, -1);
+        } else if (v_6 != NULL)
+            sub_8_0438(v_6->slot);
+        else if (sub_11_1466(a_6, &v_8) != 0 && v_8 >= 0)
+            sub_8_0438(v_8);
+        else if ((v_8 = sub_7_0d86(a_6)) > -1) {
+            v_8 = sub_7_0e41(v_8);
+            *a_6 = Reef_Point(*a_6);
+            sub_8_04a4(a_6, v_8);
+        }
+        return;
+    }
     if (PtInRect(&g_stage->rect, *a_6) != 0) {
         if (g_0cac == 3) {
             v_6 = g_stage->last;
@@ -222,22 +244,78 @@ void sub_11_0681(void)
     }
 }
 
+/* a creature gets its sprite: out of 11:06ef */
+static void Fish_AddSprite(i16 n)
+{
+    Fish *f = &g_fish[n];
+    RECT screen = g_4726[g_476e][g_4770];
+    POINT at;
+    Sprite *s;
+    i16 left;
+
+    at.x = f->pos.x - screen.left;
+    at.y = f->pos.y - screen.top;
+    s = sub_8_1605(g_stage, f->species, at, 0, 1, Species_Get(f->species)->f_2aa == 0);
+    if (s == NULL) {
+        Fish_Remove(n);
+        return;
+    }
+    left = f->pos.x <= f->last.x;
+    if (abs(f->pos.x - f->last.x) > 100)
+        left = !left;
+    if (f == g_fish)
+        left = g_1562;
+    if (left != 0) {
+        s->flip = 1;
+        s->cur.pos.x = at.x - (s->f_44 - s->f_40);
+    } else {
+        s->flip = 0;
+        s->cur.pos.x = at.x - s->f_40;
+    }
+    s->cur.pos.y -= s->f_42;
+    s->reef.x = f->pos.x;
+    s->reef.y = f->pos.y;
+    s->f_4e = 1;
+    sub_9_0b44(s);
+    s->fish = f;
+    s->slot = n;
+    f->sprite = s;
+}
+
+/* 11:06ef for the whole reef: every creature, and none taken away for want of room */
+void Reef_AddSprites(void)
+{
+    i16 i;
+
+    for (i = 0; i < 119; i++) {
+        if (g_fish[i].sprite != NULL || g_fish[i].state & 0x400)
+            continue;
+        switch (g_fish[i].species) {
+        case 30:
+        case 77:
+        case 78:
+        case 80:
+            g_fish[i].sprite = (Sprite *)0xffff;
+            break;
+        default:
+            Fish_AddSprite(i);
+        }
+    }
+}
+
 /* 11:06ef */
 void sub_11_06ef(void)
 {
-    Sprite *v_6;
-    RECT v_e;
-    POINT v_12;
     Fish *v_16;
     Fish *v_1a;
-    Species *v_1e;
     u16 v_20;
-    i16 v_22;
-    i16 v_24;
     i16 v_26;
     i16 v_28;
-    /* the compiler's temporary for a switch is at switch_temp_2a */
 
+    if (reef_wide) {
+        Reef_AddSprites();
+        return;
+    }
     v_1a = g_fish;
     v_28 = 0;
     v_20 = g_firstOnScreen[v_1a->screen];
@@ -267,37 +345,7 @@ void sub_11_06ef(void)
             }
         }
         if (v_26 != 0) {
-            v_e = g_4726[g_476e][g_4770];
-            v_12.x = v_16->pos.x - v_e.left;
-            v_12.y = v_16->pos.y - v_e.top;
-            v_1e = Species_Get(v_16->species);
-            if (v_1e->f_2aa != 0)
-                v_22 = 0;
-            else
-                v_22 = 1;
-            if ((v_6 = sub_8_1605(g_stage, v_16->species, v_12, 0, 1, v_22)) != NULL) {
-                v_24 = v_16->pos.x <= v_16->last.x;
-                if (abs(v_16->pos.x - v_16->last.x) > 100)
-                    v_24 = !v_24;
-                if (v_16 == g_fish)
-                    v_24 = g_1562;
-                if (v_24 != 0) {
-                    v_6->flip = 1;
-                    v_6->cur.pos.x = v_12.x - (v_6->f_44 - v_6->f_40);
-                } else {
-                    v_6->flip = 0;
-                    v_6->cur.pos.x = v_12.x - v_6->f_40;
-                }
-                v_6->cur.pos.y -= v_6->f_42;
-                v_6->reef.x = v_16->pos.x;
-                v_6->reef.y = v_16->pos.y;
-                v_6->f_4e = 1;
-                sub_9_0b44(v_6);
-                v_6->fish = v_16;
-                v_6->slot = v_20;
-                v_16->sprite = v_6;
-            } else
-                Fish_Remove(v_20);
+            Fish_AddSprite(v_20);
         } else if (v_16->sprite == NULL)
             v_16->sprite = (Sprite *)0xffff;
         v_20 = v_16->next;
@@ -665,6 +713,8 @@ i16 sub_11_1466(POINT *a_6, i16 *a_a)
     RECT v_e;
 
     v_6 = -1;
+    if (reef_wide)
+        return Reef_SpongeAt(Reef_Point(*a_6), a_a);
     if (g_47a0 == NULL)
         return 0;
     for (v_4 = 0; v_4 < g_4772; v_4++) {

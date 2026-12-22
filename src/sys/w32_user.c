@@ -661,7 +661,8 @@ void w32_view(RECT *v)
     for (i = 0; i < ntop; i++) {
         HWND h = top_order[i];
         RECT r;
-        if (h == w32_main_window || !h->u.win.visible || !strcmp(h->u.win.cls, "#menu") || !strcmp(h->u.win.cls, "#droplist"))
+        if (h == w32_main_window || !h->u.win.visible || !strcmp(h->u.win.cls, "#menu") || !strcmp(h->u.win.cls, "#droplist") ||
+            !strcmp(h->u.win.cls, "#note"))
             continue;
         w32_window_rect_buffer(h, &r);
         if (r.left < v->left) v->left = r.left;
@@ -673,6 +674,17 @@ void w32_view(RECT *v)
     if (v->top < 0) v->top = 0;
     if (v->right > w32_desktop_w) v->right = w32_desktop_w;
     if (v->bottom > w32_desktop_h) v->bottom = w32_desktop_h;
+}
+
+/* the windows over the main one, bottom first */
+int w32_overlays(RECT *r, int max)
+{
+    int i, n = 0;
+
+    for (i = 0; i < ntop && n < max; i++)
+        if (top_order[i] != w32_main_window && top_order[i]->u.win.visible)
+            w32_window_rect_buffer(top_order[i], &r[n++]);
+    return n;
 }
 
 BOOL w32_GetWindowRect(HWND h, RECT *r)
@@ -1165,6 +1177,9 @@ static HWND mouse_target(int x, int y)
     HWND h = window_at(x, y);
     HWND t;
 
+    if (h && !strcmp(h->u.win.cls, "#note"))
+        h = w32_main_window;
+
     while (h && is_child(h) && (!strcasecmp(h->u.win.cls, "static") ||
                                 (!strcasecmp(h->u.win.cls, "button") &&
                                  (h->u.win.style & 0xf) == BS_GROUPBOX)))
@@ -1244,6 +1259,15 @@ void w32_post_click(int x, int y, int right)
     post_mouse(right ? WM_RBUTTONUP : WM_LBUTTONUP, x, y, 0);
 }
 
+/* a press without its release (--down) */
+void w32_post_down(int x, int y)
+{
+    mouse_x = x;
+    mouse_y = y;
+    post_mouse(WM_MOUSEMOVE, x, y, 0);
+    post_mouse(WM_LBUTTONDOWN, x, y, MK_LBUTTON);
+}
+
 void w32_post_move(int x, int y)
 {
     mouse_x = x;
@@ -1256,151 +1280,15 @@ void w32_post_char(int c)
     w32_PostMessage(key_target(), WM_CHAR, (WPARAM)c, 1);
 }
 
-/* --- gamepads: keys ------------------------------------------------------------------------
- * The d-pad and the left stick are the arrows (the cube, menus, dialogs); A is Enter (play,
- * OK), B Escape (pause, Cancel), Start Enter, Back the menu bar (F10), X Select New Game (F2),
- * Y Resume Game (F3), the shoulder buttons Shift+Tab and Tab (the dialogs' fields). */
-static WPARAM pad_key(int button)
-{
-    switch (button) {
-    case SDL_CONTROLLER_BUTTON_DPAD_UP: return VK_UP;
-    case SDL_CONTROLLER_BUTTON_DPAD_DOWN: return VK_DOWN;
-    case SDL_CONTROLLER_BUTTON_DPAD_LEFT: return VK_LEFT;
-    case SDL_CONTROLLER_BUTTON_DPAD_RIGHT: return VK_RIGHT;
-    case SDL_CONTROLLER_BUTTON_A: return VK_RETURN;
-    case SDL_CONTROLLER_BUTTON_B: return VK_ESCAPE;
-    case SDL_CONTROLLER_BUTTON_START: return VK_RETURN;
-    case SDL_CONTROLLER_BUTTON_BACK: return VK_F10;
-    case SDL_CONTROLLER_BUTTON_X: return VK_F1 + 1;
-    case SDL_CONTROLLER_BUTTON_Y: return VK_F1 + 2;
-    case SDL_CONTROLLER_BUTTON_LEFTSHOULDER:
-    case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: return VK_TAB;
-    }
-    return 0;
-}
-
-static void pad_button(int button, int down)
-{
-    WPARAM vk = pad_key(button);
-
-    if (!vk)
-        return;
-    if (button == SDL_CONTROLLER_BUTTON_LEFTSHOULDER && down)
-        key_event(VK_SHIFT, 1, 0);
-    key_event(vk, down, 0);
-    if (button == SDL_CONTROLLER_BUTTON_LEFTSHOULDER && !down)
-        key_event(VK_SHIFT, 0, 0);
-}
-
-/* the left stick as the arrows, with some hysteresis */
-static void pad_axis(int axis, int value)
-{
-    static int held[2]; /* -1, 0, 1 per axis */
-    int a = axis == SDL_CONTROLLER_AXIS_LEFTX ? 0 : axis == SDL_CONTROLLER_AXIS_LEFTY ? 1 : -1;
-    int now;
-
-    if (a < 0)
-        return;
-    now = held[a];
-    if (value > 16000)
-        now = 1;
-    else if (value < -16000)
-        now = -1;
-    else if (value > -8000 && value < 8000)
-        now = 0;
-    if (now == held[a])
-        return;
-    if (held[a])
-        key_event(a ? (held[a] > 0 ? VK_DOWN : VK_UP) : (held[a] > 0 ? VK_RIGHT : VK_LEFT), 0, 0);
-    held[a] = now;
-    if (now)
-        key_event(a ? (now > 0 ? VK_DOWN : VK_UP) : (now > 0 ? VK_RIGHT : VK_LEFT), 1, 0);
-}
-
-/* --- touch --------------------------------------------------------------------------------
- * Touches are the mouse (SDL makes mouse events of them) for the menus, dialogs and buttons.
- * While the game steers with the mouse (the cursor hidden), a finger drags the cube instead:
- * moving it past a threshold holds the arrow key of its direction until it lifts or turns, and
- * a tap is Enter (start or stop playing). */
-static SDL_FingerID touch_finger = -1;
-static float touch_x, touch_y;
-static WPARAM touch_key;
-static int touch_moved;
-
-static void touch_hold(WPARAM vk)
-{
-    if (touch_key == vk)
-        return;
-    if (touch_key)
-        key_event(touch_key, 0, 0);
-    touch_key = vk;
-    if (vk)
-        key_event(vk, 1, 0);
-}
-
-static void touch_event(const SDL_TouchFingerEvent *f, Uint32 type)
-{
-    float dx, dy;
-
-    if (type == SDL_FINGERDOWN) {
-        if (touch_finger != -1)
-            return;
-        touch_finger = f->fingerId;
-        touch_x = f->x;
-        touch_y = f->y;
-        touch_moved = 0;
-        return;
-    }
-    if (f->fingerId != touch_finger)
-        return;
-    dx = f->x - touch_x;
-    dy = (f->y - touch_y) * 0.75f; /* the screen is wider than high */
-    if (type == SDL_FINGERMOTION && steering && dx * dx + dy * dy > 0.06f * 0.06f) {
-        touch_moved = 1;
-        if (dx * dx > dy * dy)
-            touch_hold(dx > 0 ? VK_RIGHT : VK_LEFT);
-        else
-            touch_hold(dy > 0 ? VK_DOWN : VK_UP);
-        /* the direction is measured from here on, so the finger can turn */
-        touch_x = f->x;
-        touch_y = f->y;
-    } else if (type == SDL_FINGERUP) {
-        touch_hold(0);
-        if (steering && !touch_moved) {
-            key_event(VK_RETURN, 1, 0);
-            key_event(VK_RETURN, 0, 0);
-        }
-        touch_finger = -1;
-    }
-}
-
 void w32_pump_events(void)
 {
     SDL_Event e;
-    static int pads_on;
 
-    if (!pads_on) {
-        pads_on = 1;
-        SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER);
-    }
+    port_input_step();
     while (SDL_PollEvent(&e)) {
+        if (port_event(&e))             /* the port's own keys, gamepads (port.c) */
+            continue;
         switch (e.type) {
-        case SDL_CONTROLLERDEVICEADDED:
-            if (SDL_IsGameController(e.cdevice.which))
-                SDL_GameControllerOpen(e.cdevice.which);
-            break;
-        case SDL_CONTROLLERBUTTONDOWN:
-        case SDL_CONTROLLERBUTTONUP:
-            pad_button(e.cbutton.button, e.type == SDL_CONTROLLERBUTTONDOWN);
-            break;
-        case SDL_CONTROLLERAXISMOTION:
-            pad_axis(e.caxis.axis, e.caxis.value);
-            break;
-        case SDL_FINGERDOWN:
-        case SDL_FINGERMOTION:
-        case SDL_FINGERUP:
-            touch_event(&e.tfinger, e.type);
-            break;
         case SDL_QUIT:
             w32_PostMessage(w32_main_window, WM_CLOSE, 0, 0);
             break;
@@ -1434,8 +1322,6 @@ void w32_pump_events(void)
             break;
         }
         case SDL_MOUSEMOTION:
-            if (e.motion.which == SDL_TOUCH_MOUSEID && steering)
-                break;
             if (relative_mouse) {
                 mouse_x += e.motion.xrel;
                 mouse_y += e.motion.yrel;
@@ -1448,8 +1334,6 @@ void w32_pump_events(void)
             break;
         case SDL_MOUSEBUTTONDOWN:
         case SDL_MOUSEBUTTONUP:
-            if (e.button.which == SDL_TOUCH_MOUSEID && steering)
-                break;
             if (!relative_mouse) {
                 port_mouse(e.button.x, e.button.y, &mouse_x, &mouse_y);
             }
@@ -1717,6 +1601,8 @@ int w32_ShowCursor(BOOL show)
     apply_cursor();
     return cursor_count;
 }
+
+int w32_modal(void) { return modal_depth > 0; }
 
 BOOL w32_GetCursorPos(POINT *p)
 {

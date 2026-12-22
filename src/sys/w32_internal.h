@@ -151,6 +151,8 @@ void w32_post_click(int x, int y, int right); /* a click (--click) */
 void w32_view(RECT *v);          /* the part of the desktop the windows cover */
 void port_mouse(int wx, int wy, int *x, int *y);     /* from the SDL window to the desktop */
 void port_toggle_fullscreen(void);    /* F11, Alt+Enter (port_main.c) */
+int port_is_fullscreen(void);
+void w32_post_down(int x, int y);
 void w32_post_move(int x, int y);         /* the pointer moved (--move) */
 void w32_post_char(int c);               /* a typed character (--type) */
 /* which window each screen pixel shows (slot + 1; 0: none), for clipping DCs */
@@ -194,7 +196,35 @@ void w16_forget(void *p);        /* an object is gone: so is its 16-bit handle *
 extern int w16_speed;            /* the game's clock, times the real one */
 void w16_timers(void);           /* posts the WM_TIMERs that are due */
 void w16_mouse_over(HWND h);     /* the pointer's shape belongs to the window it is over */
+void w16_cursor_scale(float times);
 void w16_music_poll(void);       /* sound.c: posts MM_MCINOTIFY */
+
+/* the port's settings, menu and input (port.c) */
+#include "port.h"
+int w32_modal(void);             /* a dialog, message box or menu is open */
+int w32_overlays(RECT *r, int max);     /* the windows over the main one */
+HMENU w32_menu_new(void);
+void w32_menu_add(HMENU m, UINT id, const char *text, HMENU sub);   /* no text, no id: a line */
+void w32_menu_text(HMENU m, UINT id, const char *text);
+HMENU port_menu(void);           /* made with the game's */
+void port_menu_refresh(HMENU bar);      /* before it opens */
+int port_event(const void *sdl_event);  /* 1: taken */
+void port_input_step(void);
+void port_settings_load(const char *dir);
+int port_setting(const char *name_value);       /* name=value */
+void port_controls(HWND owner); /* the Controls dialog (w32_dialog.c) */
+int port_action_count(void);
+const char *port_action_text(int i, char *buf, int n);
+void port_action_listen(int i); /* the next key or button becomes this action's; -1: stop */
+int port_action_listening(void);
+void port_actions_reset(void);
+void port_note(const char *text);       /* a line over the game for a moment */
+
+typedef struct {
+    int fullscreen, scaling, filter;    /* scaling: 0 sharp, 1 smooth, 2 whole multiples */
+    int speed;
+} PortSettings;
+extern PortSettings port_settings;
 
 /* the port's frontend (port_main.c) */
 void port_present(void);

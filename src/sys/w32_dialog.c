@@ -2305,3 +2305,69 @@ void w32_about_port(HWND owner)
     place_dialog(dlg, w, hgt);
     run_modal(dlg, owner);
 }
+
+/* --- the port's Controls (Port > Controls...) ---------------------------------------------- */
+
+#define IDC_ACTION 200
+#define IDC_RESET 199
+
+static void controls_label(HWND h, int i)
+{
+    char text[100];
+
+    w32_SetWindowText(w32_GetDlgItem(h, IDC_ACTION + i),
+                      port_action_listening() == i ? "Press a key or a button..." : port_action_text(i, text, sizeof text));
+}
+
+static INT_PTR CALLBACK controls_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
+{
+    int i, id = LOWORD(wp);
+
+    (void)lp;
+    if (msg == WM_INITDIALOG)
+        return TRUE;
+    if (msg == WM_USER) {               /* port.c: the key was pressed */
+        for (i = 0; i < port_action_count(); i++)
+            controls_label(h, i);
+        return TRUE;
+    }
+    if (msg != WM_COMMAND)
+        return FALSE;
+    if (id >= IDC_ACTION && id < IDC_ACTION + port_action_count()) {
+        port_action_listen(id - IDC_ACTION);
+        w32_SendMessage(h, WM_USER, 0, 0);
+        return TRUE;
+    }
+    if (id == IDC_RESET) {
+        port_actions_reset();
+        w32_SendMessage(h, WM_USER, 0, 0);
+        return TRUE;
+    }
+    if (id == IDOK || id == IDCANCEL) {
+        port_action_listen(-1);
+        w32_EndDialog(h, id);
+        return TRUE;
+    }
+    return FALSE;
+}
+
+void port_controls(HWND owner)
+{
+    HWND dlg = new_box(owner, controls_proc, "Controls");
+    int i, n = port_action_count(), rows = (n + 1) / 2, w = 484, hgt = 40 + rows * 23 + 40;
+    char text[100];
+
+    if (!dlg)
+        return;
+    w32_create_control(dlg, "static", "Choose an action, then press its new key or gamepad button (Delete: none).",
+                       WS_VISIBLE | SS_LEFT, 12, 8, w - 24, 16, -1);
+    w32_create_control(dlg, "button", "OK", WS_VISIBLE | WS_TABSTOP | WS_GROUP | BS_DEFPUSHBUTTON, w / 2 - 83, hgt - 34, 75, 23, IDOK);
+    w32_create_control(dlg, "button", "Defaults", WS_VISIBLE | WS_TABSTOP | WS_GROUP | BS_PUSHBUTTON, w / 2 + 8, hgt - 34, 75, 23,
+                       IDC_RESET);
+    for (i = 0; i < n; i++)
+        w32_create_control(dlg, "button", port_action_text(i, text, sizeof text),
+                           WS_VISIBLE | WS_TABSTOP | WS_GROUP | BS_PUSHBUTTON, 10 + i / rows * 234, 30 + i % rows * 23, 230, 21,
+                           IDC_ACTION + i);
+    place_dialog(dlg, w, hgt);
+    run_modal(dlg, owner);
+}

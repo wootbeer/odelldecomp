@@ -41,6 +41,10 @@ static void add_item(HMENU m, UINT flags, UINT id, const char *text, HMENU sub)
         it->flags |= MF_SEPARATOR;
 }
 
+HMENU w32_menu_new(void) { return new_menu(); }
+
+void w32_menu_add(HMENU m, UINT id, const char *text, HMENU sub) { add_item(m, sub ? MF_POPUP : 0, id, text, sub); }
+
 static const BYTE *read_text(const BYTE *p, char *out, int n)
 {
     int i = 0;
@@ -97,6 +101,13 @@ HMENU w32_LoadMenu(HINSTANCE inst, LPCSTR name)
             add_item(help->sub, 0, 0, "", NULL);
             add_item(help->sub, 0, ID_ABOUT_PORT, "About Odell &Port...", NULL);
         }
+        /* the port's menu, before Help */
+        add_item(m, MF_POPUP, 0, "&Port", port_menu());
+        {
+            MenuItem last = m->u.menu.items[m->u.menu.n - 1];
+            m->u.menu.items[m->u.menu.n - 1] = m->u.menu.items[m->u.menu.n - 2];
+            m->u.menu.items[m->u.menu.n - 2] = last;
+        }
     }
     return m;
 }
@@ -135,6 +146,16 @@ static MenuItem *find_item(HMENU m, UINT id, UINT flags)
             return it;
     }
     return NULL;
+}
+
+void w32_menu_text(HMENU m, UINT id, const char *text)
+{
+    MenuItem *it = find_item(m, id, 0);
+
+    if (it) {
+        free(it->text);
+        it->text = strdup(text);
+    }
 }
 
 DWORD w32_CheckMenuItem(HMENU m, UINT id, UINT flags)
@@ -709,6 +730,7 @@ void w32_menu_track(HWND owner, int item, int keyboard, int ch)
     T.keyboard = keyboard;
     T.bar_sel = -1;
     T.old_focus = w32_GetFocus();
+    port_menu_refresh(T.bar);
     w32_SendMessage(owner, WM_INITMENU, (WPARAM)T.bar, 0);
     if (ch) {
         item = mnemonic(T.bar, ch);

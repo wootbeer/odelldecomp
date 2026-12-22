@@ -144,7 +144,7 @@ void Sprites_Init(void)
     i16 v_4;
     i16 v_6;
 
-    for (v_4 = 0; v_4 < 75; v_4++)
+    for (v_4 = 0; v_4 < SPRITES; v_4++)
         g_1588[v_4].f_76 = 0;
     g_157e = GlobalAlloc(0, 95 * sizeof(SpriteRes));
     g_3c34 = GlobalLock(g_157e);

@@ -12,12 +12,32 @@ plays the whole game; it is new, so expect bugs.
 - [x] The original mapped: every function found, the resource formats read
 - [x] Byte-matching C: the whole EXE is identical
 - [x] Port: all game modes, the field guide, saved games, sound and music, any window size, full screen (F11)
-- [ ] Modern features
-- [ ] The whole reef as one large or scrolling screen
+- [x] The whole reef as one large or scrolling screen, if you want it
+- [x] Gamepad, own keys, save states, rewind, fast-forward, picture and volume settings
+- [ ] Android
 
 ## Playing
 Put the game files (below) in a `gamefiles` folder next to the program and start it. Saved games go to your user
 folder. Building it yourself: [docs/PORT.md](docs/PORT.md).
+
+The game starts as it was in 1994. Everything new is in the **Port** menu, and is remembered:
+
+| | Key | Gamepad |
+|---|---|---|
+| Whole reef: all nine screens at once, on or off | F7 | Y |
+| Scrolling reef: the view follows your fish, on or off | F8 | LB |
+| Camera nearer, farther | = and -, mouse wheel | press the right, left stick |
+| Swim | mouse, arrows or WASD | left stick or D-pad |
+| Bite the nearest creature | Return or E (or click one) | A |
+| Special ability | Space | X |
+| Info, Continue | Escape | B |
+| Move the pointer, click | mouse | right stick, RB |
+| Fast-forward, rewind (hold; up to two minutes back) | Tab, Backspace | RT, LT |
+| Save, load state 1 | F5, F9 | |
+| Menu | F10 | Start |
+| Full screen | F11 | |
+
+Port > Controls changes the keys and buttons.
 
 See [docs/PLAN.md](docs/PLAN.md), [docs/DECOMP.md](docs/DECOMP.md) for the tools and
 [docs/NOTES.md](docs/NOTES.md) for how the game works.

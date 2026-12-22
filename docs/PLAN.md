@@ -28,6 +28,8 @@ behaviour stays the default.
 
 5. The whole reef on one screen
 -------------------------------
+Done; [PORT.md](PORT.md) says how. What the plan was:
+
 The original already keeps the reef as one 1536x960 world and moves every creature on every tick
 (see [NOTES.md](NOTES.md)), so this is mostly a change to the drawing:
 

@@ -41,6 +41,12 @@ void Stage_Draw(Stage *a_6, Dib *a_a, Image *a_e, u16 a_12, i16 a_14, RECT *a_16
     RECT v_28 = { 0, 0, 511, 319 };
     i16 v_2a = 0;
 
+    if (reef_wide) {
+        Reef_Draw(a_6, a_14 == 0);
+        if (a_16 != NULL)
+            Reef_Paint(a_12);
+        return;
+    }
     if (g_4712 != 0)
         g_4712 = 0;
     else if (a_6->f_00 != 0) {
@@ -148,7 +154,7 @@ Sprite *sub_9_0695(void)
     i16 v_8;
 
     v_8 = 0;
-    if (g_3fc0 >= 75) {
+    if (g_3fc0 >= SPRITES) {
         L_06ae:
         return 0;
     }
@@ -185,10 +191,10 @@ Sprite *sub_9_0695(void)
             return v_6;
         }
         g_067a++;
-        if (g_067a == 75)
+        if (g_067a == SPRITES)
             g_067a = 0;
         v_8++;
-        if (v_8 > 76)
+        if (v_8 > SPRITES + 1)
             goto L_06ae;
     }
 }

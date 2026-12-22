@@ -64,6 +64,29 @@ i16 Game_New(i16 a_6, i16 a_8)
         if (g_0cb0 == 3)
             sub_4_0842();
     }
+    Rewind_Forget();
+    Game_Begin();
+    switch (g_0cb0) {
+    case 1:
+    case 2:
+        lstrcpy(v_10a, "You need to get ");
+        sub_9_1a90(g_0cc2, v_124);
+        lstrcat(v_10a, v_124);
+        lstrcat(v_10a, " points to make it to the next fish.  Good Luck!");
+        MessageBox(g_hwnd, v_10a, "", 0);
+        break;
+    case 3:
+        g_0cc2 = 0x7fffffff;
+        break;
+    }
+    return 1;
+}
+
+/* from the title to the reef; a part of Game_New in the original */
+void Game_Begin(void)
+{
+    i16 a_6 = g_hwnd;
+
     if (g_0cb0 == 0) {
         EnableMenuItem(GetMenu(a_6), 104, 3);
         EnableMenuItem(GetMenu(a_6), 120, 3);
@@ -81,20 +104,6 @@ i16 Game_New(i16 a_6, i16 a_8)
     Screen_Enter();
     g_42e6 = 0;
     g_0dfe = CreateWindow("BUTTON", "Info", 0x50000000, 0, 321, 80, 20, a_6, 0x1388, g_0d06, NULL);
-    switch (g_0cb0) {
-    case 1:
-    case 2:
-        lstrcpy(v_10a, "You need to get ");
-        sub_9_1a90(g_0cc2, v_124);
-        lstrcat(v_10a, v_124);
-        lstrcat(v_10a, " points to make it to the next fish.  Good Luck!");
-        MessageBox(g_hwnd, v_10a, "", 0);
-        break;
-    case 3:
-        g_0cc2 = 0x7fffffff;
-        break;
-    }
-    return 1;
 }
 
 /* 5:030a */
@@ -349,7 +358,7 @@ i32 sub_5_09e0(i16 a_6)
    the fish are longer (sprite is a pointer) and the variables aren't next to each other. */
 #define SAVED_FISH 48
 
-static i16 Save_Head(u8 *b, i16 load)
+i16 Save_Head(u8 *b, i16 load)
 {
     static const struct { void *p; i16 n; } part[] = {
         { &g_0cb0, 2 }, { &g_0cb2, 2 }, { &g_0cb4, 2 }, { g_0cb6, 8 }, { &g_0cbe, 4 }, { &g_0cc2, 4 },
@@ -368,7 +377,7 @@ static i16 Save_Head(u8 *b, i16 load)
     return at;
 }
 
-static void Save_Fish(u8 *b, Fish *fish, i16 load)
+void Save_Fish(u8 *b, Fish *fish, i16 load)
 {
     i16 i, n = offsetof(Fish, sprite);
 

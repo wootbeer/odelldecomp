@@ -19,6 +19,8 @@ void Player_Move(Fish *a_6, Sprite *a_a)
     i16 v_28;
     i16 v_2a;
     char v_f2[200];
+    float steer_x, steer_y;
+    int steered;                /* g_155e is a place in the reef already */
 
     v_6 = Species_Get(g_fish->species);
     if (g_476e < 3 && g_4770 < 3)
@@ -27,6 +29,14 @@ void Player_Move(Fish *a_6, Sprite *a_a)
     GetCursorPos(&g_155e);
     g_155e.x -= v_e.left;
     g_155e.y += -v_e.top - GetSystemMetrics(4) - GetSystemMetrics(6) - GetSystemMetrics(15);
+    steered = port_steer(&steer_x, &steer_y);
+    if (steered) {
+        g_155e.x = a_6->pos.x + (i16)(steer_x * 300);
+        g_155e.y = a_6->pos.y + (i16)(steer_y * 300);
+    } else if (reef_wide) {
+        Reef_Pointer(&g_155e);
+        steered = 1;
+    }
     if (a_6->state & 32)
         Sound_Play(310);
     if (a_a != NULL && a_6->state & 0x100000) {
@@ -35,16 +45,18 @@ void Player_Move(Fish *a_6, Sprite *a_a)
             v_26 = 0x7d0;
         if (a_6->energy > 0x2710)
             v_26 = a_6->energy = 0x2710;
-        if (g_155e.x < 5)
-            g_155e.x -= 100;
-        else if (g_155e.x > 507)
-            g_155e.x += 100;
-        if (g_155e.y < 5)
-            g_155e.y -= 100;
-        else if (g_155e.y > 315)
-            g_155e.y += 100;
-        g_155e.x += v_22.left;
-        g_155e.y += v_22.top;
+        if (!steered) {
+            if (g_155e.x < 5)
+                g_155e.x -= 100;
+            else if (g_155e.x > 507)
+                g_155e.x += 100;
+            if (g_155e.y < 5)
+                g_155e.y -= 100;
+            else if (g_155e.y > 315)
+                g_155e.y += 100;
+            g_155e.x += v_22.left;
+            g_155e.y += v_22.top;
+        }
         v_1a = a_a->cur.f_14;
         OffsetRect(&v_1a, a_a->cur.pos.x, a_a->cur.pos.y);
         v_1a.right = v_1a.left + a_a->f_44;
@@ -207,6 +219,7 @@ i16 sub_8_05a7(i16 a_6, i16 a_8)
         }
     } else
         return Reef_Distance(g_fish[a_6].pos, g_fish[a_8].pos) <= 100;
+    return 0;                           /* the original has none: AX is the end of the list, 0 */
 }
 
 /* 8:0688 */

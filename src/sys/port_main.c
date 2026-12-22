@@ -4,7 +4,7 @@
  *
  *   odell [--game DIR] [--fullscreen] [--headless] [--scale N] [--screenshot FILE.bmp] [--after MS]
  *            [--press KEY@MS] [--hold KEY@MS] [--release KEY@MS] [--shot FILE.bmp@MS]
- *            [--click X,Y@MS] [--rclick X,Y@MS] [--move X,Y@MS] [--type TEXT@MS]
+ *            [--click X,Y@MS] [--rclick X,Y@MS] [--down X,Y@MS] [--move X,Y@MS] [--type TEXT@MS]
  *            [--menu ID@MS] [--size WxH@MS] [--focus in|out@MS] [--close MS] [--quit MS]
  *
  * DIR holds the game's files; without --game, ODELL_DIR, then the
@@ -12,6 +12,7 @@
  * --fullscreen starts in full screen (always on the Steam Deck); F11 or Alt+Enter switches.
  * --headless opens no window, for tests. --screenshot saves the screen after MS
  * milliseconds (default 3000) and quits.
+ * --set NAME=VALUE changes a setting of port.ini, for this time (port.c has their names).
  * --speed N runs the game's clock N times as fast. --random SEED plays by itself, clicking anywhere, for tests.
  * The rest script a test, MS milliseconds after the start: keys are F1-F12, LEFT, RIGHT, UP,
  * DOWN, RETURN, ESCAPE, SPACE, TAB, BACK, DELETE, ALT, or a letter or digit. --shot saves the
@@ -31,8 +32,6 @@ uint16_t w16_LoadLibrary(const char *);
 
 static SDL_Window *window;
 static SDL_Renderer *renderer;
-static SDL_Texture *texture;
-static int tex_w, tex_h;
 static int headless;
 static int monkey;
 static unsigned monkey_seed;
@@ -42,7 +41,7 @@ static int scale;               /* the window's size at the start, in times the 
 static int fullscreen;          /* the game's screen is scaled to the display (always on Android) */
 static char title[128] = "Odell Down Under";
 
-enum { EV_KEY, EV_SHOT, EV_CLICK, EV_RCLICK, EV_MOVE, EV_TYPE, EV_MENU, EV_SIZE, EV_FOCUS, EV_HOLD, EV_RELEASE, EV_CLOSE, EV_QUIT };
+enum { EV_KEY, EV_SHOT, EV_CLICK, EV_RCLICK, EV_DOWN, EV_MOVE, EV_TYPE, EV_MENU, EV_SIZE, EV_FOCUS, EV_HOLD, EV_RELEASE, EV_CLOSE, EV_QUIT };
 #define MAX_EVENTS 256
 static struct {
     int kind;
@@ -89,6 +88,7 @@ static int add_event(int kind, const char *arg)
         break;
     case EV_CLICK:
     case EV_RCLICK:
+    case EV_DOWN:
     case EV_MOVE:
     case EV_SIZE:
         if (sscanf(arg, kind == EV_SIZE ? "%dx%d" : "%d,%d", &events[nevents].x,
@@ -139,6 +139,10 @@ static void layout(void)
         shown.w = 1;
     if (shown.h < 1)
         shown.h = 1;
+    if (port_settings.scaling == 2 && shown.h >= vh) {
+        shown.w = shown.h / vh * vw;
+        shown.h = shown.h / vh * vh;
+    }
     shown.x = (w - shown.w) / 2;
     shown.y = (h - shown.h) / 2;
 }
@@ -175,8 +179,12 @@ void port_toggle_fullscreen(void)
         return;
     fullscreen = !fullscreen;
     SDL_SetWindowFullscreen(window, fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+    port_settings.fullscreen = fullscreen;
+    port_reef_changed();                /* saves the settings */
 #endif
 }
+
+int port_is_fullscreen(void) { return fullscreen; }
 
 void port_set_title(const char *t)
 {
@@ -185,84 +193,283 @@ void port_set_title(const char *t)
         SDL_SetWindowTitle(window, title);
 }
 
-static void to_rgb(Uint32 *out, int pitch, const RECT *v)
-{
-    Uint32 pal[256];
-    int x, y;
+static Uint32 palette[256];     /* the hardware's, opaque */
 
-    for (x = 0; x < 256; x++)
-        pal[x] = 0xff000000u | (Uint32)w32_syspal[x].peRed << 16 |
-                 (Uint32)w32_syspal[x].peGreen << 8 | w32_syspal[x].peBlue;
-    for (y = v->top; y < v->bottom; y++, out += pitch / 4)
+static void read_palette(void)
+{
+    int i;
+
+    for (i = 0; i < 256; i++)
+        palette[i] = 0xff000000u | (Uint32)w32_syspal[i].peRed << 16 | (Uint32)w32_syspal[i].peGreen << 8 | w32_syspal[i].peBlue;
+}
+
+/* the reef's picture, when it takes the place of the game's (reefview.c) */
+static struct {
+    const uint8_t *pix;
+    const int8_t *shade;
+    int w, h;                   /* the view; the picture is one more */
+    float fx, fy;
+    RECT hole;                  /* where, on the desktop */
+} reef;
+
+static int read_reef(void)
+{
+    RECT c;
+
+    if (!w32_main_window || !Reef_Frame(&reef.pix, &reef.shade, &reef.w, &reef.h, &reef.fx, &reef.fy))
+        return 0;
+    w32_client_rect_screen(w32_main_window, &c);
+    reef.hole = c;
+    reef.hole.right = c.left + 512;
+    reef.hole.bottom = c.top + 320;
+    return 1;
+}
+
+/* the desktop; where the reef shows, transparent */
+static void to_rgb(Uint32 *out, int pitch, const RECT *v, int hole)
+{
+    RECT over[16];
+    BYTE key = w32_palmap[reef_hole];
+    int x, y, i, n;
+
+    for (y = v->top; y < v->bottom; y++) {
+        Uint32 *o = out + (y - v->top) * (pitch / 4);
+        const BYTE *s = w32_screen + (size_t)y * w32_screen_w;
         for (x = v->left; x < v->right; x++)
-            out[x - v->left] = pal[w32_screen[(size_t)y * w32_screen_w + x]];
+            o[x - v->left] = palette[s[x]];
+    }
+    if (!hole)
+        return;
+    n = w32_overlays(over, 16);
+    for (y = reef.hole.top; y < reef.hole.bottom; y++) {
+        Uint32 *o = out + (y - v->top) * (pitch / 4);
+        const BYTE *s = w32_screen + (size_t)y * w32_screen_w;
+        if (y < v->top || y >= v->bottom)
+            continue;
+        for (x = reef.hole.left; x < reef.hole.right; x++) {
+            if (s[x] != key || x < v->left || x >= v->right)
+                continue;
+            for (i = 0; i < n; i++)
+                if (x >= over[i].left && x < over[i].right && y >= over[i].top && y < over[i].bottom)
+                    break;
+            if (i == n)
+                o[x - v->left] = 0;
+        }
+    }
+}
+
+void port_colour(int i, int rgb[3])
+{
+    const PALETTEENTRY *p = &w32_syspal[w32_palmap[i]];
+
+    rgb[0] = p->peRed;
+    rgb[1] = p->peGreen;
+    rgb[2] = p->peBlue;
+}
+
+static Uint32 shaded(Uint32 c, const int8_t *add)
+{
+    static const int8_t none[4];
+    int r, g, b;
+
+    if (!add || !memcmp(add, none, 4))
+        return c;
+    r = (int)(c >> 16 & 255) + add[0];
+    g = (int)(c >> 8 & 255) + add[1];
+    b = (int)(c & 255) + add[2];
+    r = r < 0 ? 0 : r > 255 ? 255 : r;
+    g = g < 0 ? 0 : g > 255 ? 255 : g;
+    b = b < 0 ? 0 : b > 255 ? 255 : b;
+    return 0xff000000u | (Uint32)r << 16 | (Uint32)g << 8 | (Uint32)b;
 }
 
 static int save_bmp(const char *path)
 {
     SDL_Surface *s;
     RECT v;
-    int r;
+    Uint32 *flat;
+    int r, x, y, w, h, wide = read_reef(), k = wide ? 3 : 1;
 
     w32_view(&v);
-    s = SDL_CreateRGBSurfaceWithFormat(0, v.right - v.left, v.bottom - v.top, 32, SDL_PIXELFORMAT_ARGB8888);
-    if (!s)
+    w = v.right - v.left;
+    h = v.bottom - v.top;
+    s = SDL_CreateRGBSurfaceWithFormat(0, w * k, h * k, 32, SDL_PIXELFORMAT_ARGB8888);
+    flat = (Uint32 *)malloc((size_t)w * h * 4);
+    if (!s || !flat)
         return -1;
+    read_palette();
+    to_rgb(flat, w * 4, &v, wide);
     SDL_LockSurface(s);
-    to_rgb((Uint32 *)s->pixels, s->pitch, &v);
+    for (y = 0; y < h * k; y++)
+        for (x = 0; x < w * k; x++) {
+            Uint32 c = flat[y / k * w + x / k];
+            if (!c) {
+                int rx = (int)((x - (reef.hole.left - v.left) * k + 0.5f) * reef.w / (512 * k) + reef.fx);
+                int ry = (int)((y - (reef.hole.top - v.top) * k + 0.5f) * reef.h / (320 * k) + reef.fy);
+                c = palette[w32_palmap[reef.pix[ry * (reef.w + 1) + rx]]];
+                c = shaded(c, reef.shade ? reef.shade + (ry * (reef.w + 1) + rx) * 4 : NULL);
+            }
+            ((Uint32 *)((char *)s->pixels + y * s->pitch))[x] = c;
+        }
     SDL_UnlockSurface(s);
+    free(flat);
     r = SDL_SaveBMP(s, path);
     SDL_FreeSurface(s);
     return r;
 }
 
+/* a texture that is made again when its size changes */
+static SDL_Texture *fit(SDL_Texture **t, int access, int w, int h)
+{
+    int tw = 0, th = 0;
+
+    if (*t)
+        SDL_QueryTexture(*t, NULL, NULL, &tw, &th);
+    if (!*t || tw != w || th != h) {
+        if (*t)
+            SDL_DestroyTexture(*t);
+        *t = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, access, w, h);
+    }
+    return *t;
+}
+
+static void draw_reef(int k)
+{
+    static SDL_Texture *tex;
+    void *pixels;
+    int pitch, x, y;
+    SDL_Rect hole;
+    SDL_FRect at;
+    float zoom = 512.0f * k / reef.w;
+    Uint32 pal[256];
+
+    if (!fit(&tex, SDL_TEXTUREACCESS_STREAMING, reef.w + 1, reef.h + 1) || SDL_LockTexture(tex, NULL, &pixels, &pitch) != 0)
+        return;
+    for (x = 0; x < 256; x++)
+        pal[x] = palette[w32_palmap[x]];
+    for (y = 0; y <= reef.h; y++) {
+        const uint8_t *s = reef.pix + y * (reef.w + 1);
+        Uint32 *o = (Uint32 *)((char *)pixels + y * pitch);
+        if (reef.shade)
+            for (x = 0; x <= reef.w; x++)
+                o[x] = shaded(pal[s[x]], reef.shade + (y * (reef.w + 1) + x) * 4);
+        else
+            for (x = 0; x <= reef.w; x++)
+                o[x] = pal[s[x]];
+    }
+    SDL_UnlockTexture(tex);
+    SDL_SetTextureScaleMode(tex, port_settings.scaling != 1 && zoom == (int)zoom ? SDL_ScaleModeNearest : SDL_ScaleModeLinear);
+    hole.x = (reef.hole.left - view.left) * k;
+    hole.y = (reef.hole.top - view.top) * k;
+    hole.w = 512 * k;
+    hole.h = 320 * k;
+    at.x = hole.x - reef.fx * zoom;
+    at.y = hole.y - reef.fy * zoom;
+    at.w = (reef.w + 1) * zoom;
+    at.h = (reef.h + 1) * zoom;
+    SDL_RenderSetClipRect(renderer, &hole);
+    SDL_RenderCopyF(renderer, tex, NULL, &at);
+    SDL_RenderSetClipRect(renderer, NULL);
+}
+
+/* scanlines, and a monitor's stripes: multiplied over the picture */
+static void draw_filter(int vh)
+{
+    static SDL_Texture *rows, *columns;
+    static int made_h, made_w;
+    void *pixels;
+    int pitch, i;
+
+    if (shown.h < vh * 2)
+        return;                 /* no room for them */
+    if (made_h != shown.h && fit(&rows, SDL_TEXTUREACCESS_STREAMING, 1, shown.h) && !SDL_LockTexture(rows, NULL, &pixels, &pitch)) {
+        for (i = 0; i < shown.h; i++) {
+            float at = (i + 0.5f) * vh / shown.h, b = SDL_sinf((at - SDL_floorf(at)) * 3.14159f);
+            Uint32 c = (Uint32)(255 * (0.62f + 0.38f * SDL_sqrtf(b)));
+            *(Uint32 *)((char *)pixels + i * pitch) = 0xff000000u | c << 16 | c << 8 | c;
+        }
+        SDL_UnlockTexture(rows);
+        made_h = shown.h;
+    }
+    SDL_SetTextureBlendMode(rows, SDL_BLENDMODE_MOD);
+    SDL_RenderCopy(renderer, rows, NULL, &shown);
+    if (port_settings.filter != 2)
+        return;
+    if (made_w != shown.w && fit(&columns, SDL_TEXTUREACCESS_STREAMING, shown.w, 1) && !SDL_LockTexture(columns, NULL, &pixels, &pitch)) {
+        for (i = 0; i < shown.w; i++)
+            ((Uint32 *)pixels)[i] = i % 3 == 0 ? 0xffffd0d0u : i % 3 == 1 ? 0xffd0ffd0u : 0xffd0d0ffu;
+        SDL_UnlockTexture(columns);
+        made_w = shown.w;
+    }
+    SDL_SetTextureBlendMode(columns, SDL_BLENDMODE_MOD);
+    SDL_RenderCopy(renderer, columns, NULL, &shown);
+}
+
 /* The picture is enlarged a whole number of times first, with sharp pixels, and then smoothly to the window's size:
- * pixels stay crisp and even at any size. */
+ * pixels stay crisp and even at any size. The reef's picture has more pixels than the game's, and goes into the
+ * enlarged one. */
 void port_present(void)
 {
-    static SDL_Texture *big;
-    static int big_w, big_h;
+    static SDL_Texture *texture, *big;
     static Uint32 last;
     Uint32 now = SDL_GetTicks();
     void *pixels;
-    int pitch, vw, vh, k;
+    int pitch, vw, vh, k, wide, direct;
 
-    if (headless || !window || !w32_screen || now - last < 15)
+    if (now - last < (headless ? 50u : 7u) || !w32_screen)
         return;
     last = now;
+    wide = read_reef();
+    if (headless || !window)
+        return;
     layout();
+    w16_cursor_scale((float)shown.h / (view.bottom - view.top));
     vw = view.right - view.left;
     vh = view.bottom - view.top;
-    if (tex_w != vw || tex_h != vh) {
-        if (texture)
-            SDL_DestroyTexture(texture);
-        SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "nearest");
-        texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, vw, vh);
-        tex_w = vw;
-        tex_h = vh;
-    }
+    read_palette();
+    if (!fit(&texture, SDL_TEXTUREACCESS_STREAMING, vw, vh))
+        return;
     if (SDL_LockTexture(texture, NULL, &pixels, &pitch) == 0) {
-        to_rgb((Uint32 *)pixels, pitch, &view);
+        to_rgb((Uint32 *)pixels, pitch, &view, wide);
         SDL_UnlockTexture(texture);
     }
     k = (shown.h + vh - 1) / vh;
-    if (shown.w % vw || shown.h % vh) {
-        if (big_w != vw * k || big_h != vh * k) {
-            if (big)
-                SDL_DestroyTexture(big);
-            SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "linear");
-            big = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_TARGET, vw * k, vh * k);
-            big_w = vw * k;
-            big_h = vh * k;
-        }
-        if (big && SDL_SetRenderTarget(renderer, big) == 0) {
-            SDL_RenderCopy(renderer, texture, NULL, NULL);
-            SDL_SetRenderTarget(renderer, NULL);
-        }
+    if (wide) {                 /* so that the reef's pixels come out whole too */
+        int base = 1, least = k;
+        while (512 * base % reef.w && base < 6)
+            base++;
+        if (reef.w == 1536)
+            base = 3;
+        for (k = base; k < least && k + base <= 8; k += base)
+            ;
     }
+    direct = !wide && (port_settings.scaling == 1 || (shown.w % vw == 0 && shown.h % vh == 0));
+    SDL_SetTextureScaleMode(texture, port_settings.scaling == 1 ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
+    SDL_SetTextureBlendMode(texture, wide ? SDL_BLENDMODE_BLEND : SDL_BLENDMODE_NONE);
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+    if (!direct && fit(&big, SDL_TEXTUREACCESS_TARGET, vw * k, vh * k) && SDL_SetRenderTarget(renderer, big) == 0) {
+        SDL_RenderClear(renderer);
+        if (wide)
+            draw_reef(k);
+        SDL_RenderCopy(renderer, texture, NULL, NULL);
+        SDL_SetRenderTarget(renderer, NULL);
+        SDL_SetTextureScaleMode(big, SDL_ScaleModeLinear);
+    } else
+        direct = 1;
     SDL_RenderClear(renderer);
-    SDL_RenderCopy(renderer, (shown.w % vw || shown.h % vh) && big ? big : texture, NULL, &shown);
+    SDL_RenderCopy(renderer, direct ? texture : big, NULL, &shown);
+    if (port_settings.filter)
+        draw_filter(vh);
     SDL_RenderPresent(renderer);
+}
+
+/* the game waits by itself, without looking at its messages */
+void port_idle(void)
+{
+    port_present();
+    if (!headless)
+        SDL_PumpEvents();
+    SDL_Delay(5);
 }
 
 /* a test player: moves, clicks and keys at random, and picks menu commands now and then */
@@ -277,7 +484,7 @@ static void monkey_step(void)
 {
     static const WPARAM keys[] = {VK_RETURN, VK_ESCAPE, VK_SPACE, VK_TAB, VK_DOWN, VK_UP, VK_LEFT, VK_RIGHT};
     /* no Exit (105); a new game often */
-    static const WPARAM menu[] = {108, 108, 108, 108, 101, 104, 120, 109, 110, 115, 116, 121, 119, 112, 117, 111, 113, 114};
+    static const WPARAM menu[] = {0x7F10, 0x7F11, 0x7F14, 0x7F39, 0x7F41, 0x7F22, 108, 108, 108, 108, 101, 104, 120, 109, 110, 115, 116, 121, 119, 112, 117, 111, 113, 114};
     static Uint32 last;
     Uint32 now = SDL_GetTicks();
     RECT v;
@@ -300,7 +507,7 @@ static void monkey_step(void)
     else if (k < 710)
         w32_post_char('a' + k % 26);
     else if (k < 713 && !w32_main_window->u.win.disabled) {
-        WPARAM id = menu[monkey_rand(18)];
+        WPARAM id = menu[monkey_rand(24)];
         if (w32_menu_enabled(w32_GetMenu(w32_main_window), (UINT)id))
             w32_PostMessage(w32_main_window, WM_COMMAND, id, 0);
     }
@@ -335,6 +542,9 @@ void port_check_quit(void)
         case EV_CLICK:
         case EV_RCLICK:
             w32_post_click(events[i].x + ox, events[i].y + oy, events[i].kind == EV_RCLICK);
+            break;
+        case EV_DOWN:
+            w32_post_down(events[i].x + ox, events[i].y + oy);
             break;
         case EV_MOVE:
             w32_post_move(events[i].x + ox, events[i].y + oy);
@@ -385,7 +595,7 @@ static int event_option(const char *opt)
 {
     static const struct { const char *name; int kind; } opts[] = {
         {"--press", EV_KEY}, {"--shot", EV_SHOT}, {"--click", EV_CLICK},
-        {"--rclick", EV_RCLICK}, {"--move", EV_MOVE}, {"--type", EV_TYPE},
+        {"--rclick", EV_RCLICK}, {"--down", EV_DOWN}, {"--move", EV_MOVE}, {"--type", EV_TYPE},
         {"--menu", EV_MENU}, {"--size", EV_SIZE}, {"--hold", EV_HOLD},
         {"--release", EV_RELEASE}, {"--focus", EV_FOCUS}, {"--close", EV_CLOSE},
         {"--quit", EV_QUIT}};
@@ -451,8 +661,9 @@ static int find_game(const char **game, char *path, size_t n)
 int main(int argc, char **argv)
 {
     const char *game = getenv("ODELL_DIR");
+    const char *sets[16];
     char exe_path[1200], err[256], *pref;
-    int i, kind;
+    int i, kind, nsets = 0, speed = 0;
 
     for (i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--game") && i + 1 < argc)
@@ -469,7 +680,9 @@ int main(int argc, char **argv)
                  add_event(kind, argv[i + 1]))
             i++;
         else if (!strcmp(argv[i], "--speed") && i + 1 < argc)
-            w16_speed = atoi(argv[++i]) > 0 ? atoi(argv[i]) : 1;
+            speed = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--set") && i + 1 < argc && nsets < 16)
+            sets[nsets++] = argv[++i];
         else if (!strcmp(argv[i], "--random") && i + 1 < argc) {
             monkey = 1;
             monkey_seed = (unsigned)atoi(argv[++i]);
@@ -506,6 +719,12 @@ int main(int argc, char **argv)
     }
     pref = SDL_GetPrefPath("", "Odell Down Under");
     w32_set_dirs(game, pref ? pref : ".");
+    port_settings_load(pref ? pref : ".");
+    for (i = 0; i < nsets; i++)
+        if (!port_setting(sets[i]))
+            fprintf(stderr, "odell: no such setting: %s\n", sets[i]);
+    if (speed > 0)
+        port_settings.speed = speed;
     if (!headless) {
         SDL_DisplayMode dm;
 #ifdef __ANDROID__
@@ -514,6 +733,8 @@ int main(int argc, char **argv)
         if (getenv("SteamDeck") && atoi(getenv("SteamDeck")))
             fullscreen = 1;
 #endif
+        if (port_settings.fullscreen)
+            fullscreen = 1;
         if (!scale) {           /* the largest whole number of times that fits with room to spare */
             scale = 2;
             if (SDL_GetDesktopDisplayMode(0, &dm) == 0)
