@@ -1,5 +1,18 @@
 #include "ODELL.H"
 
+int g_067c = 0;
+int g_067e = 0;
+POINT g_0680 = { 0, 0 };
+RECT g_3fc2[49];
+RECT g_414a[1];
+RECT g_4152[50];
+unsigned g_42e2;
+unsigned g_42e4;
+long g_42e6;
+char g_42ea[4];
+long g_42ee;
+long g_42f2;
+
 /* 9:0ce6 */
 void far sub_9_0ce6(void)
 {
@@ -238,7 +251,7 @@ void far Status_Draw(int a_6, int a_8)
             LoadString(g_0d06, v_3e + v_3a, v_cc, 255);
             LoadString(g_0d06, g_0562 + 0x44d, v_86, 255);
             sub_9_19c3(v_158, v_cc, v_112, v_86);
-            MessageBox(g_hwnd, v_158, "" /* 0684 */, 0);
+            MessageBox(g_hwnd, v_158, "", 0);
         }
         g_0560 = 0;
         if (g_0cbe < 0)
@@ -417,4 +430,34 @@ void far sub_9_19c3(char far *a_6, char far *a_a, char far *a_e, char far *a_12)
         }
     }
     a_6[v_8] = 0;
+}
+
+/* 9:1a90 */
+void far sub_9_1a90(long a_6, char far *a_a)
+{
+    unsigned v_4;
+    int v_6;
+    int v_8;
+    int v_a;
+    char v_10a[256];
+
+    v_8 = 0;
+    v_a = 0;
+    ltoa(a_6, v_10a, 10);
+    v_4 = lstrlen(v_10a);
+    if (v_4 > 3) {
+        v_6 = v_4;
+        while (v_10a[v_8] != 0) {
+            a_a[v_a] = v_10a[v_8];
+            v_8++;
+            v_a++;
+            if (v_4 != v_8 && (v_4 - v_8) % 3 == 0) {
+                a_a[v_a] = ',';
+                v_a++;
+                v_6++;
+            }
+        }
+        a_a[v_6] = 0;
+    } else
+        lstrcpy(a_a, v_10a);
 }

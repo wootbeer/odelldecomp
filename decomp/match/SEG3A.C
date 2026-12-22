@@ -1,5 +1,7 @@
 #include "ODELL.H"
 
+int g_0d3a;
+
 /* 3:0000 */
 int FAR PASCAL DlgReefRulers(unsigned a_e, unsigned a_c, unsigned a_a, long a_6)
 {

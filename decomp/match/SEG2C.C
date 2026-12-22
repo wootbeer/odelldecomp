@@ -1,5 +1,8 @@
 #include "ODELL.H"
 
+unsigned g_0094 = 0;
+unsigned g_0d08;
+
 /* 2:0acc */
 int far Pal_Load(int a_6, int a_8, int a_a)
 {

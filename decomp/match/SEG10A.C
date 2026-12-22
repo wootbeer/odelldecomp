@@ -1,5 +1,31 @@
 #include "ODELL.H"
 
+int g_06b2 = 100;
+RECT g_06b4 = { 0, 0, 512, 342 };
+long g_06bc = 0;
+long g_42f6;
+int g_42fa;
+POINT g_42fc;
+RECT g_4300;
+int g_4308;
+int g_430a;
+void far *g_430c;
+int g_4310;
+int g_4312;
+Image far *g_4314[5];
+Six g_4328[90];
+int g_4544;
+int g_4546;
+Cell far *g_4548;
+Step far *g_454c[30];
+char g_45c4[4];
+Track far *g_45c8;
+unsigned g_45cc;
+unsigned g_45ce;
+unsigned g_45d0;
+unsigned g_45d2;
+char g_45d4[14];
+
 /* 10:0000 */
 void far sub_10_0000(int a_6, int a_8)
 {
@@ -30,7 +56,7 @@ void far sub_10_0000(int a_6, int a_8)
         Screen_LoadBackdrop();
         if (g_0ca6 != NULL)
             sub_2_0e19(g_0cf0, g_0ca6, 0, 0, 0, 0, 0, 0, 0, -1, 0);
-        InvalidateRect(g_hwnd, "" /* 06b4 */, 0);
+        InvalidateRect(g_hwnd, &g_06b4, 0);
         g_4546 = 0;
         g_4544 = 0;
     }
@@ -84,7 +110,7 @@ void far Title_Tick(void)
             Screen_LoadBackdrop();
             if (g_0ca6 != NULL)
                 sub_2_0e19(g_0cf0, g_0ca6, 0, 0, 0, 0, 0, 0, 0, -1, 0);
-            InvalidateRect(g_hwnd, "" /* 06b4 */, 0);
+            InvalidateRect(g_hwnd, &g_06b4, 0);
             g_06bc = GetTickCount();
             g_4544 = 0;
         } else {
@@ -93,7 +119,7 @@ void far Title_Tick(void)
             Screen_LoadBackdrop();
             if (g_0ca6 != NULL)
                 sub_2_0e19(g_0cf0, g_0ca6, 0, 0, 0, 0, 0, 0, 0, -1, 0);
-            InvalidateRect(g_hwnd, "" /* 06b4 */, 0);
+            InvalidateRect(g_hwnd, &g_06b4, 0);
         }
     }
     if (g_0cac == 0) {

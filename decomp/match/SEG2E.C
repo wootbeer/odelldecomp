@@ -1,5 +1,20 @@
 #include "ODELL.H"
 
+Image far *g_0d0a;
+Dib far *g_0d0e;
+int g_0d12;
+int g_0d14;
+RECT g_0d16;
+unsigned g_0d1e;
+unsigned g_0d20;
+int g_0d22[4];
+int g_0d2a;
+int g_0d2c;
+int g_0d2e;
+Image far *g_0d30;
+Dib far *g_0d34;
+unsigned g_0d38;
+
 /* 2:160e */
 void far sub_2_160e(int a_6, int a_8)
 {
@@ -82,7 +97,7 @@ int FAR PASCAL sub_2_16b1(unsigned a_e, unsigned a_c, unsigned a_a, long a_6)
         v_4 = BeginPaint(a_e, &v_30);
         if (g_0d0e != NULL)
             Dib_Show(v_4, g_0d0e, 0, 0, 10, 20, 210, 55);
-        lstrcpy(v_190, "" /* 00aa */);
+        lstrcpy(v_190, "\0");
         for (v_e = g_0d12; v_e < g_0d14; v_e++) {
             LoadString(g_0d06, v_e + 10, v_54, 35);
             lstrcat(v_190, v_54);
@@ -274,4 +289,19 @@ int FAR PASCAL DlgSplash(unsigned a_e, unsigned a_c, unsigned a_a, long a_6)
         break;
     }
     return 0;
+}
+
+/* 2:1eae */
+void far sub_2_1eae(int a_6)
+{
+    RECT v_a;
+    RECT v_12;
+    int v_14;
+    int v_16;
+
+    GetWindowRect(a_6, &v_a);
+    GetWindowRect(g_hwnd, &v_12);
+    v_14 = v_a.right - v_a.left;
+    v_16 = v_a.bottom - v_a.top;
+    MoveWindow(a_6, (v_12.right - v_12.left - v_14) / 2 + v_12.left, (v_12.bottom - v_12.top - v_16) / 2 + v_12.top, v_14, v_16, 0);
 }

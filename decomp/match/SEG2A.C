@@ -1,5 +1,48 @@
 #include "ODELL.H"
 
+long g_0056 = 0;
+int g_0c94;
+int g_0c96;
+int g_0c98;
+unsigned g_0c9a;
+unsigned g_0c9c;
+unsigned g_0c9e;
+unsigned g_0ca0;
+unsigned g_0ca2;
+int g_0ca4;
+Image far *g_0ca6;
+char g_0caa[2];
+int g_0cac;
+unsigned g_0cae;
+int g_0cb0;
+int g_0cb2;
+int g_0cb4;
+int g_0cb6[4];
+long g_0cbe;
+long g_0cc2;
+unsigned g_0cc6;
+char g_0cc8[20];
+unsigned g_0cdc;
+unsigned g_0cde;
+unsigned g_0ce0;
+unsigned g_0ce2;
+int g_0ce4;
+int g_0ce6;
+int g_0ce8;
+int g_0cea;
+int g_0cec;
+int g_0cee;
+Dib far *g_0cf0;
+int g_0cf4;
+int g_0cf6;
+int g_0cf8;
+unsigned g_0cfa;
+HWND g_hwnd;
+char far *g_0cfe;
+unsigned g_0d02;
+unsigned g_0d04;
+unsigned g_0d06;
+
 /* 2:0000 */
 int FAR PASCAL WinMain(unsigned a_e, unsigned a_c, char far *a_8, int a_6)
 {

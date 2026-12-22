@@ -1,83 +1,243 @@
 #include "ODELL.H"
 
-/* 8:109e */
-void far Screen_Leave(void)
-{
-    int v_4;
+unsigned g_157e;
+unsigned g_1580;
+POINT far *g_1582;
+unsigned g_1586;
+Sprite g_1588[75];
+SpriteRes far *g_3c34;
+int far *g_3c38;
 
-    sub_7_0615();
-    sub_11_0612();
-    if (g_stage != NULL) {
-        for (v_4 = 0; v_4 < g_stage->f_1c; v_4++)
-            Res_Free(g_stage->f_1e[v_4]);
-        g_stage->f_1c = 0;
+/* 8:1418 */
+void far sub_8_1418(Stage far *a_6, Sprite far *a_a, int a_e)
+{
+    if (*a_a->image <= a_e)
+        a_e = 0;
+    a_a->anim = a_e;
+    a_a->f_56 = a_a->image[a_e];
+    a_a->f_58 = a_a->image[a_e + 1];
+    sub_8_175a(a_6, a_a, a_a->image[a_a->f_56]);
+    sub_8_153d(a_a);
+}
+
+/* 8:149e */
+int far sub_8_149e(Stage far *a_6, Sprite far *a_a)
+{
+    Sprite far *v_6;
+
+    v_6 = a_a;
+    if (Time_Ticks60() < v_6->f_6c)
+        return 1;
+    v_6->f_56++;
+    if (v_6->f_56 < v_6->f_58) {
+        sub_8_175a(a_6, v_6, v_6->image[v_6->f_56]);
+        sub_8_153d(v_6);
+        return 1;
     }
-    sub_9_065b(g_stage);
-    g_stage = NULL;
-    sub_11_0441();
-    GlobalUnlock(g_157c);
-    GlobalFree(g_157c);
+    if (v_6->f_70 != 0) {
+        sub_8_1837(a_6, v_6, 0);
+        v_6->f_74 = 1;
+        return 1;
+    }
+    return 0;
 }
 
-/* 8:1125 */
-void far sub_8_1125(int a_6, int a_8)
-{
-    long v_6;
-    char v_6a[100];
-    char v_ce[100];
-    char v_132[100];
-    char v_164[50];
-
-    if (g_0cb0 == 2)
-        v_6 = g_0cbe + (long)(((long)g_0cb4 > 0) * 0x1388) + 0x2710;
-    else
-        v_6 = ((long)g_0cb4 - 1) * 0x1388 + g_0cbe + 0x4e20;
-    g_0cc2 = v_6;
-    g_065a = 1;
-    LoadString(g_0d06, rand() % 11 + 0x591, &v_132, 255);
-    if (a_8 == 0)
-        LoadString(g_0d06, 0x58c, &v_6a, 255);
-    else
-        LoadString(g_0d06, 0x590, &v_6a, 255);
-    ltoa(v_6, &v_164, 10);
-    sub_9_19c3(&v_ce, &v_6a, &v_132, &v_164);
-    SetWindowText(a_6, &v_ce);
-}
-
-/* 8:1223 */
-int FAR PASCAL DlgBonus(unsigned a_e, unsigned a_c, unsigned a_a, long a_6)
+/* 8:153d */
+void far sub_8_153d(Sprite far *a_6)
 {
     int v_4;
     int v_6;
-    int v_8;
-    char v_108[256];
+    int far *v_a;
+    long v_e;
+    long v_12;
+    int v_14;
+    int v_16;
 
-    switch (a_c) {
-    case 272:
-        v_8 = (g_0cb0 != 1 || g_0cb4 >= 4) && (g_0cb0 != 2 || g_0cb4 >= g_0cb6[0]);
-        v_4 = GetDlgItem(a_e, 0x3f5);
-        sub_8_1125(v_4, v_8);
-        SetWindowText(GetDlgItem(a_e, 0x3f6), ltoa(g_0cbe, &v_108, 10));
-        g_156e = v_8 * 0x2710 + 0x2710;
-        SetWindowText(GetDlgItem(a_e, 0x3f7), ltoa(g_156e, &v_108, 10));
-        g_1572 = g_0cbe;
-        g_1576 = g_1572 + g_156e;
-        SetWindowText(GetDlgItem(a_e, 0x3f8), ltoa(g_1572, &v_108, 10));
-        SetTimer(a_e, 398, 20, 0);
-        sub_2_1eae(a_e);
-        return 1;
-    case 275:
-        v_6 = 100;
-        if (g_156e - (long)v_6 < 0)
-            v_6 = LOWORD(g_156e);
-        g_156e -= (long)v_6;
-        g_1572 += (long)v_6;
-        SetWindowText(GetDlgItem(a_e, 0x3f7), ltoa(g_156e, &v_108, 10));
-        SetWindowText(GetDlgItem(a_e, 0x3f8), ltoa(g_1572, &v_108, 10));
-        Sound_Play(316);
-if (g_156e <= 0) {KillTimer(a_e, 398); g_0cbe = g_1572; return 0;} return 0;
-case 273:
-if (a_a == 1 || a_a == 2) {EndDialog(a_e, 1); g_0cbe = g_1576; break;}
+    v_14 = a_6->anim << 1;
+    v_16 = a_6->species;
+    v_a = g_3c38 + v_16 * 18 + v_14;
+    v_4 = *v_a;
+    v_a++;
+    v_6 = *v_a;
+    if (v_14 == 2)
+        v_12 = v_16 == 20 ? (long)((unsigned)(500 - g_0ce0) / 50) : (long)((v_4 >> 1) * (-1));
+    else {
+        v_e = v_6 - v_4 + 1;
+        v_12 = (long)rand() % v_e;
     }
-    return 0;
+    a_6->f_6c = Time_Ticks60() + v_12 + (long)v_4;
+}
+
+/* 8:1605 */
+Sprite far * far sub_8_1605(Stage far *a_6, int a_a, POINT a_c, int a_10, int a_12, int a_14)
+{
+    Sprite far *v_6;
+
+    if (a_a < 0 || a_a > 95) {
+        L_161e:
+        return 0;
+    }
+    sub_8_1a32(a_a);
+    if (g_3c34[a_a].image == NULL)
+        goto L_161e;
+    (g_3c34[a_a].used)++;
+    v_6 = sub_9_08b2(a_6, NULL, a_14);
+    if (v_6 != NULL) {
+        v_6->f_3c = g_3c34[a_a].image;
+        v_6->image = g_3c34[a_a].frames;
+        v_6->cur.f_02 = 1;
+        v_6->cur.pos = a_c;
+        SetRect(&v_6->cur.f_14, 0, 0, 0, 0);
+        v_6->flip = a_10;
+        v_6->species = a_a;
+        sub_8_175a(a_6, v_6, 0);
+        v_6->f_40 = g_1582[a_a].x;
+        v_6->f_42 = g_1582[a_a].y;
+        v_6->f_44 = Img_CellWidth(v_6->f_3c, 0);
+        sub_9_0cab(v_6);
+    }
+    return v_6;
+}
+
+/* 8:175a */
+void far sub_8_175a(Stage far *a_6, Sprite far *a_a, int a_e)
+{
+    Sprite far *v_6;
+    int v_8;
+
+    v_6 = a_a;
+    v_8 = v_6->species;
+    if (a_e < 0) {
+        a_e &= 0x7fff;
+        v_6->flip = !v_6->flip;
+    }
+    if (v_6->f_78 != 0) {
+        a_e += v_6->f_78;
+        if (Time_Ticks60() == (long)v_6->f_7a)
+            v_6->f_78 = 0;
+    }
+    v_6->f_3c = g_3c34[v_8].image;
+    Img_GetRect(v_6->f_3c, a_e, &v_6->cur.f_14);
+    Img_GetOrigin(v_6->f_3c, a_e, &v_6->cur.f_08);
+    sub_9_0b44(v_6);
+    v_6->cur.f_00 = a_e;
+    v_6->f_4e = 1;
+}
+
+/* 8:1837 */
+void far sub_8_1837(Stage far *a_6, Sprite far *a_a, int a_e)
+{
+    int v_4;
+
+    v_4 = a_a->species;
+    if (v_4 < 0 || v_4 > 95)
+        return;
+    if (g_3c34[a_a->species].used > 0 && a_a->f_74 == 0)
+        g_3c34[a_a->species].used--;
+    if (g_3c34[a_a->species].used == 0)
+        sub_8_1c19(a_a->species);
+    if (a_e != 0)
+        sub_9_0b13(a_6, a_a);
+    else {
+        a_a->cur.f_02 = 0;
+        a_a->f_74 = 1;
+        a_a->f_4e = 1;
+    }
+}
+
+/* 8:18e5 */
+void far Sprites_Init(void)
+{
+    int v_4;
+    int v_6;
+
+    for (v_4 = 0; v_4 < 75; v_4++)
+        g_1588[v_4].f_76 = 0;
+    g_157e = GlobalAlloc(0, 0x6ae);
+    g_3c34 = GlobalLock(g_157e);
+    v_6 = FindResource(g_0d04, MAKEINTRESOURCE(0x1b5a), MAKEINTRESOURCE(10));
+    g_1586 = LoadResource(g_0d04, v_6);
+    g_3c38 = LockResource(g_1586);
+    v_6 = FindResource(g_0d04, MAKEINTRESOURCE(128), MAKEINTRESOURCE(10));
+    g_1580 = LoadResource(g_0d04, v_6);
+    g_1582 = LockResource(g_1580);
+    for (v_4 = 0; v_4 < 95; v_4++) {
+        g_3c34[v_4].used = 0;
+        g_3c34[v_4].count = 0;
+        g_3c34[v_4].image = NULL;
+        g_3c34[v_4].f_0e = 0;
+    }
+}
+
+/* 8:19ee */
+void far sub_8_19ee(void)
+{
+    GlobalUnlock(g_157e);
+    GlobalFree(g_157e);
+    GlobalUnlock(g_1586);
+    GlobalUnlock(g_1580);
+    FreeResource(g_1586);
+    FreeResource(g_1580);
+}
+
+/* 8:1a32 */
+int far sub_8_1a32(int a_6)
+{
+    int v_4;
+
+    v_4 = 0;
+    if (a_6 == 20)
+        g_3c34[a_6].f_10 = 1;
+    else
+        g_3c34[a_6].f_10 = 0;
+    if (a_6 == 20) {
+        sub_8_1cd8();
+        if (g_3c34[a_6].image == NULL) {
+            g_3c34[a_6].image = g_0dcd;
+            g_3c34[a_6].frames = (int far *)g_0dd1;
+        }
+        return 1;
+    }
+    if (g_3c34[a_6].image != NULL)
+        v_4 = 1;
+    if (v_4 == 0) {
+        g_3c34[a_6].image = NULL;
+        g_3c34[a_6].res = LoadResource(g_0d04, FindResource(g_0d04, (LPSTR)(unsigned)(a_6 + 0xbb8), MAKEINTRESOURCE(10)));
+        if (g_3c34[a_6].res != 0) {
+            g_3c34[a_6].frames = LockResource(g_3c34[a_6].res);
+            g_3c34[a_6].image = Res_Lock(g_0d02, (LPSTR)(unsigned)(a_6 + 0x7d0), "IMAGE");
+            if (g_3c34[a_6].image == NULL) {
+                GlobalUnlock(g_3c34[a_6].res);
+                FreeResource(g_3c34[a_6].res);
+            } else {
+                g_3c34[a_6].count = g_3c34[a_6].image->count;
+                v_4 = 1;
+            }
+        }
+    }
+    return v_4;
+}
+
+/* 8:1c19 */
+void far sub_8_1c19(unsigned a_6)
+{
+    void far *v_6;
+
+    v_6 = MAKELONG(0, a_6);
+    if (g_3c34[a_6].image != NULL) {
+        if (a_6 != 20) {
+            Res_Free(g_3c34[a_6].image);
+            GlobalUnlock(g_3c34[a_6].res);
+            FreeResource(g_3c34[a_6].res);
+        }
+        g_3c34[a_6].image = NULL;
+        g_3c34[a_6].frames = NULL;
+    }
+}
+
+/* 8:1cd8 */
+void far sub_8_1cd8(void)
+{
+    g_1582[20].x = (Img_CellWidth(g_0dcd, 0) >> 2) * 3;
+    g_1582[20].y = Img_CellHeight(g_0dcd, 0) >> 1;
 }

@@ -1,5 +1,7 @@
 #include "ODELL.H"
 
+int g_009e = 8;
+
 /* 2:0c96 */
 void far * far Res_Lock(unsigned a_6, char far *a_8, char far *a_c)
 {

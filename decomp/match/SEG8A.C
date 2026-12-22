@@ -1,5 +1,14 @@
 #include "ODELL.H"
 
+long g_0608 = 0;
+int g_060c = 0;
+int g_060e = 0;
+int g_0610 = 0;
+POINT g_155e;
+int g_1562;
+int g_1564;
+char g_1566[8];
+
 /* 8:0000 */
 void far Player_Move(Fish far *a_6, Sprite far *a_a)
 {

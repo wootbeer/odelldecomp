@@ -1,5 +1,23 @@
 #include "ODELL.H"
 
+Stage far *g_stage = NULL;
+int g_0786 = 0;
+long g_45e2;
+Sprite far *g_45e6[75];
+int g_4712;
+int g_4714[3][3];
+RECT g_4726[3][3];
+int g_476e;
+int g_4770;
+int g_4772;
+int g_4774[10];
+int g_4788[10];
+RECT far *g_479c;
+Image far *g_47a0;
+char g_47a4[2];
+unsigned g_47a6;
+char g_47a8[14];
+
 /* 11:0000 */
 int far sub_11_0000(RECT far *a_6)
 {

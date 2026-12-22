@@ -1,5 +1,15 @@
 #include "ODELL.H"
 
+unsigned g_0dd6;
+unsigned far *g_0dd8;
+unsigned g_0ddc;
+Image far *g_0dde;
+Dib far *g_0de2;
+RECT g_0de6;
+int g_0dee[6];
+int g_0dfa;
+unsigned g_0dfc;
+
 /* 4:150a */
 int FAR PASCAL DlgFieldGuide(unsigned a_e, unsigned a_c, unsigned a_a, long a_6)
 {

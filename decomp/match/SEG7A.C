@@ -1,5 +1,9 @@
 #include "ODELL.H"
 
+unsigned g_0ef6;
+unsigned g_0ef8;
+char g_0efa[1312];
+
 /* 7:0000 */
 void far Data_Load(void)
 {

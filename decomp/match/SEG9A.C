@@ -1,5 +1,9 @@
 #include "ODELL.H"
 
+Sprite far *g_3c3c[75];
+RECT g_3d68[75];
+int g_3fc0;
+
 /* 9:0000 */
 int far sub_9_0000(Stage far *a_6, RECT far *a_a)
 {
@@ -128,6 +132,8 @@ void far Stage_Draw(Stage far *a_6, Dib far *a_a, Dib far *a_e, unsigned a_12, i
         }
     }
 }
+
+int g_067a = 0;
 
 /* 9:065b */
 void far sub_9_065b(Stage far *a_6)

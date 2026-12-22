@@ -1,5 +1,32 @@
 #include "ODELL.H"
 
+int g_0172[3] = {
+    100, 400, 800
+};
+int g_0178[5] = {
+    0, 200, 400, 600, 800
+};
+int g_0d5e;
+int g_0d60;
+void far *g_0d62;
+RECT g_0d66[5];
+int g_0d8e;
+int g_0d90;
+unsigned g_0d92;
+int g_0d94;
+int g_0d96;
+POINT g_0d98;
+int g_0d9c;
+Dib far *g_0d9e;
+Image far *g_0da2;
+RECT g_0da6;
+char g_0dae[2];
+int g_0db0;
+int g_0db2;
+char g_0db4[25];
+Image far *g_0dcd;
+unsigned far *g_0dd1;
+
 /* 4:0000 */
 int FAR PASCAL DlgCreateAFish(unsigned a_e, unsigned a_c, unsigned a_a, long a_6)
 {
@@ -45,15 +72,15 @@ int FAR PASCAL DlgCreateAFish(unsigned a_e, unsigned a_c, unsigned a_a, long a_6
         v_8 = GetDlgItem(a_e, 0x40c);
         SetScrollRange(v_8, 2, 1, 11, 1);
         SetScrollPos(v_8, 2, 0, 1);
-        SetWindowText(GetDlgItem(a_e, 0x3f7), itoa(g_0cdc, "" /* 0db4 */, 10));
+        SetWindowText(GetDlgItem(a_e, 0x3f7), itoa(g_0cdc, g_0db4, 10));
         v_8 = GetDlgItem(a_e, 0x413);
         SetScrollRange(v_8, 2, 1, 11, 1);
         SetScrollPos(v_8, 2, 0, 1);
-        SetWindowText(GetDlgItem(a_e, 0x3f8), itoa(g_0cde, "" /* 0db4 */, 10));
+        SetWindowText(GetDlgItem(a_e, 0x3f8), itoa(g_0cde, g_0db4, 10));
         v_8 = GetDlgItem(a_e, 0x415);
         SetScrollRange(v_8, 2, 1, 11, 1);
         SetScrollPos(v_8, 2, 0, 1);
-        SetWindowText(GetDlgItem(a_e, 0x3f9), itoa(g_0ce0, "" /* 0db4 */, 10));
+        SetWindowText(GetDlgItem(a_e, 0x3f9), itoa(g_0ce0, g_0db4, 10));
         SendDlgItemMessage(a_e, 0x40f, 0x401, 1, 0);
         g_0d5e = sub_4_0b10(a_e, g_0d60);
         SendDlgItemMessage(a_e, 0x3fa, 12, 0, g_0cc8);
@@ -335,13 +362,13 @@ int far sub_4_0b10(int a_6, int a_8)
 
     g_0cdc = (GetScrollPos(GetDlgItem(a_6, 0x40c), 2) - 1) * 50;
     v_4 = g_0cdc;
-    SetWindowText(GetDlgItem(a_6, 0x3f7), itoa(g_0cdc, "" /* 0db4 */, 10));
+    SetWindowText(GetDlgItem(a_6, 0x3f7), itoa(g_0cdc, g_0db4, 10));
     g_0cde = (GetScrollPos(GetDlgItem(a_6, 0x413), 2) - 1) * 50;
     v_4 = v_4 + g_0cde;
-    SetWindowText(GetDlgItem(a_6, 0x3f8), itoa(g_0cde, "" /* 0db4 */, 10));
+    SetWindowText(GetDlgItem(a_6, 0x3f8), itoa(g_0cde, g_0db4, 10));
     g_0ce0 = (GetScrollPos(GetDlgItem(a_6, 0x415), 2) - 1) * 50;
     v_4 = v_4 + g_0ce0;
-    SetWindowText(GetDlgItem(a_6, 0x3f9), itoa(g_0ce0, "" /* 0db4 */, 10));
+    SetWindowText(GetDlgItem(a_6, 0x3f9), itoa(g_0ce0, g_0db4, 10));
     v_6 = (int)SendDlgItemMessage(a_6, 0x40d, 0x407, 0, 0);
     v_4 += g_0172[v_6];
     v_8 = (int)SendDlgItemMessage(a_6, 0x40e, 0x407, 0, 0);
@@ -352,7 +379,7 @@ int far sub_4_0b10(int a_6, int a_8)
     g_0db0 = v_8;
     while (v_4 - g_0178[v_8] + g_0178[g_0db0] <= a_8 && g_0db0 < 5)
         g_0db0++;
-    SetWindowText(GetDlgItem(a_6, 0x3fb), itoa(a_8 - v_4, "" /* 0db4 */, 10));
+    SetWindowText(GetDlgItem(a_6, 0x3fb), itoa(a_8 - v_4, g_0db4, 10));
     return v_4;
 }
 

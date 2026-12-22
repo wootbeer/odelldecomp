@@ -1,5 +1,10 @@
 #include "ODELL.H"
 
+unsigned g_0dfe;
+char g_0e00[14];
+char g_0e0e[80];
+OPENFILENAME g_0e5e;
+
 /* 5:0000 */
 void far Game_StartFish(int a_6)
 {
@@ -87,7 +92,7 @@ int far Game_New(int a_6, int a_8)
         sub_9_1a90(g_0cc2, &v_124);
         lstrcat(&v_10a, &v_124);
         lstrcat(&v_10a, " points to make it to the next fish.  Good Luck!");
-        MessageBox(g_hwnd, &v_10a, "" /* 0248 */, 0);
+        MessageBox(g_hwnd, &v_10a, "", 0);
         break;
     case 3:
         g_0cc2 = 0x7fffffff;
@@ -147,9 +152,9 @@ void far Game_End(int a_6)
     lstrcat(&v_108, " has not been saved, do you want to save it?");
     v_8 = 7;
     if (a_6 == 3 && g_0cb0 != 0)
-        v_8 = MessageBox(g_hwnd, &v_108, "" /* 0248 */, 35);
+        v_8 = MessageBox(g_hwnd, &v_108, "", 35);
     else if (a_6 == 0 && g_0cb0 != 0)
-        v_8 = MessageBox(g_hwnd, &v_108, "" /* 0248 */, 36);
+        v_8 = MessageBox(g_hwnd, &v_108, "", 36);
     if (v_8 == 2)
         return;
     else if (v_8 == 6)
@@ -216,7 +221,7 @@ void far Game_End(int a_6)
                 sub_9_1a90(g_0cc2, &v_122);
                 lstrcat(&v_108, &v_122);
                 lstrcat(&v_108, " points to make it to the next fish.  Good Luck!");
-                MessageBox(g_hwnd, &v_108, "" /* 0248 */, 0);
+                MessageBox(g_hwnd, &v_108, "", 0);
                 g_fish->state = 0x100000;
                 g_fish->health = 0x1f40;
                 g_fish->energy = 0x2710;
@@ -298,13 +303,15 @@ void far sub_5_08c1(unsigned a_6, char far *a_8, char far *a_c)
     MessageBox(a_6, &v_50, g_0cfe, 48);
 }
 
+char far *g_022e[5] = { "Game Type (*.gam)", "*.gam", "Any Type (*.*)", "*.*", "\0" };
+
 /* 5:0912 */
 void far sub_5_0912(int a_6)
 {
     memset(&g_0e5e, 0, 72);
     g_0e5e.lStructSize = 72;
     g_0e5e.hwndOwner = a_6;
-    g_0e5e.lpstrFilter = g_022e;
+    g_0e5e.lpstrFilter = g_022e[0];
     g_0e5e.nFilterIndex = 0;
     g_0e5e.nMaxFile = 80;
     g_0e5e.nMaxFileTitle = 14;
