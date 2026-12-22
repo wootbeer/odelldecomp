@@ -26,3 +26,11 @@ python decomp/tools/odtool.py strings      # the data segment's strings
 
 `funcs` also lists the bytes no function reaches. In the game's segments those are jumps the compiler
 left behind and a few tables.
+
+## Keeping the byte match
+
+Once the build is byte-identical to the 1994 `ODELL.EXE`, the source in
+`decomp/match/` is frozen as the historical copy: it only ever changes in ways
+that still give the same bytes (names, comments), and the commit gets a tag.
+The modern version starts as a separate copy in its own folder, so features are
+never added to the matching source.

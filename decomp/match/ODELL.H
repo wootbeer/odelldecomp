@@ -14,7 +14,7 @@ typedef struct {
 
 typedef struct {
     unsigned long state;        /* what it is doing, bits */
-    int species;
+    unsigned species;
     int other;                  /* prey, enemy, cleaner; 0xff none */
     int screen;                 /* 0-8 */
     int custom;                 /* the player's Create-A-Fish species, or 0 */
@@ -52,7 +52,7 @@ typedef struct {
     unsigned endurance;
     int f_2a8;
     int f_2aa;
-    int count;
+    unsigned count;
     int f_2ae;
     struct Image far *image;    /* the picture for the field guide */
     unsigned far *frames;       /* the order its frames are shown in */
@@ -62,7 +62,7 @@ typedef struct {
 typedef struct {                /* a frame of a picture */
     int f_00;
     int width;
-    int f_04;
+    unsigned f_04;
     int f_06;
     int x;
     int y;
@@ -109,7 +109,7 @@ struct Sprite {
     int slot;
     long time;
     long state;
-    long f_6c;
+    unsigned long f_6c;
     int f_70;
     int f_72;
     int f_74;
@@ -302,7 +302,7 @@ extern unsigned far *g_0d54;
 extern int g_0d58;
 extern unsigned g_0d5a;
 extern unsigned g_0d5c;
-extern unsigned g_0d5e;
+extern int g_0d5e;
 extern int g_0d60;
 extern void far *g_0d62;
 extern RECT g_0d66[5];
@@ -344,14 +344,14 @@ extern POINT g_0ebe;
 extern unsigned g_0ec2;
 extern unsigned g_0ec4;
 extern unsigned g_0ec6;
-extern unsigned g_0ec8;
+extern int g_0ec8;
 extern unsigned g_0eca;
 extern unsigned g_0ecc;
 extern unsigned g_0ece;
 extern unsigned g_0ed0;
 extern unsigned g_0ed2;
 extern int g_0ed4;
-extern int g_0ed6;
+extern unsigned g_0ed6;
 extern unsigned g_0eec;
 extern Species far *g_0ef2;
 extern unsigned g_0ef6;
@@ -373,8 +373,7 @@ extern unsigned g_1536;
 extern unsigned g_1538;
 extern int g_153a;
 extern int g_153c;
-extern int g_153e;
-extern int g_1540;
+extern POINT g_153e;
 extern int g_1542;
 extern unsigned far *g_1544;
 extern RECT g_1548;
@@ -474,10 +473,10 @@ void far sub_3_09c7(int, int, RECT far *);
 int far sub_3_0c88(long, int);
 BOOL FAR PASCAL DlgPickAFish(HWND, UINT, WPARAM, LPARAM);
 void far sub_3_105e(int, void far *);
-void far sub_3_10d0(void far *, void far *);
+void far sub_3_10d0(DRAWITEMSTRUCT far *, unsigned far *);
 BOOL FAR PASCAL DlgCreateAFish(HWND, UINT, WPARAM, LPARAM);
 void far sub_4_0842(void);
-void far sub_4_0909(void far *);
+void far sub_4_0909(DRAWITEMSTRUCT far *);
 int far sub_4_0b10(int, int);
 void far sub_4_0cc5(int);
 void far sub_4_0cf4(int);
@@ -486,8 +485,8 @@ void far sub_4_0de1(int);
 int far sub_4_0f54(void);
 void far sub_4_0ffb(void);
 void far sub_4_1156(void);
-void far sub_4_11b1(int, int, int, int);
-void far sub_4_134c(void far *, void far *, int);
+void far sub_4_11b1(int, int, Image far *);
+void far sub_4_134c(Image far *, Image far *, int);
 BOOL FAR PASCAL DlgFieldGuide(HWND, UINT, WPARAM, LPARAM);
 BOOL FAR PASCAL DlgFieldGuidePage(HWND, UINT, WPARAM, LPARAM);
 BOOL FAR PASCAL DlgGlossary(HWND, UINT, WPARAM, LPARAM);
@@ -549,7 +548,7 @@ void far sub_6_268b(int, int, int);
 int far sub_6_26f9(int, int);
 void far sub_6_27a8(int, POINT, int);
 void far sub_6_27e5(int, unsigned);
-void far * far sub_6_286f(int);
+Species far * far sub_6_286f(int);
 void far sub_6_2911(int, char, char);
 int far Reef_Distance(POINT, POINT);
 int far sub_6_2a3c(int, int, int);
@@ -573,7 +572,7 @@ int far sub_6_37e9(int);
 void far sub_6_3863(int, int);
 void far sub_6_3996(int, int);
 void far Fish_Spawn(int, int);
-void far sub_6_3cec(int, int, int, int, int);
+void far sub_6_3cec(int, int, POINT, int);
 void far Data_Load(void);
 void far sub_7_0365(void);
 void far sub_7_04a8(int);
@@ -583,7 +582,7 @@ void far sub_7_06c6(int, char far *, char far *);
 void far sub_7_09bd(char far *, int);
 void far sub_7_0cba(int);
 int far sub_7_0e41(int);
-int far sub_7_0e60(int, int, void far *, int);
+int far sub_7_0e60(int, int, long, int);
 int far sub_7_0f2b(int);
 int far Key_Down(void far *, int);
 int far Cursor_Set(long, int);
@@ -599,7 +598,7 @@ void far sub_7_1426(int);
 void far sub_7_14bb(int, int);
 void far sub_7_15c5(void);
 void far sub_7_165e(int, int);
-int far sub_7_1797(int);
+void far sub_7_1797(int);
 void far sub_7_1aa7(void);
 void far sub_7_1bc1(int);
 int far sub_7_1c1c(int);
