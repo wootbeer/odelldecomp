@@ -2,6 +2,7 @@
 #ifndef W32_INTERNAL_H
 #define W32_INTERNAL_H
 
+#include <SDL.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -153,6 +154,7 @@ void port_mouse(int wx, int wy, int *x, int *y);     /* from the SDL window to t
 void port_toggle_fullscreen(void);    /* F11, Alt+Enter (port_main.c) */
 int port_is_fullscreen(void);
 void w32_post_down(int x, int y);
+void w32_post_touch(int x, int y, int phase);   /* 1: down, 0: moved, 2: up */
 void w32_post_move(int x, int y);         /* the pointer moved (--move) */
 void w32_post_char(int c);               /* a typed character (--type) */
 /* which window each screen pixel shows (slot + 1; 0: none), for clipping DCs */
@@ -218,16 +220,27 @@ const char *port_action_text(int i, char *buf, int n);
 void port_action_listen(int i); /* the next key or button becomes this action's; -1: stop */
 int port_action_listening(void);
 void port_actions_reset(void);
+int port_camera(int nearer);     /* 1 or -1 */
+void port_touch_action(const char *name, int down);
+int touch_event(const SDL_Event *e);    /* touch.c */
+void touch_draw(SDL_Renderer *r, const SDL_Rect *shown);
+void touch_forget(void);
+void touch_release(void);
+int touch_big_menus(void);
+int w32_text_mask(const char *s, uint8_t *out, int w, int h);
+void port_from_pixels(float px, float py, int *x, int *y);      /* the renderer's, to the desktop */
 void port_note(const char *text);       /* a line over the game for a moment */
 
 typedef struct {
     int fullscreen, scaling, filter;    /* scaling: 0 sharp, 1 smooth, 2 whole multiples */
     int speed;
+    int touch;                  /* buttons: 0 none, 1 when a finger touched the screen, 2 always, with large menus */
 } PortSettings;
 extern PortSettings port_settings;
 
 /* the port's frontend (port_main.c) */
 void port_present(void);
+void port_textures_lost(void);
 void port_check_quit(void);
 void port_set_title(const char *t);
 void port_warp_mouse(int x, int y);

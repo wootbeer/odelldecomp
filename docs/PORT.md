@@ -12,6 +12,7 @@ ODELL.EXE. It calls Windows 3.1 by its own names (`src/sys/win16.h`), and these 
 | `sound.c`, `opl_music.cpp` | sounds, and music on an emulated OPL3 (or on `soundfont.sf2` in the game's folder) |
 | `font_data.h` | the fonts, drawn by `tools/mkfont.py` from Liberation Sans |
 | `port.c`, `port.h` | what is new: the Port menu, the settings (`port.ini` in the user folder), keys and gamepad |
+| `touch.c` | fingers as the pointer, and the round buttons |
 | `port_main.c` | the program: finds the game, shows the picture, test options |
 
 There is a desktop of 640x400, black, with the game's window in the middle. The program shows the part
@@ -40,6 +41,13 @@ Building
 SDL2 is downloaded and built in if it isn't installed. For Windows on Linux add
 `-DCMAKE_TOOLCHAIN_FILE=cmake/mingw-w64.cmake`.
 
+For Android (`android/`; needs the Android SDK, with NDK 26.3.11579264 and CMake 3.22.1):
+
+    cd android
+    ./gradlew assembleRelease
+
+The APK is `android/app/build/outputs/apk/release/app-release.apk`. Releases: [RELEASING.md](RELEASING.md).
+
 Testing
 -------
 
@@ -51,6 +59,8 @@ plays by itself, `--speed N` runs the clock faster. With the sanitizers:
     build/dbg/odell --game gamefiles --headless --speed 12 --random 1 --quit 40000
 
 `--set NAME=VALUE` changes a setting of `port.ini` for one run, such as `--set reef=2` for the whole reef.
+`--set touch=2` shows the touch buttons and large menus on a desktop; `--fdown`, `--fmove` and `--fup X,Y@MS` are a
+finger, in thousandths of the screen, and `--gdown`, `--gmove`, `--gup` a second one.
 
 Bugs of the original fixed in the port
 --------------------------------------

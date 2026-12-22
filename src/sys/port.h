@@ -35,7 +35,7 @@ void Game_BiteNearest(void);
 
 /* --- save states and rewinding (src/game/snapshot.c) --- */
 
-#define STATE_SLOTS 5
+#define STATE_SLOTS 5           /* 1 to 5; 0 is saved by itself when a phone puts the game away */
 
 int State_Save(int slot);       /* 0: could not */
 int State_Load(int slot);

@@ -172,11 +172,13 @@ int State_Label(int slot, char *text, int n)
     FILE *f = Open(slot, &h);
 
     if (f == NULL) {
-        snprintf(text, n, "&%d: empty", slot);
+        snprintf(text, n, slot ? "&%d: empty" : "&Automatic: empty", slot);
         return 0;
     }
     fclose(f);
-    if (h.kind == 0)
+    if (slot == 0)
+        snprintf(text, n, "&Automatic: %s, %s", h.when, names[h.kind]);
+    else if (h.kind == 0)
         snprintf(text, n, "&%d: %s, %s", slot, h.when, names[0]);
     else
         snprintf(text, n, "&%d: %s, %s, %ld", slot, h.when, names[h.kind], (long)h.score);

@@ -1,0 +1,245 @@
+/* touch.c: a finger is the pointer, as the mouse is; two fingers move the camera nearer or farther; and round
+ * buttons at the sides of the picture hold the actions that have no place on it: next to it on a wide screen,
+ * over its edges on others.
+ */
+#include <SDL.h>
+#include <string.h>
+
+#include "w32_internal.h"
+#include "port.h"
+
+static struct {
+    const char *action, *label;
+    int right;
+    float y;                    /* in the screen's height */
+    SDL_FingerID finger;
+    int down;
+    float px, py;               /* the middle, in the renderer's pixels */
+    SDL_Texture *tex;
+} buttons[] = {
+    {"whole", "Reef", 0, 0.30f},
+    {"fast", "Faster", 0, 0.55f},
+    {"rewind", "Rewind", 0, 0.80f},
+    {"special", "Special", 1, 0.55f},
+    {"bite", "Bite", 1, 0.80f},
+};
+
+#define BUTTONS (int)(sizeof buttons / sizeof buttons[0])
+
+static int seen;                /* a finger has touched the screen */
+static int size;                /* of a button */
+static int out_w, out_h;
+
+static struct { SDL_FingerID id; int on; float x, y; } point[2];     /* the pointer's finger, and a second one */
+static float apart;
+
+int touch_big_menus(void)
+{
+#ifdef __ANDROID__
+    return 1;
+#else
+    static int big = -1;        /* the window is laid out once */
+
+    if (big < 0)
+        big = port_settings.touch == 2;
+    return big;
+#endif
+}
+
+static int visible(void)
+{
+#ifdef __ANDROID__
+    return port_settings.touch && Game_Playing() && !w32_modal();
+#else
+    return (port_settings.touch == 2 || (port_settings.touch && seen)) && Game_Playing() && !w32_modal();
+#endif
+}
+
+/* of the names, so that all have letters of one size */
+static int widest(void)
+{
+    uint8_t text[64 * 16];
+    int i, w, most = 1;
+
+    for (i = 0; i < BUTTONS; i++) {
+        w = w32_text_mask(buttons[i].label, text, 64, 16);
+        most = w > most ? w : most;
+    }
+    return most;
+}
+
+/* a disc with its name */
+static SDL_Texture *make(SDL_Renderer *r, const char *label)
+{
+    enum { TW = 64, TH = 16 };
+    uint8_t text[TW * TH];
+    int tw = w32_text_mask(label, text, TW, TH), k = size * 88 / 100 / widest(), x, y, pitch;
+    SDL_Texture *t = SDL_CreateTexture(r, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, size, size);
+    void *pixels;
+    float mid = size / 2.0f, edge = size / 28.0f + 1;
+
+    if (!t || SDL_LockTexture(t, NULL, &pixels, &pitch) != 0)
+        return t;
+    if (k < 1)
+        k = 1;
+    for (y = 0; y < size; y++)
+        for (x = 0; x < size; x++) {
+            float dx = x + 0.5f - mid, dy = y + 0.5f - mid, d = mid - SDL_sqrtf(dx * dx + dy * dy);
+            int a = d <= 0 ? 0 : d >= 1 ? 255 : (int)(d * 255);
+            int tx = x - (size - tw * k) / 2, ty = y - (size - 13 * k) / 2;
+            Uint32 c = d < edge ? 0xd8eeffu : 0x103048u;
+
+            if (tx >= 0 && ty >= 0 && tx / k < tw && tx / k < TW && ty / k < TH && text[ty / k * TW + tx / k])
+                c = 0xffffffu;
+            ((Uint32 *)((char *)pixels + y * pitch))[x] = (Uint32)a << 24 | c;
+        }
+    SDL_UnlockTexture(t);
+    SDL_SetTextureBlendMode(t, SDL_BLENDMODE_BLEND);
+    return t;
+}
+
+/* the renderer lost its textures, or they have another size now */
+void touch_forget(void)
+{
+    int i;
+
+    for (i = 0; i < BUTTONS; i++) {
+        if (buttons[i].tex)
+            SDL_DestroyTexture(buttons[i].tex);
+        buttons[i].tex = NULL;
+    }
+}
+
+void touch_draw(SDL_Renderer *r, const SDL_Rect *shown)
+{
+    int i, want, side = shown->x;
+
+    SDL_GetRendererOutputSize(r, &out_w, &out_h);
+    want = out_h * 19 / 100;
+    if (side >= out_h * 11 / 100) {     /* there is room next to the picture */
+        if (want > side * 9 / 10)
+            want = side * 9 / 10;
+    } else {
+        want = (out_w < out_h ? out_w : out_h) * 14 / 100;
+        side = want * 11 / 10;
+    }
+    if (want < 16)
+        want = 16;
+    if (want != size) {
+        touch_forget();
+        size = want;
+    }
+    for (i = 0; i < BUTTONS; i++) {
+        buttons[i].px = buttons[i].right ? out_w - side / 2.0f : side / 2.0f;
+        buttons[i].py = out_h * buttons[i].y;
+    }
+    if (!visible())
+        return;
+    for (i = 0; i < BUTTONS; i++) {
+        SDL_Rect at;
+
+        if (!buttons[i].tex)
+            buttons[i].tex = make(r, buttons[i].label);
+        if (!buttons[i].tex)
+            continue;
+        at.x = (int)buttons[i].px - size / 2;
+        at.y = (int)buttons[i].py - size / 2;
+        at.w = at.h = size;
+        SDL_SetTextureAlphaMod(buttons[i].tex, buttons[i].down ? 250 : 165);
+        SDL_RenderCopy(r, buttons[i].tex, NULL, &at);
+    }
+}
+
+static float distance(void)
+{
+    float dx = point[0].x - point[1].x, dy = point[0].y - point[1].y;
+
+    return SDL_sqrtf(dx * dx + dy * dy);
+}
+
+static void pointer(int phase)
+{
+    int x, y;
+
+    port_from_pixels(point[0].x, point[0].y, &x, &y);
+    w32_post_touch(x, y, phase);
+}
+
+/* 1: the pointer was moved or pressed */
+int touch_event(const SDL_Event *e)
+{
+    const SDL_TouchFingerEvent *f = &e->tfinger;
+    float x = f->x * out_w, y = f->y * out_h;
+    int i;
+
+    if (!out_w)
+        return 0;
+    if (e->type == SDL_FINGERDOWN) {
+        seen = 1;
+        if (visible())
+            for (i = 0; i < BUTTONS; i++) {
+                float dx = x - buttons[i].px, dy = y - buttons[i].py, reach = size * 0.55f;
+                if (buttons[i].down || dx * dx + dy * dy > reach * reach)
+                    continue;
+                buttons[i].down = 1;
+                buttons[i].finger = f->fingerId;
+                port_touch_action(buttons[i].action, 1);
+                return 0;
+            }
+        i = point[0].on ? 1 : 0;
+        if (point[i].on)
+            return 0;
+        point[i].on = 1;
+        point[i].id = f->fingerId;
+        point[i].x = x;
+        point[i].y = y;
+        if (i) {
+            apart = distance();
+            return 0;
+        }
+        pointer(1);
+        return 1;
+    }
+    if (e->type == SDL_FINGERUP)
+        for (i = 0; i < BUTTONS; i++)
+            if (buttons[i].down && buttons[i].finger == f->fingerId) {
+                buttons[i].down = 0;
+                port_touch_action(buttons[i].action, 0);
+                return 0;
+            }
+    for (i = 0; i < 2; i++)
+        if (point[i].on && point[i].id == f->fingerId)
+            break;
+    if (i == 2)
+        return 0;
+    point[i].x = x;
+    point[i].y = y;
+    if (e->type == SDL_FINGERUP)
+        point[i].on = 0;
+    else if (point[0].on && point[1].on) {
+        float d = distance(), least = out_h * 0.05f;
+
+        if (apart < least)
+            apart = least;
+        if (d > apart * 1.3f || d < apart / 1.3f) {
+            port_camera(d > apart ? 1 : -1);
+            apart = d;
+        }
+    }
+    if (i)
+        return 0;
+    pointer(e->type == SDL_FINGERUP ? 2 : 0);
+    return 1;
+}
+
+/* another program came to the front: no finger is left */
+void touch_release(void)
+{
+    int i;
+
+    for (i = 0; i < BUTTONS; i++)
+        buttons[i].down = 0;
+    if (point[0].on)
+        pointer(2);
+    point[0].on = point[1].on = 0;
+}

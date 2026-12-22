@@ -1268,6 +1268,18 @@ void w32_post_down(int x, int y)
     post_mouse(WM_LBUTTONDOWN, x, y, MK_LBUTTON);
 }
 
+void w32_post_touch(int x, int y, int phase)
+{
+    RECT v;
+
+    w32_view(&v);               /* next to the picture: its edge */
+    mouse_x = x < v.left ? v.left : x >= v.right ? v.right - 1 : x;
+    mouse_y = y < v.top ? v.top : y >= v.bottom ? v.bottom - 1 : y;
+    post_mouse(WM_MOUSEMOVE, mouse_x, mouse_y, phase ? 0 : MK_LBUTTON);
+    if (phase)
+        post_mouse(phase == 1 ? WM_LBUTTONDOWN : WM_LBUTTONUP, mouse_x, mouse_y, phase == 1 ? MK_LBUTTON : 0);
+}
+
 void w32_post_move(int x, int y)
 {
     mouse_x = x;
@@ -1343,6 +1355,10 @@ void w32_pump_events(void)
             else if (e.button.button == SDL_BUTTON_RIGHT)
                 post_mouse(e.type == SDL_MOUSEBUTTONDOWN ? WM_RBUTTONDOWN : WM_RBUTTONUP,
                            mouse_x, mouse_y, e.type == SDL_MOUSEBUTTONDOWN ? MK_RBUTTON : 0);
+            break;
+        case SDL_RENDER_DEVICE_RESET:
+        case SDL_RENDER_TARGETS_RESET:
+            port_textures_lost();
             break;
         case SDL_WINDOWEVENT:
             /* as Windows does when another program is switched to and back: the
@@ -1637,7 +1653,7 @@ int w32_GetSystemMetrics(int what)
     case SM_CYCAPTION:
         return 18;
     case SM_CYMENU:
-        return w32_menu_bar_height(w32_main_window) ? w32_menu_bar_height(w32_main_window) : 20;
+        return w32_menu_bar_height(w32_main_window) ? w32_menu_bar_height(w32_main_window) : touch_big_menus() ? 30 : 20;
     case SM_CXVSCROLL:
     case SM_CYHSCROLL:
         return 16;

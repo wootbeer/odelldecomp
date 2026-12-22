@@ -18,6 +18,11 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 option(ODELL_STATIC_SDL2 "Always build SDL2 from source and link it in (release builds)" OFF)
 
+if(ANDROID)
+	# Android 15 and later can have memory pages of 16 KB
+	set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -Wl,-z,max-page-size=16384")
+endif()
+
 # SDL2: the installed one, or downloaded and built in if there is none
 if(NOT ANDROID AND NOT ODELL_STATIC_SDL2)
 	find_package(SDL2 CONFIG QUIET)
@@ -50,7 +55,7 @@ set(GAME_SOURCES
 
 # Windows 3.1 on SDL2
 set(SYS_SOURCES
-	src/sys/w16.c src/sys/ne.c src/sys/sound.c src/sys/port_main.c src/sys/port.c
+	src/sys/w16.c src/sys/ne.c src/sys/sound.c src/sys/port_main.c src/sys/port.c src/sys/touch.c
 	src/sys/w32_user.c src/sys/w32_dialog.c src/sys/w32_menu.c src/sys/w32_draw.c src/sys/w32_gdi.c
 	src/sys/w32_filedlg.c src/sys/w32_kernel.c)
 

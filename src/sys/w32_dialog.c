@@ -1252,6 +1252,7 @@ static LRESULT edit_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         return 0;
     case WM_LBUTTONDOWN:
         w32_SetFocus(h);
+        SDL_StartTextInput();           /* the phone's keyboard may have been put away */
         return 0;
     case WM_SETFOCUS:
         h->u.win.check = 1;
@@ -1260,6 +1261,9 @@ static LRESULT edit_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         return 0;
     case WM_KILLFOCUS:
         h->u.win.check = 0;
+#ifdef __ANDROID__
+        SDL_StopTextInput();
+#endif
         w32_InvalidateRect(h, NULL, TRUE);
         return 0;
     case WM_PAINT: {

@@ -1,7 +1,7 @@
 # Odell Down Under Decomp and Port
 
-A decompile of **Odell Down Under** (MECC, 1994, Windows 3.1) into C, and a port of it to Windows 10/11, Linux
-and the Steam Deck. Android is planned.
+A decompile of **Odell Down Under** (MECC, 1994, Windows 3.1) into C, and a port of it to Windows 10/11, Linux,
+the Steam Deck and Android.
 
 Unofficial fan project, not affiliated with the rights holders. **No game files are included.** You need
 your own copy of the game.
@@ -14,7 +14,7 @@ plays the whole game; it is new, so expect bugs.
 - [x] Port: all game modes, the field guide, saved games, sound and music, any window size, full screen (F11)
 - [x] The whole reef as one large or scrolling screen, if you want it
 - [x] Gamepad, own keys, save states, rewind, fast-forward, picture and volume settings
-- [ ] Android
+- [x] Android, with touch controls. New, and not tried on a real device yet
 
 ## Playing
 Put the game files (below) in a `gamefiles` folder next to the program and start it. Saved games go to your user
@@ -38,6 +38,12 @@ The game starts as it was in 1994. Everything new is in the **Port** menu, and i
 | Full screen | F11 | |
 
 Port > Controls changes the keys and buttons.
+
+**On a touch screen** the fish follows your finger: tap a creature to bite it, spread or pinch two fingers to move
+the camera, and use the round buttons at the sides for the rest. Android's Back opens the menu.
+
+**On Android** the app asks for the game files at the first start: pick a zip of them, the files, or their folder.
+It saves the game by itself when you leave it: Port > Load state > Automatic.
 
 See [docs/PLAN.md](docs/PLAN.md), [docs/DECOMP.md](docs/DECOMP.md) for the tools and
 [docs/NOTES.md](docs/NOTES.md) for how the game works.

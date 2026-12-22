@@ -41,7 +41,7 @@ static int scale;               /* the window's size at the start, in times the 
 static int fullscreen;          /* the game's screen is scaled to the display (always on Android) */
 static char title[128] = "Odell Down Under";
 
-enum { EV_KEY, EV_SHOT, EV_CLICK, EV_RCLICK, EV_DOWN, EV_MOVE, EV_TYPE, EV_MENU, EV_SIZE, EV_FOCUS, EV_HOLD, EV_RELEASE, EV_CLOSE, EV_QUIT };
+enum { EV_KEY, EV_SHOT, EV_CLICK, EV_RCLICK, EV_DOWN, EV_MOVE, EV_FDOWN, EV_FMOVE, EV_FUP, EV_GDOWN, EV_GMOVE, EV_GUP, EV_TYPE, EV_MENU, EV_SIZE, EV_FOCUS, EV_HOLD, EV_RELEASE, EV_CLOSE, EV_QUIT };
 #define MAX_EVENTS 256
 static struct {
     int kind;
@@ -90,6 +90,8 @@ static int add_event(int kind, const char *arg)
     case EV_RCLICK:
     case EV_DOWN:
     case EV_MOVE:
+    case EV_FDOWN: case EV_FMOVE: case EV_FUP:
+    case EV_GDOWN: case EV_GMOVE: case EV_GUP:
     case EV_SIZE:
         if (sscanf(arg, kind == EV_SIZE ? "%dx%d" : "%d,%d", &events[nevents].x,
                    &events[nevents].y) != 2)
@@ -158,6 +160,12 @@ void port_mouse(int wx, int wy, int *x, int *y)
         return;
     *x = view.left + (int)SDL_floorf((float)((wx + 0.5f) * pw / ww - shown.x) * (view.right - view.left) / shown.w);
     *y = view.top + (int)SDL_floorf((float)((wy + 0.5f) * ph / wh - shown.y) * (view.bottom - view.top) / shown.h);
+}
+
+void port_from_pixels(float px, float py, int *x, int *y)
+{
+    *x = view.left + (int)SDL_floorf((px - shown.x) * (view.right - view.left) / shown.w);
+    *y = view.top + (int)SDL_floorf((py - shown.y) * (view.bottom - view.top) / shown.h);
 }
 
 void port_warp_mouse(int x, int y)
@@ -319,18 +327,39 @@ static int save_bmp(const char *path)
 }
 
 /* a texture that is made again when its size changes */
+static SDL_Texture **made[8];
+static int nmade, made_h, made_w;
+
 static SDL_Texture *fit(SDL_Texture **t, int access, int w, int h)
 {
-    int tw = 0, th = 0;
+    int tw = 0, th = 0, i;
 
     if (*t)
         SDL_QueryTexture(*t, NULL, NULL, &tw, &th);
     if (!*t || tw != w || th != h) {
+        for (i = 0; i < nmade && made[i] != t; i++)
+            ;
+        if (i == nmade && nmade < 8)
+            made[nmade++] = t;
         if (*t)
             SDL_DestroyTexture(*t);
         *t = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, access, w, h);
     }
     return *t;
+}
+
+/* a phone can lose what the graphics chip had */
+void port_textures_lost(void)
+{
+    int i;
+
+    for (i = 0; i < nmade; i++) {
+        if (*made[i])
+            SDL_DestroyTexture(*made[i]);
+        *made[i] = NULL;
+    }
+    made_h = made_w = 0;
+    touch_forget();
 }
 
 static void draw_reef(int k)
@@ -376,7 +405,6 @@ static void draw_reef(int k)
 static void draw_filter(int vh)
 {
     static SDL_Texture *rows, *columns;
-    static int made_h, made_w;
     void *pixels;
     int pitch, i;
 
@@ -460,6 +488,7 @@ void port_present(void)
     SDL_RenderCopy(renderer, direct ? texture : big, NULL, &shown);
     if (port_settings.filter)
         draw_filter(vh);
+    touch_draw(renderer, &shown);
     SDL_RenderPresent(renderer);
 }
 
@@ -549,6 +578,18 @@ void port_check_quit(void)
         case EV_MOVE:
             w32_post_move(events[i].x + ox, events[i].y + oy);
             break;
+        case EV_FDOWN: case EV_FMOVE: case EV_FUP:      /* a finger, and another; in thousandths of the screen */
+        case EV_GDOWN: case EV_GMOVE: case EV_GUP: {
+            SDL_Event e;
+            int k = events[i].kind - EV_FDOWN;
+            memset(&e, 0, sizeof e);
+            e.type = k % 3 == 0 ? SDL_FINGERDOWN : k % 3 == 1 ? SDL_FINGERMOTION : SDL_FINGERUP;
+            e.tfinger.fingerId = 1 + k / 3;
+            e.tfinger.x = events[i].x / 1000.0f;
+            e.tfinger.y = events[i].y / 1000.0f;
+            SDL_PushEvent(&e);
+            break;
+        }
         case EV_TYPE:
             for (c = events[i].text; *c; c++)
                 w32_post_char((unsigned char)*c);
@@ -595,7 +636,9 @@ static int event_option(const char *opt)
 {
     static const struct { const char *name; int kind; } opts[] = {
         {"--press", EV_KEY}, {"--shot", EV_SHOT}, {"--click", EV_CLICK},
-        {"--rclick", EV_RCLICK}, {"--down", EV_DOWN}, {"--move", EV_MOVE}, {"--type", EV_TYPE},
+        {"--rclick", EV_RCLICK}, {"--down", EV_DOWN}, {"--move", EV_MOVE},
+        {"--fdown", EV_FDOWN}, {"--fmove", EV_FMOVE}, {"--fup", EV_FUP}, {"--gdown", EV_GDOWN},
+        {"--gmove", EV_GMOVE}, {"--gup", EV_GUP}, {"--type", EV_TYPE},
         {"--menu", EV_MENU}, {"--size", EV_SIZE}, {"--hold", EV_HOLD},
         {"--release", EV_RELEASE}, {"--focus", EV_FOCUS}, {"--close", EV_CLOSE},
         {"--quit", EV_QUIT}};
@@ -662,7 +705,7 @@ int main(int argc, char **argv)
 {
     const char *game = getenv("ODELL_DIR");
     const char *sets[16];
-    char exe_path[1200], err[256], *pref;
+    char exe_path[1200], err[400], *pref;
     int i, kind, nsets = 0, speed = 0;
 
     for (i = 1; i < argc; i++) {
@@ -710,9 +753,15 @@ int main(int argc, char **argv)
         return 1;
     }
     if (ne_open_all(game, err, sizeof err)) {
+#ifdef __ANDROID__
+        strncat(err, "\n\nTo choose other files, hold the game's icon on the home screen and tap Game files.",
+                sizeof err - strlen(err) - 1);
+#endif
         fail(err);
         return 1;
     }
+    SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");      /* touch.c makes them */
+    SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");
     if (SDL_Init(SDL_INIT_EVENTS | SDL_INIT_TIMER | (headless ? 0 : SDL_INIT_VIDEO)) < 0) {
         fprintf(stderr, "odell: %s\n", SDL_GetError());
         return 1;

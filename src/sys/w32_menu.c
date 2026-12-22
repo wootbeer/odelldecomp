@@ -7,17 +7,9 @@
 #include "w32_internal.h"
 #include "ne.h"
 
-#ifdef __ANDROID__
-/* finger-sized on a touch screen (the game's screen is scaled up to the phone's, see
- * port_main.c, so these are about 7 mm) */
-#define BAR_H 30
-#define ITEM_H 32
-#define BAR_PAD 36
-#else
-#define BAR_H 20
-#define ITEM_H 20
-#define BAR_PAD 16
-#endif
+/* finger-sized on a touch screen */
+#define BAR_H (touch_big_menus() ? 30 : 20)
+#define BAR_PAD (touch_big_menus() ? 36 : 16)
 #define SEP_H 8
 #define MAX_DEPTH 4
 #define ID_ABOUT_PORT 0x7F05     /* the port's own item, not a game command */
@@ -329,7 +321,20 @@ int w32_menu_bar_hit(HWND h, int sx, int sy)
     return hit;
 }
 
-static int item_h(const MenuItem *it) { return (it->flags & MF_SEPARATOR) ? SEP_H : ITEM_H; }
+/* for a finger as high as the menu has room for */
+static int item_h(HMENU m, const MenuItem *it)
+{
+    int i, n = 0, h;
+
+    if (it->flags & MF_SEPARATOR)
+        return SEP_H;
+    if (!touch_big_menus())
+        return 20;
+    for (i = 0; i < m->u.menu.n; i++)
+        n += !(m->u.menu.items[i].flags & MF_SEPARATOR);
+    h = (342 - 6 - SEP_H * (m->u.menu.n - n)) / (n ? n : 1);
+    return h > 32 ? 32 : h < 20 ? 20 : h;
+}
 
 static void popup_size(HMENU m, int *w, int *h)
 {
@@ -347,7 +352,7 @@ static void popup_size(HMENU m, int *w, int *h)
             lw = a;
         if (b > aw)
             aw = b;
-        *h += item_h(&m->u.menu.items[i]);
+        *h += item_h(m, &m->u.menu.items[i]);
     }
     w32_ReleaseDC(NULL, dc);
     *w = 6 + 20 + lw + (aw ? 24 + aw : 0) + 20;
@@ -371,7 +376,7 @@ static void paint_popup(HWND h, HDC dc)
     w32_SetBkMode(dc, TRANSPARENT);
     for (i = 0; i < m->u.menu.n; i++) {
         MenuItem *it = &m->u.menu.items[i];
-        int ih = item_h(it), sel = T.sel[level] == i;
+        int ih = item_h(m, it), sel = T.sel[level] == i;
         RECT ir;
         char label[128], accel[64];
         COLORREF fg;
@@ -507,11 +512,11 @@ static void item_rect(int level, int i, RECT *r)
 
     w32_GetWindowRect(T.w[level], &wr);
     for (k = 0; k < i; k++)
-        y += item_h(&m->u.menu.items[k]);
+        y += item_h(m, &m->u.menu.items[k]);
     r->left = wr.left + 3;
     r->right = wr.right - 3;
     r->top = wr.top + y;
-    r->bottom = r->top + item_h(&m->u.menu.items[i]);
+    r->bottom = r->top + item_h(m, &m->u.menu.items[i]);
 }
 
 static void open_sub(int level)

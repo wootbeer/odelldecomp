@@ -5,7 +5,7 @@
 #include "w32_internal.h"
 #include "sound.h"
 
-PortSettings port_settings = {0, 0, 0, 1};
+PortSettings port_settings = {0, 0, 0, 1, 1};
 
 /* --- actions ------------------------------------------------------------------------------- */
 
@@ -41,7 +41,7 @@ static const struct {
 static struct {
     SDL_Keycode key, key2;
     int pad;
-    int held;           /* 1 by the keyboard, 2 by a gamepad */
+    int held;           /* 1 by the keyboard, 2 by a gamepad, 4 by a finger */
 } act[ACTIONS];
 
 static int listening = -1;
@@ -98,6 +98,7 @@ static const struct { const char *name; int *at, least, most; } values[] = {
     {"smooth", &reef_smooth, 0, 1},
     {"blend", &reef_blend, 0, 1},
     {"mark", &reef_mark, 0, 1},
+    {"touch", &port_settings.touch, 0, 2},
     {"volume", &sound_settings.master, 0, 100},
     {"effects", &sound_settings.effects, 0, 100},
     {"music", &sound_settings.music, 0, 100},
@@ -249,7 +250,7 @@ static void note_step(void)
 
 /* --- the menu ------------------------------------------------------------------------------ */
 
-enum { P_WHOLE = 0x7F10, P_SCROLL, P_SMOOTH, P_FULL, P_REWIND, P_CONTROLS, P_BITE, P_NEARER, P_FARTHER, P_BLEND, P_MARK, P_ZOOM = 0x7F20, P_SCALE = 0x7F28,
+enum { P_WHOLE = 0x7F10, P_SCROLL, P_SMOOTH, P_FULL, P_REWIND, P_CONTROLS, P_BITE, P_NEARER, P_FARTHER, P_BLEND, P_MARK, P_TOUCH, P_ZOOM = 0x7F20, P_SCALE = 0x7F28,
        P_FILTER = 0x7F2C, P_SPEED = 0x7F30, P_SAVE = 0x7F38, P_LOAD = 0x7F40, P_VOLUME = 0x7F50 /* 3 x 8 */ };
 
 static const int volumes[] = {100, 80, 60, 40, 20, 0};
@@ -271,12 +272,15 @@ HMENU port_menu(void)
     w32_menu_add(s, P_ZOOM + 2, "&3", NULL);
     w32_menu_add(s, P_ZOOM + 3, "&4: Four screens", NULL);
     w32_menu_add(s, P_ZOOM + 4, "&5: Farthest", NULL);
+    w32_menu_add(s, 0, "", NULL);
+    w32_menu_add(s, P_SMOOTH, "Smooth m&ovement", NULL);
+    w32_menu_add(s, P_BLEND, "&Blend the seams", NULL);
+    w32_menu_add(s, P_MARK, "Mar&k my fish", NULL);
     w32_menu_add(m, 0, "Ca&mera", s);
-    w32_menu_add(m, P_SMOOTH, "Smooth m&ovement", NULL);
-    w32_menu_add(m, P_BLEND, "&Blend the seams", NULL);
-    w32_menu_add(m, P_MARK, "Mar&k my fish", NULL);
     w32_menu_add(m, 0, "", NULL);
+#ifndef __ANDROID__
     w32_menu_add(m, P_FULL, "&Full screen\tF11", NULL);
+#endif
     s = w32_menu_new();
     w32_menu_add(s, P_SCALE, "&Sharp", NULL);
     w32_menu_add(s, P_SCALE + 1, "S&mooth", NULL);
@@ -309,11 +313,13 @@ HMENU port_menu(void)
         w32_menu_add(s, P_SAVE + i, "-", NULL);
         w32_menu_add(v, P_LOAD + i, "-", NULL);
     }
+    w32_menu_add(v, P_LOAD, "-", NULL);
     w32_menu_add(m, 0, "&Save state", s);
     w32_menu_add(m, 0, "&Load state", v);
     w32_menu_add(m, P_REWIND, "&Rewind 5 seconds", NULL);
     w32_menu_add(m, 0, "", NULL);
     w32_menu_add(m, P_CONTROLS, "Co&ntrols...", NULL);
+    w32_menu_add(m, P_TOUCH, "&Touch buttons", NULL);
     return m;
 }
 
@@ -345,6 +351,7 @@ void port_menu_refresh(HMENU m)
     w32_EnableMenuItem(m, P_BLEND, reef_view == REEF_SCREENS ? MF_GRAYED : 0);
     w32_EnableMenuItem(m, P_MARK, reef_view == REEF_WHOLE ? 0 : MF_GRAYED);
     w32_EnableMenuItem(m, P_SMOOTH, reef_view == REEF_SCREENS ? MF_GRAYED : 0);
+    tick(m, P_TOUCH, port_settings.touch);
     tick(m, P_FULL, port_is_fullscreen());
     for (i = 0; i < REEF_ZOOMS; i++)
         tick(m, P_ZOOM + i, reef_zoom == i);
@@ -359,6 +366,8 @@ void port_menu_refresh(HMENU m)
     }
     for (i = 1; i <= 4; i++)
         tick(m, P_SPEED + i, port_settings.speed == i);
+    w32_EnableMenuItem(m, P_LOAD, State_Label(0, text, sizeof text) ? 0 : MF_GRAYED);
+    w32_menu_text(m, P_LOAD, text);
     for (i = 1; i <= STATE_SLOTS; i++) {
         int full = State_Label(i, text, sizeof text);
         w32_menu_text(m, P_SAVE + i, text);
@@ -399,6 +408,8 @@ int port_command(int id)
         reef_blend = !reef_blend;
     else if (id == P_MARK)
         reef_mark = !reef_mark;
+    else if (id == P_TOUCH)
+        port_settings.touch = !port_settings.touch;
     else if (id == P_FULL)
         port_toggle_fullscreen();
     else if (id == P_CONTROLS)
@@ -418,9 +429,10 @@ int port_command(int id)
             return 1;
         snprintf(text, sizeof text, State_Save(id - P_SAVE) ? "State %d saved" : "State %d could not be saved", id - P_SAVE);
         port_note(text);
-    } else if (id > P_LOAD && id <= P_LOAD + STATE_SLOTS) {
-        snprintf(text, sizeof text, State_Load(id - P_LOAD) ? "State %d loaded" : "There is no state %d", id - P_LOAD);
-        port_note(text);
+    } else if (id >= P_LOAD && id <= P_LOAD + STATE_SLOTS) {
+        int ok = State_Load(id - P_LOAD);
+        snprintf(text, sizeof text, ok ? "State %d loaded" : "There is no state %d", id - P_LOAD);
+        port_note(id > P_LOAD ? text : ok ? "The automatic state is loaded" : "There is no automatic state");
     } else if (id >= P_VOLUME && (id - P_VOLUME) % 8 < 6)
         *volume((id - P_VOLUME) / 8) = volumes[(id - P_VOLUME) % 8];
     save();
@@ -490,6 +502,24 @@ static int action(int a, int down, int who)
         act[a].held |= who;
         press(a);
     }
+    return 1;
+}
+
+/* a button on the screen */
+void port_touch_action(const char *name, int down)
+{
+    int i;
+
+    for (i = 0; i < ACTIONS; i++)
+        if (!strcmp(defaults[i].name, name))
+            action(i, down, 4);
+}
+
+int port_camera(int nearer)
+{
+    if (reef_view == REEF_SCREENS || !Game_Running())
+        return 0;
+    command(nearer > 0 ? P_NEARER : P_FARTHER);
     return 1;
 }
 
@@ -669,6 +699,10 @@ int port_event(const void *ev)
         return 1;
     case SDL_KEYDOWN:
     case SDL_KEYUP:
+        if (e->key.keysym.sym == SDLK_AC_BACK) {        /* a phone's: out of a window, or the menu */
+            w32_post_key(w32_modal() ? VK_ESCAPE : VK_F10, e->type == SDL_KEYDOWN);
+            return 1;
+        }
         if (listening >= 0) {
             if (e->type == SDL_KEYDOWN)
                 bind(e->key.keysym.sym, PAD_NONE);
@@ -690,15 +724,32 @@ int port_event(const void *ev)
         steered = 0;
         return 0;
     case SDL_MOUSEWHEEL:
-        if (reef_view != REEF_SCREENS && Game_Running() && e->wheel.y)
-            command(e->wheel.y > 0 ? P_NEARER : P_FARTHER);
+        if (e->wheel.y)
+            port_camera(e->wheel.y > 0 ? 1 : -1);
         return 0;
     case SDL_WINDOWEVENT:
-        if (e->window.event == SDL_WINDOWEVENT_FOCUS_LOST)
+        if (e->window.event == SDL_WINDOWEVENT_FOCUS_LOST) {
             for (i = 0; i < ACTIONS; i++)
                 act[i].held = 0;
+            touch_release();
+        }
         return 0;
+    case SDL_FINGERDOWN:
+    case SDL_FINGERMOTION:
+    case SDL_FINGERUP:
+        if (touch_event(e))
+            steered = 0;
+        return 1;
     }
+    return 0;
+}
+
+/* A phone may end a program that isn't in front, without a word: the game is saved when it goes there. */
+static int SDLCALL leaving(void *unused, SDL_Event *e)
+{
+    (void)unused;
+    if (e->type == SDL_APP_WILLENTERBACKGROUND && Game_Ready() && Game_Running())
+        State_Save(0);
     return 0;
 }
 
@@ -714,6 +765,7 @@ void port_input_step(void)
     if (!pads_on) {
         pads_on = 1;
         SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER);
+        SDL_AddEventWatch(leaving, NULL);
     }
     if (now == last)
         return;
