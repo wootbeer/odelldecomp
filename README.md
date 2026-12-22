@@ -59,7 +59,7 @@ the camera, and use the round buttons at the sides for the rest. Android's Back 
 
 **Saved games** (`.gam`) are the same files as the original's, so old ones still work, and the original can load new
 ones. On Windows they are in `%APPDATA%\Odell Down Under\SAVES`, on Linux in `~/.local/share/Odell Down Under/SAVES`:
-copy yours there and choose File > Load Game.
+copy yours there (make the folder if there is none yet) and choose File > Load Game.
 
 See [docs/PLAN.md](docs/PLAN.md), [docs/DECOMP.md](docs/DECOMP.md) for the tools and
 [docs/NOTES.md](docs/NOTES.md) for how the game works.
