@@ -16,7 +16,6 @@ RECT far *g_479c;
 Image far *g_47a0;
 char g_47a4[2];
 unsigned g_47a6;
-char g_47a8[14];
 
 /* 11:0000 */
 int far sub_11_0000(RECT far *a_6)

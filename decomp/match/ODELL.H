@@ -194,7 +194,6 @@ typedef struct {                /* PRODUCT.PF, written by MECC's Copy/Label Util
 
 /* The compiler lays out variables without a value in the reverse order of their first declaration,
    so these have to stay sorted by address, the last one first. */
-extern char g_47a8[14];         /* not used */
 extern unsigned g_47a6;
 extern char g_47a4[2];          /* not used */
 extern Image far *g_47a0;
