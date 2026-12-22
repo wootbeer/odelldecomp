@@ -66,6 +66,7 @@ Copy these from the game's `ODELL` folder into `gamefiles`:
 | MAINMWIN.MID | `bf09835d23990a55f8ee45a58e40038ba0c6751f` |
 | ODELL.EXE | `dba760b81c789a7ece7a58c1bf13c6b6262ad273` |
 | PNTRES.DLL | `9f5e332539558ec45fcabec40ae3bdfe32ab8c5a` |
+| PRODUCT.PF (the About box's text; not required) | `f29ebb6bda0fe5b628636030e22348d054513859` |
 | REEFMWIN.MID | `00f21f2f4384466a4ec071e037101a0bfa9e5ade` |
 | SELEMWIN.MID | `7a672ef8d0e9fbc6e0617323e6007268bac4092a` |
 | SUCCMWIN.MID | `901fc3e184e7015c4300c9dfd5f16b4e4eee65b1` |

@@ -71,5 +71,6 @@ They did no visible harm in 1994, but would crash here:
 - Create-A-Fish read one past the end of its price lists, and Cancel tested a variable that was never set.
 - The score display read the character before the string when the score had one digit.
 - A mirrored frame's number was used with its flag still in it.
+- Without PRODUCT.PF, which only has the About box's text, the game stopped.
 
 The other oddities in [NOTES.md](NOTES.md) are as they were.

@@ -37,9 +37,9 @@ public class SetupActivity extends Activity {
     static final String[] NEEDED = {
         "ODELL.EXE", "ATTRES.DLL", "DATARES.DLL", "FISHRES.DLL", "IMGRES.DLL", "INFORES.DLL", "PNTRES.DLL"
     };
-    /** Copied too when found: the music. */
+    /** Copied too when found: the music, and the text of the About box. */
     static final String[] OPTIONAL = {
-        "ABOUMWIN.MID", "CREAMWIN.MID", "EXPLMWIN.MID", "EXPL_WIN.MID", "INFOMWIN.MID", "MAINMWIN.MID",
+        "PRODUCT.PF", "ABOUMWIN.MID", "CREAMWIN.MID", "EXPLMWIN.MID", "EXPL_WIN.MID", "INFOMWIN.MID", "MAINMWIN.MID",
         "REEFMWIN.MID", "SELEMWIN.MID", "SUCCMWIN.MID", "TURNMWIN.MID"
     };
 

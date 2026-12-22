@@ -35,6 +35,14 @@ void sub_10_0ed2(HWND a_6, i16 a_a)
             else
                 SetWindowText(GetDlgItem(a_6, 1010), v_16e.owner);
         }
-    } else
-        FatalAppExit(0, "Unable to open PRODUCT.PF.");
+    } else {                            /* the original stops here; it is only this window's text */
+        SetWindowText(GetDlgItem(a_6, 1003), "Odell Down Under");
+        SetWindowText(GetDlgItem(a_6, 1001), "Version: 1.0");
+        SetWindowText(GetDlgItem(a_6, 1002), "");
+        SetWindowText(GetDlgItem(a_6, 1006), "");
+        SetWindowText(GetDlgItem(a_6, 1007), "");
+        SetWindowText(GetDlgItem(a_6, 1004), "Copyright 1994, MECC");
+        SetWindowText(GetDlgItem(a_6, 1012), "");
+        SetWindowText(GetDlgItem(a_6, 1010), "");
+    }
 }

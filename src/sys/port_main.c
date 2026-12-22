@@ -443,8 +443,13 @@ void port_present(void)
     Uint32 now = SDL_GetTicks();
     void *pixels;
     int pitch, vw, vh, k, wide, direct;
+#ifdef __ANDROID__
+    const Uint32 pause = 15;            /* a phone's battery: 60 pictures a second are enough */
+#else
+    const Uint32 pause = headless ? 50 : 7;
+#endif
 
-    if (now - last < (headless ? 50u : 7u) || !w32_screen)
+    if (now - last < pause || !w32_screen)
         return;
     last = now;
     wide = read_reef();
@@ -762,6 +767,7 @@ int main(int argc, char **argv)
     }
     SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");      /* touch.c makes them */
     SDL_SetHint(SDL_HINT_ANDROID_TRAP_BACK_BUTTON, "1");
+    SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
     if (SDL_Init(SDL_INIT_EVENTS | SDL_INIT_TIMER | (headless ? 0 : SDL_INIT_VIDEO)) < 0) {
         fprintf(stderr, "odell: %s\n", SDL_GetError());
         return 1;
