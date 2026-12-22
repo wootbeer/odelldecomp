@@ -1,2 +1,48 @@
-# odelldecomp
-Odell Down Under Decomp and Port
+# Odell Down Under Decomp and Port
+
+A decompile of **Odell Down Under** (MECC, 1994, Windows 3.1) into C, to be followed by a port to
+Windows 10/11, Linux, the Steam Deck and Android.
+
+Unofficial fan project, not affiliated with the rights holders. **No game files are included.** You need
+your own copy of the game.
+
+## Status
+Early: there is nothing to play yet.
+- [x] The original mapped: every function found, the resource formats read
+- [ ] Byte-matching C
+- [ ] Port
+- [ ] Modern features
+- [ ] The whole reef as one large or scrolling screen
+
+See [docs/PLAN.md](docs/PLAN.md), [docs/DECOMP.md](docs/DECOMP.md) for the tools and
+[docs/NOTES.md](docs/NOTES.md) for how the game works.
+
+## Game Files
+Copy these from the game's `ODELL` folder into `gamefiles`:
+
+| File | SHA-1 |
+|---|---|
+| ABOUMWIN.MID | `288e830a1893ee07b53ba6e0e92525397879f51d` |
+| ATTRES.DLL | `4b4cf07a5bfc50e64e2d7054529df3d8e0626063` |
+| CREAMWIN.MID | `8cfca7c98359680b8cb73e6582291f02d984da52` |
+| DATARES.DLL | `7e51ec1fb2d7336f634f6c0738597e9f49488e7d` |
+| EXPLMWIN.MID | `ce1fae26fd66e860038112fe33eb01b7e592c217` |
+| EXPL_WIN.MID | `9d068d9e3e263d98f51bf9f19bdbaa391389995c` |
+| FISHRES.DLL | `56142514c77e235e474b69d49864237cff3e0956` |
+| IMGRES.DLL | `522b46aa2dcc2a5b103ab342d0fd1404c115a4e3` |
+| INFOMWIN.MID | `1d063d101b3506efbe2144a155b25442e825c2a0` |
+| INFORES.DLL | `e209f93cecd1c7bf139c9c2137346687a18230a1` |
+| MAINMWIN.MID | `bf09835d23990a55f8ee45a58e40038ba0c6751f` |
+| ODELL.EXE | `dba760b81c789a7ece7a58c1bf13c6b6262ad273` |
+| PNTRES.DLL | `9f5e332539558ec45fcabec40ae3bdfe32ab8c5a` |
+| REEFMWIN.MID | `00f21f2f4384466a4ec071e037101a0bfa9e5ade` |
+| SELEMWIN.MID | `7a672ef8d0e9fbc6e0617323e6007268bac4092a` |
+| SUCCMWIN.MID | `901fc3e184e7015c4300c9dfd5f16b4e4eee65b1` |
+| TURNMWIN.MID | `1bdc82a91027e5c6fefa89c7de08d28aa9c4090f` |
+
+## Credits
+- MECC, for the original game
+
+## License
+The project's own code is GPL-3.0; see [COPYING](COPYING). The game itself remains the property of its
+rights holders.

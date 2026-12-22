@@ -1,0 +1,46 @@
+# game files: never committed, bring your own
+gamefiles/
+*.[Ee][Xx][Ee]
+*.[Dd][Ll][Ll]
+*.[Dd][Rr][Vv]
+*.[Mm][Ii][Dd]
+*.[Pp][Ff]
+*.[Gg][Aa][Mm]
+*.[Ii][Mm][Aa]
+*.[Ii][Nn][Ii]
+*.[Ww][Aa][Vv]
+*.zip
+*.iso
+
+# the original compiler: never committed either
+bc31/
+borlandc/
+
+# saves and logs
+*.st[0-9]
+*.log
+
+# build output
+build/
+build-*/
+dist/
+*.apk
+*.aab
+__pycache__/
+*.pyc
+
+# signing keys and local settings
+*.jks
+*.keystore
+*.p12
+*.pem
+local.properties
+.env
+
+# editors
+.vs/
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
