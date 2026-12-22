@@ -148,9 +148,9 @@ extern int w32_desktop_w, w32_desktop_h;
 void w32_pump_events(void);
 void w32_post_key(WPARAM vk, int down);  /* a key, as from the keyboard (--press, gamepads) */
 void w32_post_click(int x, int y, int right); /* a click (--click) */
-void port_resize(int w, int h);           /* the main window's new size (port_main.c) */
+void w32_view(RECT *v);          /* the part of the desktop the windows cover */
+void port_mouse(int wx, int wy, int *x, int *y);     /* from the SDL window to the desktop */
 void port_toggle_fullscreen(void);    /* F11, Alt+Enter (port_main.c) */
-void port_window_resized(int w, int h);  /* the SDL window was resized to w x h pixels */
 void w32_post_move(int x, int y);         /* the pointer moved (--move) */
 void w32_post_char(int c);               /* a typed character (--type) */
 /* which window each screen pixel shows (slot + 1; 0: none), for clipping DCs */

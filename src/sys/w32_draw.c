@@ -755,10 +755,15 @@ static int break_lines(const Face *f, const char *s, int n, int width, int wrap,
             out[nl].len--;
         nl++;
         i = end;
-        if (i < n && s[i] == '\r')
+        if (i < n && s[i] == '\r') {       /* CR, LF, CR LF and LF CR are each one break */
             i++;
-        if (i < n && s[i] == '\n')
+            if (i < n && s[i] == '\n')
+                i++;
+        } else if (i < n && s[i] == '\n') {
             i++;
+            if (i < n && s[i] == '\r')
+                i++;
+        }
         else if (i < n && s[i] == ' ')
             while (i < n && s[i] == ' ')
                 i++;

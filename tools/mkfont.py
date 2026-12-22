@@ -15,6 +15,7 @@ FACES = [  # name, file, pixels per em, cell height, baseline from the top of th
     ('MS Sans Serif 8 italic', 'Italic', 11, 13, 10),
     ('System', 'Bold', 13, 16, 12),
     ('Arial, 10 high', 'Regular', 9, 10, 8),
+    ('MS Sans Serif 8 bold', 'Bold', 11, 13, 10),
     ('Arial bold, 20 high', 'Bold', 18, 20, 16),
 ]
 

@@ -411,18 +411,20 @@ static void open_popup(HMENU m, int x, int y)
 {
     int w, h;
     HWND p;
+    RECT v;
 
     if (T.depth >= MAX_DEPTH || !m)
         return;
     popup_size(m, &w, &h);
-    if (x + w > w32_desktop_w)
-        x = w32_desktop_w - w;
-    if (y + h > w32_desktop_h)
-        y = w32_desktop_h - h;
-    if (x < 0)
-        x = 0;
-    if (y < 0)
-        y = 0;
+    w32_view(&v);
+    if (x + w > v.right)
+        x = v.right - w;
+    if (y + h > v.bottom)
+        y = v.bottom - h;
+    if (x < v.left)
+        x = v.left;
+    if (y < v.top)
+        y = v.top;
     T.m[T.depth] = m;
     T.sel[T.depth] = -1;
     p = w32_CreateWindowEx(0, "#menu", "", WS_POPUP, x, y, w, h, T.owner, NULL, NULL, NULL);

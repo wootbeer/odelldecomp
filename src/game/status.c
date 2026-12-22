@@ -178,7 +178,7 @@ void Status_Draw(i16 a_6, i16 a_8)
         g_42e6 = g_0cbe;
         sub_9_1a90(g_42e6, v_86);
         v_1e = strlen(v_86);
-        if ((v_1e == 1 && v_86[0] == '3') || (v_86[v_1e - 2] == '0' && v_86[v_1e - 1] == '3'))
+        if ((v_1e == 1 && v_86[0] == '3') || (v_1e >= 2 && v_86[v_1e - 2] == '0' && v_86[v_1e - 1] == '3'))
             v_86[v_1e - 1] = '0';
         lstrcpy(v_cc, "Score: ");
         v_4 = 510 - (i16)GetTextExtent(a_6, v_86, lstrlen(v_86));

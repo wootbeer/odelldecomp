@@ -1,7 +1,7 @@
 /* w32_dialog.c: dialogs and the standard controls, drawn by the port.
  *
  * Dialogs are built from the DIALOG templates in ODELL.EXE (ne.c). Dialog units are
- * those of MS Sans Serif 8 (6 x 13 pixels for 4 x 8 units). IsDialogMessage gives the keyboard interface (Tab,
+ * those of MS Sans Serif 8 bold (7 x 13 pixels for 4 x 8 units): Windows 3.1 made dialog fonts bold. IsDialogMessage gives the keyboard interface (Tab,
  * arrows, Enter, Escape), which is also how a gamepad drives them. Controls are drawn in the
  * Windows 95 style on Windows 3.1's white, in the colours the dialog gives through WM_CTLCOLOR*.
  */
@@ -1579,7 +1579,7 @@ void w32_paint_nc(HWND h)
 
 LONG w32_GetDialogBaseUnits(void) { return MAKELONG(8, 16); }
 
-static int du_x(int v) { return w32_MulDiv(v, 6, 4); }
+static int du_x(int v) { return w32_MulDiv(v, 7, 4); }
 static int du_y(int v) { return w32_MulDiv(v, 13, 8); }
 
 static const BYTE *skip_sz_or_ord(const BYTE *p, char *out, int n)
@@ -1654,7 +1654,7 @@ static HFONT dialog_font(void)
     static HFONT f;
 
     if (!f)
-        f = w32_CreateFont(13, 0, 0, 0, FW_NORMAL, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif");
+        f = w32_CreateFont(13, 0, 0, 0, 700, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif");
     return f;
 }
 

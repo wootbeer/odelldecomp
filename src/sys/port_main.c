@@ -14,7 +14,7 @@
  * milliseconds (default 3000) and quits.
  * The rest script a test, MS milliseconds after the start: keys are F1-F12, LEFT, RIGHT, UP,
  * DOWN, RETURN, ESCAPE, SPACE, TAB, BACK, DELETE, ALT, or a letter or digit. --shot saves the
- * screen and goes on, --menu sends a menu command (its IDM_ number), --focus makes the window
+ * window's inside and goes on, X,Y are pixels of the game's window, menu bar included, --menu sends a menu command (its IDM_ number), --focus makes the window
  * lose or regain the focus, --close presses the window's close button.
  */
 #include <ctype.h>
@@ -35,9 +35,8 @@ static int tex_w, tex_h;
 static int headless;
 static const char *shot_file;
 static Uint32 shot_at = 3000, start;
-static int scale = 1;
+static int scale;               /* the window's size at the start, in times the game's */
 static int fullscreen;          /* the game's screen is scaled to the display (always on Android) */
-static int window_desktop_w, window_desktop_h;  /* w32_desktop's size when in a window */
 static char title[128] = "Odell Down Under";
 
 enum { EV_KEY, EV_SHOT, EV_CLICK, EV_RCLICK, EV_MOVE, EV_TYPE, EV_MENU, EV_SIZE, EV_FOCUS, EV_HOLD, EV_RELEASE, EV_CLOSE, EV_QUIT };
@@ -113,68 +112,66 @@ static int add_event(int kind, const char *arg)
     return 1;
 }
 
-/* the main window takes the size of the program's window (resized by the player, or --size) */
-void port_resize(int w, int h)
-{
-    if (!w32_main_window || w < 64 || h < 48)
-        return;
-    w32_main_window->u.win.maximized = 0;
-    MoveWindow(w32_main_window, 0, 0, w, h, TRUE);
-}
+/* --- showing the desktop's part in the window --- */
 
-static int window_px_w, window_px_h; /* the SDL window's size, as last set or reported */
+static RECT view;               /* the part of the desktop shown */
+static SDL_Rect shown;          /* where, in the renderer's pixels */
 
-/* In full screen the game's 512 x 342 picture and menus would be tiny: the game gets a screen
- * 362 high, as wide as the display's in proportion, and SDL scales it up. */
-#define SCALED_H 362
-static void virtual_size(int pw, int ph, int *w, int *h)
+static void layout(void)
 {
-    if (pw < ph) {          /* turning: landscape is coming */
-        int t = pw;
-        pw = ph;
-        ph = t;
-    }
-    if (ph <= SCALED_H) {
-        *w = pw;
-        *h = ph;
-        return;
-    }
-    *h = SCALED_H;
-    *w = (int)((long long)pw * SCALED_H / ph);
-    if (*w < 512)
-        *w = 512;
-}
+    int w, h, vw, vh;
 
-void port_window_resized(int w, int h)
-{
-    if (w == window_px_w && h == window_px_h)
-        return;
-    window_px_w = w;
-    window_px_h = h;
-    if (fullscreen) {
-        virtual_size(w, h, &w, &h);
-        w32_desktop_w = w;
-        w32_desktop_h = h;
-        port_resize(w, h);
+    w32_view(&view);
+    vw = view.right - view.left;
+    vh = view.bottom - view.top;
+    SDL_GetRendererOutputSize(renderer, &w, &h);
+    if ((long long)w * vh > (long long)h * vw) {
+        shown.h = h;
+        shown.w = (int)((long long)h * vw / vh);
     } else {
-        w32_desktop_w = window_desktop_w;
-        w32_desktop_h = window_desktop_h;
-        port_resize(w / scale, h / scale);
+        shown.w = w;
+        shown.h = (int)((long long)w * vh / vw);
     }
+    if (shown.w < 1)
+        shown.w = 1;
+    if (shown.h < 1)
+        shown.h = 1;
+    shown.x = (w - shown.w) / 2;
+    shown.y = (h - shown.h) / 2;
+}
+
+/* the window's coordinates can be larger units than the renderer's pixels, on high-density displays */
+void port_mouse(int wx, int wy, int *x, int *y)
+{
+    int ww, wh, pw, ph;
+
+    SDL_GetWindowSize(window, &ww, &wh);
+    SDL_GetRendererOutputSize(renderer, &pw, &ph);
+    if (!ww || !wh || !shown.w || !shown.h)
+        return;
+    *x = view.left + (int)SDL_floorf((float)((wx + 0.5f) * pw / ww - shown.x) * (view.right - view.left) / shown.w);
+    *y = view.top + (int)SDL_floorf((float)((wy + 0.5f) * ph / wh - shown.y) * (view.bottom - view.top) / shown.h);
+}
+
+void port_warp_mouse(int x, int y)
+{
+    int ww, wh, pw, ph;
+
+    if (!window || !shown.w)
+        return;
+    SDL_GetWindowSize(window, &ww, &wh);
+    SDL_GetRendererOutputSize(renderer, &pw, &ph);
+    SDL_WarpMouseInWindow(window, (int)((shown.x + (x - view.left + 0.5f) * shown.w / (view.right - view.left)) * ww / pw),
+                          (int)((shown.y + (y - view.top + 0.5f) * shown.h / (view.bottom - view.top)) * wh / ph));
 }
 
 void port_toggle_fullscreen(void)
 {
 #ifndef __ANDROID__
-    int w, h;
-
     if (!window)
         return;
     fullscreen = !fullscreen;
     SDL_SetWindowFullscreen(window, fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
-    SDL_GetWindowSize(window, &w, &h);
-    window_px_w = window_px_h = 0;
-    port_window_resized(w, h);
 #endif
 }
 
@@ -185,80 +182,90 @@ void port_set_title(const char *t)
         SDL_SetWindowTitle(window, title);
 }
 
-void port_warp_mouse(int x, int y)
-{
-    if (window)
-        SDL_WarpMouseInWindow(window, x * scale, y * scale);
-}
-
-static void to_rgb(Uint32 *out)
+static void to_rgb(Uint32 *out, int pitch, const RECT *v)
 {
     Uint32 pal[256];
-    int i, n = w32_screen_w * w32_screen_h;
+    int x, y;
 
-    for (i = 0; i < 256; i++)
-        pal[i] = 0xff000000u | (Uint32)w32_syspal[i].peRed << 16 |
-                 (Uint32)w32_syspal[i].peGreen << 8 | w32_syspal[i].peBlue;
-    for (i = 0; i < n; i++)
-        out[i] = pal[w32_screen[i]];
+    for (x = 0; x < 256; x++)
+        pal[x] = 0xff000000u | (Uint32)w32_syspal[x].peRed << 16 |
+                 (Uint32)w32_syspal[x].peGreen << 8 | w32_syspal[x].peBlue;
+    for (y = v->top; y < v->bottom; y++, out += pitch / 4)
+        for (x = v->left; x < v->right; x++)
+            out[x - v->left] = pal[w32_screen[(size_t)y * w32_screen_w + x]];
 }
 
 static int save_bmp(const char *path)
 {
-    SDL_Surface *s = SDL_CreateRGBSurfaceWithFormat(0, w32_screen_w, w32_screen_h, 32,
-                                                    SDL_PIXELFORMAT_ARGB8888);
+    SDL_Surface *s;
+    RECT v;
     int r;
 
+    w32_view(&v);
+    s = SDL_CreateRGBSurfaceWithFormat(0, v.right - v.left, v.bottom - v.top, 32, SDL_PIXELFORMAT_ARGB8888);
     if (!s)
         return -1;
     SDL_LockSurface(s);
-    if (s->pitch == w32_screen_w * 4)
-        to_rgb((Uint32 *)s->pixels);
+    to_rgb((Uint32 *)s->pixels, s->pitch, &v);
     SDL_UnlockSurface(s);
     r = SDL_SaveBMP(s, path);
     SDL_FreeSurface(s);
     return r;
 }
 
+/* The picture is enlarged a whole number of times first, with sharp pixels, and then smoothly to the window's size:
+ * pixels stay crisp and even at any size. */
 void port_present(void)
 {
+    static SDL_Texture *big;
+    static int big_w, big_h;
     static Uint32 last;
     Uint32 now = SDL_GetTicks();
     void *pixels;
-    int pitch;
+    int pitch, vw, vh, k;
 
     if (headless || !window || !w32_screen || now - last < 15)
         return;
     last = now;
-    if (tex_w != w32_screen_w || tex_h != w32_screen_h) {
+    layout();
+    vw = view.right - view.left;
+    vh = view.bottom - view.top;
+    if (tex_w != vw || tex_h != vh) {
         if (texture)
             SDL_DestroyTexture(texture);
-        texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888,
-                                    SDL_TEXTUREACCESS_STREAMING, w32_screen_w, w32_screen_h);
-        tex_w = w32_screen_w;
-        tex_h = w32_screen_h;
-        if (!fullscreen &&
-            (window_px_w != tex_w * scale || window_px_h != tex_h * scale)) {
-            window_px_w = tex_w * scale;
-            window_px_h = tex_h * scale;
-            SDL_SetWindowSize(window, window_px_w, window_px_h);
-        }
-        SDL_RenderSetLogicalSize(renderer, tex_w, tex_h);
+        SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "nearest");
+        texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, vw, vh);
+        tex_w = vw;
+        tex_h = vh;
     }
     if (SDL_LockTexture(texture, NULL, &pixels, &pitch) == 0) {
-        if (pitch == tex_w * 4)
-            to_rgb((Uint32 *)pixels);
+        to_rgb((Uint32 *)pixels, pitch, &view);
         SDL_UnlockTexture(texture);
     }
+    k = (shown.h + vh - 1) / vh;
+    if (shown.w % vw || shown.h % vh) {
+        if (big_w != vw * k || big_h != vh * k) {
+            if (big)
+                SDL_DestroyTexture(big);
+            SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "linear");
+            big = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_TARGET, vw * k, vh * k);
+            big_w = vw * k;
+            big_h = vh * k;
+        }
+        if (big && SDL_SetRenderTarget(renderer, big) == 0) {
+            SDL_RenderCopy(renderer, texture, NULL, NULL);
+            SDL_SetRenderTarget(renderer, NULL);
+        }
+    }
     SDL_RenderClear(renderer);
-    SDL_RenderCopy(renderer, texture, NULL, NULL);
+    SDL_RenderCopy(renderer, (shown.w % vw || shown.h % vh) && big ? big : texture, NULL, &shown);
     SDL_RenderPresent(renderer);
 }
 
 void port_check_quit(void)
 {
     static int done;
-    int i;
+    int i, ox = w32_main_window ? w32_main_window->u.win.x : 0, oy = w32_main_window ? w32_main_window->u.win.y : 0;
 
     for (i = 0; i < nevents; i++) {
         const char *c;
@@ -281,10 +288,10 @@ void port_check_quit(void)
             break;
         case EV_CLICK:
         case EV_RCLICK:
-            w32_post_click(events[i].x, events[i].y, events[i].kind == EV_RCLICK);
+            w32_post_click(events[i].x + ox, events[i].y + oy, events[i].kind == EV_RCLICK);
             break;
         case EV_MOVE:
-            w32_post_move(events[i].x, events[i].y);
+            w32_post_move(events[i].x + ox, events[i].y + oy);
             break;
         case EV_TYPE:
             for (c = events[i].text; *c; c++)
@@ -294,7 +301,8 @@ void port_check_quit(void)
             w32_PostMessage(w32_main_window, WM_COMMAND, events[i].vk, 0);
             break;
         case EV_SIZE:
-            port_resize(events[i].x, events[i].y);
+            if (window)
+                SDL_SetWindowSize(window, events[i].x, events[i].y);
             break;
         case EV_FOCUS: {      /* as the window manager would send it */
             SDL_Event e;
@@ -320,8 +328,7 @@ void port_check_quit(void)
         return;
     done = 1;
     if (save_bmp(shot_file) == 0)
-        fprintf(stderr, "odell: saved %dx%d screen to %s\n", w32_screen_w, w32_screen_h,
-                shot_file);
+        fprintf(stderr, "odell: saved %s\n", shot_file);
     else
         fprintf(stderr, "odell: cannot save %s: %s\n", shot_file, SDL_GetError());
     exit(0);
@@ -456,26 +463,16 @@ int main(int argc, char **argv)
         if (getenv("SteamDeck") && atoi(getenv("SteamDeck")))
             fullscreen = 1;
 #endif
-        if (SDL_GetDesktopDisplayMode(0, &dm) == 0) {
-            window_desktop_w = dm.w / scale;
-            window_desktop_h = dm.h / scale;
-            if (window_desktop_w > 1024 || window_desktop_h > 768) {
-                window_desktop_w = 800;
-                window_desktop_h = 600;
-            }
-            if (fullscreen)
-                virtual_size(dm.w, dm.h, &w32_desktop_w, &w32_desktop_h);
-            else {
-                w32_desktop_w = window_desktop_w;
-                w32_desktop_h = window_desktop_h;
-            }
-        } else {
-            window_desktop_w = w32_desktop_w;
-            window_desktop_h = w32_desktop_h;
+        if (!scale) {           /* the largest whole number of times that fits with room to spare */
+            scale = 2;
+            if (SDL_GetDesktopDisplayMode(0, &dm) == 0)
+                for (scale = 1; 512 * (scale + 1) <= dm.w * 9 / 10 && 362 * (scale + 1) <= dm.h * 9 / 10; scale++)
+                    ;
         }
         window = SDL_CreateWindow(title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
                                   512 * scale, 362 * scale,
-                                  SDL_WINDOW_RESIZABLE | (fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0));
+                                  SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI |
+                                  (fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0));
         renderer = window ? SDL_CreateRenderer(window, -1, 0) : NULL;
         if (!renderer) {
             fprintf(stderr, "odell: %s\n", SDL_GetError());

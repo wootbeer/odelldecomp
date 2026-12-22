@@ -16,7 +16,7 @@
 #define QUEUE 512
 
 HWND w32_main_window;
-int w32_desktop_w = 800, w32_desktop_h = 600;
+int w32_desktop_w = 640, w32_desktop_h = 400;   /* the game's largest dialog needs 533 x 354 */
 
 static WNDCLASS classes[MAX_CLASSES];
 static int nclasses;
@@ -135,9 +135,9 @@ void w32_window_rect_buffer(HWND h, RECT *r)
         w32_client_rect_screen(h->u.win.parent, &p);
         x = p.left + h->u.win.x;
         y = p.top + h->u.win.y;
-    } else if (h != w32_main_window && w32_main_window) {
-        x = h->u.win.x - w32_main_window->u.win.x;
-        y = h->u.win.y - w32_main_window->u.win.y;
+    } else {
+        x = h->u.win.x;
+        y = h->u.win.y;
     }
     r->left = x;
     r->top = y;
@@ -250,6 +250,9 @@ const BYTE *w32_owner_map(void)
     all.bottom = owner_h;
     for (i = 0; i < ntop; i++)
         map_window(top_order[i], &all);
+    for (i = 0; i < owner_w * owner_h; i++)
+        if (!owner[i])
+            w32_screen[i] = 0;          /* the desktop is black */
     return owner;
 }
 
@@ -316,8 +319,7 @@ static void set_geometry(HWND h, int x, int y, int w, int ht)
     h->u.win.y = y;
     h->u.win.w = w;
     h->u.win.h = ht;
-    if (h == w32_main_window)
-        w32_screen_resize(w, ht);
+    w32_screen_resize(w32_desktop_w, w32_desktop_h);
     if (moved || resized) {
         repaint_all();
         if (moved) {
@@ -407,7 +409,9 @@ HWND w32_CreateWindowEx(DWORD exstyle, LPCSTR cls, LPCSTR title, DWORD style, in
     win->u.win.w = w;
     win->u.win.h = h;
     win->u.win.cursel = -1;
-    win->u.win.seq = next_seq++;
+    win->u.win.seq = ++next_seq;
+    if (!strcasecmp(cls, "button") && (style & 0xf) == BS_GROUPBOX)
+        win->u.win.seq = 0;             /* under what it frames, which templates list before it */
     win->u.win.text = strdup(title ? title : "");
     if (style & WS_CHILD)
         win->u.win.id = (int)(uintptr_t)menu;
@@ -434,7 +438,7 @@ HWND w32_CreateWindowEx(DWORD exstyle, LPCSTR cls, LPCSTR title, DWORD style, in
         if (!w32_main_window) {
             w32_main_window = win;
             focus = win;
-            w32_screen_resize(w, h);
+            w32_screen_resize(w32_desktop_w, w32_desktop_h);
         }
         raise_top(win);
     }
@@ -638,10 +642,35 @@ BOOL w32_GetClientRect(HWND h, RECT *r)
 
 static void buffer_to_screen(LONG *x, LONG *y)
 {
-    if (w32_main_window) {
-        *x += w32_main_window->u.win.x;
-        *y += w32_main_window->u.win.y;
+    (void)x, (void)y;           /* w32_screen is the whole desktop */
+}
+
+/* the part of the desktop to show: what the windows cover. The game's window is always counted; dialogs may be
+ * wider than it. */
+void w32_view(RECT *v)
+{
+    int i;
+
+    v->left = v->top = 0;
+    v->right = 512;
+    v->bottom = 362;
+    if (w32_main_window)
+        w32_window_rect_buffer(w32_main_window, v);
+    for (i = 0; i < ntop; i++) {
+        HWND h = top_order[i];
+        RECT r;
+        if (h == w32_main_window || !h->u.win.visible || !strcmp(h->u.win.cls, "#menu") || !strcmp(h->u.win.cls, "#droplist"))
+            continue;
+        w32_window_rect_buffer(h, &r);
+        if (r.left < v->left) v->left = r.left;
+        if (r.top < v->top) v->top = r.top;
+        if (r.right > v->right) v->right = r.right;
+        if (r.bottom > v->bottom) v->bottom = r.bottom;
     }
+    if (v->left < 0) v->left = 0;
+    if (v->top < 0) v->top = 0;
+    if (v->right > w32_desktop_w) v->right = w32_desktop_w;
+    if (v->bottom > w32_desktop_h) v->bottom = w32_desktop_h;
 }
 
 BOOL w32_GetWindowRect(HWND h, RECT *r)
@@ -1400,8 +1429,7 @@ void w32_pump_events(void)
                 mouse_x += e.motion.xrel;
                 mouse_y += e.motion.yrel;
             } else {
-                mouse_x = e.motion.x;
-                mouse_y = e.motion.y;
+                port_mouse(e.motion.x, e.motion.y, &mouse_x, &mouse_y);
             }
             post_mouse(WM_MOUSEMOVE, mouse_x, mouse_y,
                        (e.motion.state & SDL_BUTTON_LMASK ? MK_LBUTTON : 0) |
@@ -1412,8 +1440,7 @@ void w32_pump_events(void)
             if (e.button.which == SDL_TOUCH_MOUSEID && steering)
                 break;
             if (!relative_mouse) {
-                mouse_x = e.button.x;
-                mouse_y = e.button.y;
+                port_mouse(e.button.x, e.button.y, &mouse_x, &mouse_y);
             }
             if (e.button.button == SDL_BUTTON_LEFT)
                 post_mouse(e.type == SDL_MOUSEBUTTONDOWN ? WM_LBUTTONDOWN : WM_LBUTTONUP,
@@ -1436,7 +1463,7 @@ void w32_pump_events(void)
                 w32_SendMessage(w32_main_window, WM_ACTIVATEAPP, 1, 0);
                 w32_SendMessage(w32_main_window, WM_SETFOCUS, 0, 0);
             } else if (e.window.event == SDL_WINDOWEVENT_SIZE_CHANGED) {
-                port_window_resized(e.window.data1, e.window.data2);
+                w32_screen_dirty = 1;
             } else if (e.window.event == SDL_WINDOWEVENT_EXPOSED && w32_main_window)
                 w32_main_window->u.win.needs_paint = 1;
             break;
@@ -1690,10 +1717,6 @@ BOOL w32_GetCursorPos(POINT *p)
 
 BOOL w32_SetCursorPos(int x, int y)
 {
-    if (w32_main_window) {
-        x -= w32_main_window->u.win.x;
-        y -= w32_main_window->u.win.y;
-    }
     mouse_x = x;
     mouse_y = y;
     if (!relative_mouse)

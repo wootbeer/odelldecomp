@@ -170,7 +170,7 @@ BOOL DlgCreateAFish(HWND a_e, UINT a_c, WPARAM a_a, LPARAM a_6)
             }
             return 0;
         case 2:
-            if (v_6 != 0)
+            if (g_0dcd != NULL)         /* the original tests a variable it never set here */
                 sub_4_134c(g_0dcd, g_0d62, 0);
             EndDialog(a_e, 0);
             if (g_0d9c >= 0)
@@ -355,10 +355,10 @@ i16 sub_4_0b10(i16 a_6, i16 a_8)
     v_8 = (i16)SendDlgItemMessage(a_6, 0x40e, 0x407, 0, 0);
     v_4 += g_0178[v_8];
     g_0db2 = v_6;
-    while (v_4 - g_0172[v_6] + g_0172[g_0db2] <= a_8 && g_0db2 < 3)
+    while (g_0db2 < 3 && v_4 - g_0172[v_6] + g_0172[g_0db2] <= a_8)
         g_0db2++;
     g_0db0 = v_8;
-    while (v_4 - g_0178[v_8] + g_0178[g_0db0] <= a_8 && g_0db0 < 5)
+    while (g_0db0 < 5 && v_4 - g_0178[v_8] + g_0178[g_0db0] <= a_8)
         g_0db0++;
     SetWindowText(GetDlgItem(a_6, 0x3fb), itoa(a_8 - v_4, g_0db4, 10));
     return v_4;
