@@ -21,12 +21,12 @@ stage() {   # stage NAME ARTIFACT PROGRAM_PATH PROGRAM_NAME
     echo "$s"
 }
 
-w=$(stage "OdellDownUnder-$V-windows-x64" odell-windows build/odell.exe odell.exe)
+w=$(stage "OdellDownUnder-$V-windows-x64" odell-windows build/OdellDownUnder.exe OdellDownUnder.exe)
 (cd "$(dirname "$w")" && zip -qr "$D/OdellDownUnder-$V-windows-x64.zip" "$(basename "$w")")
 
-l=$(stage "OdellDownUnder-$V-linux-x64" odell-linux build/odell "./odell (on the Steam Deck: add it to Steam as a non-Steam game)")
-cp "$HERE/../../res/odell.png" "$l/"    # for a shortcut or Steam
-chmod +x "$l/odell"      # artifacts lose the executable bit
+l=$(stage "OdellDownUnder-$V-linux-x64" odell-linux build/OdellDownUnder "./OdellDownUnder (on the Steam Deck: add it to Steam as a non-Steam game)")
+cp "$HERE/../../res/odell.png" "$l/OdellDownUnder.png"    # for a shortcut or Steam
+chmod +x "$l/OdellDownUnder"      # artifacts lose the executable bit
 tar -C "$(dirname "$l")" -czf "$D/OdellDownUnder-$V-linux-x64.tar.gz" "$(basename "$l")"
 
 cp "$A/odell-android/app-release.apk" "$D/OdellDownUnder-$V-android.apk"

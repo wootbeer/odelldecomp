@@ -72,6 +72,8 @@ if(ANDROID)
 	set_target_properties(odell PROPERTIES OUTPUT_NAME main)
 else()
 	add_executable(odell WIN32 ${SYS_SOURCES})
+	# not odell: to Windows that is the game's ODELL.EXE
+	set_target_properties(odell PROPERTIES OUTPUT_NAME OdellDownUnder)
 	if(WIN32)
 		target_sources(odell PRIVATE res/odell.rc)
 		target_include_directories(odell PRIVATE res)

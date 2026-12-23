@@ -665,7 +665,7 @@ static void fail(const char *msg)
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Odell Down Under", msg, NULL);
 }
 
-/* a 16-bit Windows program? The port's own odell.exe is ODELL.EXE too, to Windows. */
+/* a 16-bit Windows program? The port was odell.exe once, which is ODELL.EXE too, to Windows. */
 static int is_ne(FILE *f)
 {
     unsigned char h[64], sig[2];
@@ -771,7 +771,7 @@ int main(int argc, char **argv)
     if (!(game ? find_exe(game, exe_path, sizeof exe_path) : find_game(&game, exe_path, sizeof exe_path))) {
         fail("The game files were not found.\n\n"
              "Put the files of Odell Down Under (ODELL.EXE, the DLL files and the MID files) "
-             "in the gamefiles folder next to the program, or give their folder with --game.");
+             "in the gamefiles folder next to the program, or next to the program itself.");
         return 1;
     }
     if (ne_open_all(game, err, sizeof err)) {

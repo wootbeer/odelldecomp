@@ -159,6 +159,19 @@ i16 sub_2_10cd(Image *a_6, i16 a_a, Image *a_c, i16 a_10, i16 a_12, i16 a_14, i1
     return 1;
 }
 
+/* The port's: the paintings of the title and the Reef Rulers are a pixel short at the right and at the bottom. In
+ * Windows 3.1 the window's frame hid that; here it would show what was there before. */
+static void Dib_FillEdge(Dib *a_6)
+{
+    i16 y;
+
+    if (a_6 != g_0cf0 || (g_0cac != 0 && g_0cac != 1))
+        return;
+    for (y = 0; y < 342; y++)
+        a_6->bits[y * 512 + 511] = a_6->bits[y * 512 + 510];
+    memcpy(a_6->bits, a_6->bits + 512, 512);        /* the lowest row is the first */
+}
+
 /* 2:12a3 */
 i16 Dib_Show(u16 a_6, Dib *a_8, i16 a_c, i16 a_e, i16 a_10, i16 a_12, i16 a_14, i16 a_16)
 {
@@ -167,6 +180,7 @@ i16 Dib_Show(u16 a_6, Dib *a_8, i16 a_c, i16 a_e, i16 a_10, i16 a_12, i16 a_14, 
     i16 v_8;
     i16 v_a;
 
+    Dib_FillEdge(a_8);
     v_a = LOWORD(a_8->bmi.biHeight);
     SelectPalette(a_6, g_0094, 0);
     RealizePalette(a_6);

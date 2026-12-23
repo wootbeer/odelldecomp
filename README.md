@@ -20,10 +20,10 @@ plays the whole game; it is new, so expect bugs.
 Get the latest version from [Releases](https://github.com/wootbeer/odelldecomp/releases) (none yet: until then, a build
 from [Actions](https://github.com/wootbeer/odelldecomp/actions)). What changed is in [CHANGELOG.md](CHANGELOG.md).
 
-- **Windows**: the `windows-x64` download. Extract it, copy the game files (below) into `gamefiles`, start `odell.exe`.
+- **Windows**: the `windows-x64` download. Extract it, copy the game files (below) into `gamefiles`, start `OdellDownUnder.exe`.
 - **Linux**: the `linux-x64` download, the same way. It needs nothing installed.
 - **Steam Deck**: the `linux-x64` download. In Desktop Mode, extract it, copy the game files into `gamefiles`, and add
-  `odell` to Steam with "Add a Non-Steam Game". No Proton is needed. It starts full screen and the Deck's controls work
+  `OdellDownUnder` to Steam with "Add a Non-Steam Game". No Proton is needed. It starts full screen and the Deck's controls work
   as a gamepad.
 - **Android**: install the APK. It asks for the game files when it starts: pick a zip of them, the files, or their
   folder. [Obtainium](https://github.com/ImranR98/Obtainium) can keep it updated: add

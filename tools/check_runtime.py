@@ -2,7 +2,7 @@
 """Checks that a built program needs no runtime the player would have to install.
 
   check_runtime.py odell            Linux: only system libraries, glibc no newer than --glibc
-  check_runtime.py odell.exe        Windows: only DLLs every Windows has (no VC++ redistributable)
+  check_runtime.py PORT.exe        Windows: only DLLs every Windows has (no VC++ redistributable)
   check_runtime.py --android libmain.so    Android: segments aligned for 16 KB pages
 
 ELF files are read with readelf; PE files are read here, so the Windows check runs anywhere.
