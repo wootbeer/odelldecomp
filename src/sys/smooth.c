@@ -124,3 +124,42 @@ void smooth_letter(uint8_t *out, int w, int h, float x, int base, int c, int em,
         }
     }
 }
+
+float smooth_word(uint8_t *out, int w, int h, const char *s, float size)
+{
+    stbtt_fontinfo *f = font(1);
+    float scale, wide = 0, x;
+    int i, advance, left, x0, y0, x1, y1, top, bottom, px, py;
+
+    if (!f)
+        return 0;
+    scale = stbtt_ScaleForMappingEmToPixels(f, size);
+    for (i = 0; s[i]; i++) {
+        stbtt_GetCodepointHMetrics(f, unicode(s[i]), &advance, &left);
+        wide += advance * scale;
+    }
+    if (!out)
+        return wide;
+    stbtt_GetCodepointBitmapBox(f, 'H', scale, scale, &x0, &top, &x1, &bottom);
+    x = (w - wide) / 2;
+    for (i = 0; s[i]; i++) {
+        uint8_t *pix;
+        float at = x - (float)(int)x;
+        stbtt_GetCodepointHMetrics(f, unicode(s[i]), &advance, &left);
+        stbtt_GetCodepointBitmapBoxSubpixel(f, unicode(s[i]), scale, scale, at, 0, &x0, &y0, &x1, &y1);
+        pix = x1 > x0 && y1 > y0 ? (uint8_t *)calloc((size_t)(x1 - x0) * (y1 - y0), 1) : NULL;
+        if (pix) {
+            stbtt_MakeCodepointBitmapSubpixel(f, pix, x1 - x0, y1 - y0, x1 - x0, scale, scale, at, 0, unicode(s[i]));
+            for (py = y0; py < y1; py++)
+                for (px = x0; px < x1; px++) {
+                    int ox = (int)x + px, oy = (h - top) / 2 + py;
+                    uint8_t v = pix[(py - y0) * (x1 - x0) + px - x0];
+                    if (ox >= 0 && ox < w && oy >= 0 && oy < h && out[oy * w + ox] < v)
+                        out[oy * w + ox] = v;
+                }
+            free(pix);
+        }
+        x += advance * scale;
+    }
+    return wide;
+}

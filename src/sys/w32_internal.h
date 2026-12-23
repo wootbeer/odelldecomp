@@ -227,7 +227,6 @@ void touch_draw(SDL_Renderer *r, const SDL_Rect *shown);
 void touch_forget(void);
 void touch_release(void);
 int touch_big_menus(void);
-int w32_text_mask(const char *s, uint8_t *out, int w, int h);
 void port_from_pixels(float px, float py, int *x, int *y);      /* the renderer's, to the desktop */
 void port_note(const char *text);       /* a line over the game for a moment */
 

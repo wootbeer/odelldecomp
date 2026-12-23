@@ -655,24 +655,6 @@ static int measure(const Face *f, const char *s, int n, int prefix)
     return w;
 }
 
-/* a word in the System font's letters, 1 where they are, for the touch buttons; its width */
-int w32_text_mask(const char *s, uint8_t *out, int w, int h)
-{
-    const Face *f = face_of(NULL);
-    int x = 0, row, col;
-
-    memset(out, 0, (size_t)w * h);
-    for (; *s; s++) {
-        const Glyph *g = glyph(f, *s);
-        for (row = 0; row < f->height && row < h; row++)
-            for (col = 0; col < g->width; col++)
-                if (font_rows[g->at + row] >> col & 1 && x + g->left + col >= 0 && x + g->left + col < w)
-                    out[row * w + x + g->left + col] = 1;
-        x += g->advance;
-    }
-    return x < w ? x : w;
-}
-
 int w32_text_width(HDC dc, const char *text, int n)
 {
     return measure(face_of(dc), text, n < 0 ? (int)strlen(text) : n, 0);
