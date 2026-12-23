@@ -2,369 +2,381 @@
 
 
 /* 9:0000 */
-i16 sub_9_0000(Stage *a_6, RECT *a_a)
+i16 Stage_Init(Stage *stage, RECT *rect)
 {
-    a_6->f_00 = 1;
-    a_6->f_04 = *a_a;
-    a_6->rect = *a_a;
-    a_6->rect.top += -a_a->top;
-    a_6->rect.left += -a_a->left;
-    a_6->rect.bottom += -a_a->top;
-    a_6->rect.right += -a_a->left;
-    a_6->first = NULL;
-    a_6->last = NULL;
-    a_6->f_1c = 0;
+    stage->ready = 1;
+    stage->window = *rect;
+    stage->rect = *rect;
+    stage->rect.top += -rect->top;
+    stage->rect.left += -rect->left;
+    stage->rect.bottom += -rect->top;
+    stage->rect.right += -rect->left;
+    stage->first = NULL;
+    stage->last = NULL;
+    stage->corals = 0;
     return 0;
 }
 
 /* 9:00a1 */
-i16 sub_9_00a1(void)
+i16 Stage_ReturnOne(void)
 {
     return 1;
 }
 
 /* 9:00b4 */
-void sub_9_00b4(void)
+void Stage_Nothing(void)
 {
 }
 
 /* 9:00c2 */
-void Stage_Draw(Stage *a_6, Dib *a_a, Image *a_e, u16 a_12, i16 a_14, RECT *a_16)
+void Stage_Draw(Stage *stage, Dib *dib, Image *backdrop, u16 dc, i16 whole, RECT *area)
 {
-    Sprite *v_6;
-    Sprite *v_a;
-    i16 v_c;
-    i16 v_e;
-    i16 v_10 = 0;
-    RECT v_18;
-    RECT v_20;
-    RECT v_28 = { 0, 0, 511, 319 };
-    i16 v_2a = 0;
+    Sprite *sprite;
+    Sprite *other;
+    i16 i;
+    i16 j;
+    i16 drawn = 0;
+    RECT rect;
+    RECT part;
+    RECT screen = { 0, 0, 511, 319 };
+    i16 gone = 0;
 
     if (reef_wide) {
-        Reef_Draw(a_6, a_14 == 0);
-        if (a_16 != NULL)
-            Reef_Paint(a_12);
+        Reef_Draw(stage, whole == 0);
+        if (area != NULL)
+            Reef_Paint(dc);
         return;
     }
-    if (g_4712 != 0)
-        g_4712 = 0;
-    else if (a_6->f_00 != 0) {
-        if (a_16 != NULL)
-            sub_2_0e19(a_a, a_e, 0, a_16->left, a_16->top, a_16->right - a_16->left, a_16->bottom - a_16->top, a_16->left, a_16->top, -1, 0);
-        v_6 = a_6->first;
-        while (v_6 != NULL) {
-            if (a_14 != 0)
-                v_6->f_4e = 1;
-            if (v_6->f_4e != 0) {
-                if (v_6->old.f_02 != 0) {
+    if (g_needsPaint != 0)
+        g_needsPaint = 0;
+    else if (stage->ready != 0) {
+        if (area != NULL)
+            Img_Draw(dib, backdrop, 0, area->left, area->top, area->right - area->left, area->bottom - area->top,
+                area->left, area->top, -1, 0);
+        sprite = stage->first;
+        while (sprite != NULL) {
+            if (whole != 0)
+                sprite->redraw = 1;
+            if (sprite->redraw != 0) {
+                if (sprite->old.shown != 0) {
                     RECT unused;
 
-                    if (v_6->cur.f_02 != 0) {
-                        v_18.top = v_6->old.rect.top < v_6->cur.rect.top ? v_6->old.rect.top : v_6->cur.rect.top;
-                        v_18.bottom = v_6->old.rect.bottom > v_6->cur.rect.bottom ? v_6->old.rect.bottom : v_6->cur.rect.bottom;
-                        v_18.left = v_6->old.rect.left < v_6->cur.rect.left ? v_6->old.rect.left : v_6->cur.rect.left;
-                        v_18.right = v_6->old.rect.right > v_6->cur.rect.right ? v_6->old.rect.right : v_6->cur.rect.right;
-                        InflateRect(&v_18, 1, 1);
-                        IntersectRect(&v_20, &v_18, &v_28);
-                        sub_2_0e19(a_a, a_e, 0, v_20.left, v_20.top, v_20.right - v_20.left, v_20.bottom - v_20.top, v_20.left, v_20.top, -1, 0);
-                        v_6->f_46 = v_20;
+                    if (sprite->cur.shown != 0) {
+                        rect.top = sprite->old.rect.top < sprite->cur.rect.top ? sprite->old.rect.top
+                            : sprite->cur.rect.top;
+                        rect.bottom = sprite->old.rect.bottom > sprite->cur.rect.bottom ? sprite->old.rect.bottom
+                            : sprite->cur.rect.bottom;
+                        rect.left = sprite->old.rect.left < sprite->cur.rect.left ? sprite->old.rect.left
+                            : sprite->cur.rect.left;
+                        rect.right = sprite->old.rect.right > sprite->cur.rect.right ? sprite->old.rect.right
+                            : sprite->cur.rect.right;
+                        InflateRect(&rect, 1, 1);
+                        IntersectRect(&part, &rect, &screen);
+                        Img_Draw(dib, backdrop, 0, part.left, part.top, part.right - part.left,
+                            part.bottom - part.top, part.left, part.top, -1, 0);
+                        sprite->dirty = part;
                     } else {
-                        v_20 = v_6->old.rect;
-                        InflateRect(&v_20, 1, 1);
-                        IntersectRect(&v_20, &v_20, &v_28);
-                        v_6->f_46 = v_20;
-                        sub_2_0e19(a_a, a_e, 0, v_20.left, v_20.top, v_20.right - v_20.left, v_20.bottom - v_20.top, v_20.left, v_20.top, -1, 0);
+                        part = sprite->old.rect;
+                        InflateRect(&part, 1, 1);
+                        IntersectRect(&part, &part, &screen);
+                        sprite->dirty = part;
+                        Img_Draw(dib, backdrop, 0, part.left, part.top, part.right - part.left,
+                            part.bottom - part.top, part.left, part.top, -1, 0);
                     }
-                    g_3d68[v_10++] = v_20;
-                } else if (v_6->cur.f_02 != 0) {
-                    IntersectRect(&v_6->f_46, &v_6->cur.rect, &v_28);
-                    g_3d68[v_10++] = v_6->f_46;
+                    g_drawn[drawn++] = part;
+                } else if (sprite->cur.shown != 0) {
+                    IntersectRect(&sprite->dirty, &sprite->cur.rect, &screen);
+                    g_drawn[drawn++] = sprite->dirty;
                 }
             } else
-                v_6->f_46 = v_6->old.rect;
-            v_6 = v_6->next;
+                sprite->dirty = sprite->old.rect;
+            sprite = sprite->next;
         }
-        v_6 = a_6->first;
-        while (v_6 != NULL) {
-            if (v_6->f_4e == 0) {
-                v_a = a_6->first;
-                while (v_a != NULL) {
-                    if (v_a->f_46.left <= v_6->f_46.right && v_6->f_46.left <= v_a->f_46.right && v_a->f_46.top <= v_6->f_46.bottom && v_6->f_46.top <= v_a->f_46.bottom) {
-                        v_6->f_4e = 1;
-                        v_a = NULL;
+        sprite = stage->first;
+        while (sprite != NULL) {
+            if (sprite->redraw == 0) {
+                other = stage->first;
+                while (other != NULL) {
+                    if (other->dirty.left <= sprite->dirty.right && sprite->dirty.left <= other->dirty.right &&
+                        other->dirty.top <= sprite->dirty.bottom && sprite->dirty.top <= other->dirty.bottom) {
+                        sprite->redraw = 1;
+                        other = NULL;
                     } else {
-                        v_a = v_a->next;
-                        if (v_a == v_6)
-                            v_a = v_a->next;
+                        other = other->next;
+                        if (other == sprite)
+                            other = other->next;
                     }
                 }
             }
-            v_6 = v_6->next;
+            sprite = sprite->next;
         }
-        v_6 = a_6->first;
-        while (v_6 != NULL) {
-            if (v_6->f_74 != 0) {
-                g_3c3c[v_2a] = v_6;
-                v_2a++;
+        sprite = stage->first;
+        while (sprite != NULL) {
+            if (sprite->deleted != 0) {
+                g_gone[gone] = sprite;
+                gone++;
             }
-            if (v_6->cur.f_02 != 0 && v_6->f_4e != 0) {
-                sub_11_1500(a_a, v_6);
-                v_6->f_4e = 0;
+            if (sprite->cur.shown != 0 && sprite->redraw != 0) {
+                Sprite_Draw(dib, sprite);
+                sprite->redraw = 0;
             }
-            v_6->old = v_6->cur;
-            v_6 = v_6->next;
+            sprite->old = sprite->cur;
+            sprite = sprite->next;
         }
-        if (a_6->last != NULL)
-            a_6->last->next = NULL;
-        for (v_c = 0; v_c < v_2a; v_c++)
-            sub_9_0b13(a_6, g_3c3c[v_c]);
-        for (v_c = 0; v_c < a_6->f_1c; v_c++) {
-            for (v_e = 0; v_e < v_10; v_e++) {
-                v_18 = g_3d68[v_e];
-                InflateRect(&v_18, 1, 1);
-                if (IntersectRect(&v_18, &v_18, &a_6->f_5a[v_c]) != 0)
-                    sub_2_0e19(a_a, a_6->f_1e[v_c], 0, v_18.left - *(i16 *)(&a_6->f_5a[v_c]), v_18.top - a_6->f_5a[v_c].top, v_18.right - v_18.left, v_18.bottom - v_18.top, v_18.left, v_18.top, 0, 0);
+        if (stage->last != NULL)
+            stage->last->next = NULL;
+        for (i = 0; i < gone; i++)
+            Stage_Remove(stage, g_gone[i]);
+        for (i = 0; i < stage->corals; i++) {
+            for (j = 0; j < drawn; j++) {
+                rect = g_drawn[j];
+                InflateRect(&rect, 1, 1);
+                if (IntersectRect(&rect, &rect, &stage->coralRect[i]) != 0)
+                    Img_Draw(dib, stage->coral[i], 0, rect.left - *(i16 *)(&stage->coralRect[i]),
+                        rect.top - stage->coralRect[i].top, rect.right - rect.left, rect.bottom - rect.top, rect.left,
+                        rect.top, 0, 0);
             }
         }
-        if (a_16 != NULL)
-            Dib_Show(a_12, a_a, a_16->left, a_16->top, a_16->left, a_16->top, a_16->right - a_16->left, a_16->bottom - a_16->top);
-        for (v_c = 0; v_c < v_10; v_c++) {
-            if (g_3d68[v_c].bottom != 0)
-                Dib_Show(a_12, a_a, g_3d68[v_c].left, g_3d68[v_c].top, g_3d68[v_c].left, g_3d68[v_c].top, g_3d68[v_c].right - g_3d68[v_c].left, g_3d68[v_c].bottom - g_3d68[v_c].top);
+        if (area != NULL)
+            Dib_Show(dc, dib, area->left, area->top, area->left, area->top, area->right - area->left,
+                area->bottom - area->top);
+        for (i = 0; i < drawn; i++) {
+            if (g_drawn[i].bottom != 0)
+                Dib_Show(dc, dib, g_drawn[i].left, g_drawn[i].top, g_drawn[i].left, g_drawn[i].top,
+                    g_drawn[i].right - g_drawn[i].left, g_drawn[i].bottom - g_drawn[i].top);
         }
     }
 }
 
-i16 g_067a = 0;
+i16 g_nextSprite = 0;
 
 /* 9:065b */
-void sub_9_065b(Stage *a_6)
+void Stage_Empty(Stage *stage)
 {
-    Sprite *v_6;
+    Sprite *sprite;
 
-    while ((v_6 = a_6->first) != NULL)
-        sub_8_1837(a_6, v_6, 1);
+    while ((sprite = stage->first) != NULL)
+        Sprite_Delete(stage, sprite, 1);
 }
 
 /* 9:0695 */
-Sprite *sub_9_0695(void)
+Sprite *Sprite_Alloc(void)
 {
-    Sprite *v_6;
-    i16 v_8;
+    Sprite *sprite;
+    i16 tries;
 
-    v_8 = 0;
-    if (g_3fc0 >= SPRITES) {
+    tries = 0;
+    if (g_spriteCount >= SPRITES) {
         L_06ae:
         return 0;
     }
     for (; ; ) {
-        v_6 = &g_1588[g_067a];
-        if (v_6->f_76 == 0) {
-            v_6->f_76 = 1;
-            g_3fc0++;
-            v_6->cur.f_00 = 0;
-            v_6->cur.f_02 = 0;
-            SetRect(&v_6->old.rect, 0, 0, 0, 0);
-            v_6->old.f_02 = 0;
-            v_6->f_3c = NULL;
-            v_6->f_4e = 0;
-            v_6->species = 0;
-            v_6->fish = NULL;
-            v_6->slot = 0;
-            v_6->anim = 0;
-            v_6->f_56 = 0;
-            v_6->f_58 = 0;
-            v_6->f_70 = 0;
-            v_6->flip = 0;
-            v_6->f_72 = 0;
-            v_6->f_74 = 0;
-            v_6->next = NULL;
-            v_6->prev = NULL;
-            v_6->f_78 = 0;
-            v_6->reef.x = 0;
-            v_6->reef.y = 0;
-            v_6->state = 0;
-            v_6->fish = NULL;
-            v_6->slot = 0;
-            v_6->time = 0;
-            return v_6;
+        sprite = &g_sprites[g_nextSprite];
+        if (sprite->used == 0) {
+            sprite->used = 1;
+            g_spriteCount++;
+            sprite->cur.cell = 0;
+            sprite->cur.shown = 0;
+            SetRect(&sprite->old.rect, 0, 0, 0, 0);
+            sprite->old.shown = 0;
+            sprite->image = NULL;
+            sprite->redraw = 0;
+            sprite->species = 0;
+            sprite->fish = NULL;
+            sprite->slot = 0;
+            sprite->anim = 0;
+            sprite->step = 0;
+            sprite->endStep = 0;
+            sprite->once = 0;
+            sprite->flip = 0;
+            sprite->remove = 0;
+            sprite->deleted = 0;
+            sprite->next = NULL;
+            sprite->prev = NULL;
+            sprite->cellOffset = 0;
+            sprite->reef.x = 0;
+            sprite->reef.y = 0;
+            sprite->state = 0;
+            sprite->fish = NULL;
+            sprite->slot = 0;
+            sprite->holdUntil = 0;
+            return sprite;
         }
-        g_067a++;
-        if (g_067a == SPRITES)
-            g_067a = 0;
-        v_8++;
-        if (v_8 > SPRITES + 1)
+        g_nextSprite++;
+        if (g_nextSprite == SPRITES)
+            g_nextSprite = 0;
+        tries++;
+        if (tries > SPRITES + 1)
             goto L_06ae;
     }
 }
 
 /* 9:07c6 */
-void sub_9_07c6(Stage *a_6, Sprite *a_a)
+void Stage_MoveFirst(Stage *stage, Sprite *sprite)
 {
-    Sprite *v_6;
+    Sprite *oldFirst;
 
-    if (a_6->first != a_a) {
-        if (a_a->prev != NULL)
-            a_a->prev->next = a_a->next;
-        if (a_a->next != NULL)
-            a_a->next->prev = a_a->prev;
-        if (a_6->last == a_a)
-            a_6->last = a_a->prev;
-        a_a->prev = NULL;
-        a_a->next = NULL;
-        v_6 = a_6->first;
-        a_6->first = a_a;
-        if (v_6 != NULL) {
-            a_a->next = v_6;
-            v_6->prev = a_a;
+    if (stage->first != sprite) {
+        if (sprite->prev != NULL)
+            sprite->prev->next = sprite->next;
+        if (sprite->next != NULL)
+            sprite->next->prev = sprite->prev;
+        if (stage->last == sprite)
+            stage->last = sprite->prev;
+        sprite->prev = NULL;
+        sprite->next = NULL;
+        oldFirst = stage->first;
+        stage->first = sprite;
+        if (oldFirst != NULL) {
+            sprite->next = oldFirst;
+            oldFirst->prev = sprite;
         } else {
-            a_6->last = a_6->first = a_a;
+            stage->last = stage->first = sprite;
         }
     }
 }
 
 /* 9:08b2 */
-Sprite *sub_9_08b2(Stage *a_6, Sprite *a_a, i16 a_e)
+Sprite *Stage_Add(Stage *stage, Sprite *sprite, i16 last)
 {
-    Sprite *v_6;
+    Sprite *neighbour;
 
-    if (a_a == NULL)
-        a_a = sub_9_0695();
-    if (a_a != NULL) {
-        if (a_e != 0) {
-            v_6 = a_6->last;
-            a_6->last = a_a;
-            if (v_6 != NULL) {
-                a_a->prev = v_6;
-                v_6->next = a_a;
+    if (sprite == NULL)
+        sprite = Sprite_Alloc();
+    if (sprite != NULL) {
+        if (last != 0) {
+            neighbour = stage->last;
+            stage->last = sprite;
+            if (neighbour != NULL) {
+                sprite->prev = neighbour;
+                neighbour->next = sprite;
             } else {
-                a_6->last = a_6->first = a_a;
+                stage->last = stage->first = sprite;
             }
         } else {
-            v_6 = a_6->first;
-            a_6->first = a_a;
-            if (v_6 != NULL) {
-                a_a->next = v_6;
-                v_6->prev = a_a;
+            neighbour = stage->first;
+            stage->first = sprite;
+            if (neighbour != NULL) {
+                sprite->next = neighbour;
+                neighbour->prev = sprite;
             } else {
-                a_6->last = a_6->first = a_a;
+                stage->last = stage->first = sprite;
             }
         }
     }
-    return a_a;
+    return sprite;
 }
 
 /* 9:0988 */
-Sprite *sub_9_0988(Stage *a_6, Sprite *a_a, i16 a_e)
+Sprite *Stage_Insert(Stage *stage, Sprite *sprite, i16 place)
 {
-    Sprite *v_6;
+    Sprite *after;
 
-    if (a_a != NULL) {
-        v_6 = a_6->first;
-        while (a_e-- != 0 && v_6 != NULL)
-            v_6 = v_6->next;
-        if (v_6 == NULL)
-            return sub_9_08b2(a_6, a_a, 1);
-        if (a_a == NULL)
-            a_a = sub_9_0695();
-        if (a_a != NULL) {
-            a_a->prev = v_6->prev;
-            a_a->next = v_6;
-            v_6->prev = a_a;
-            if (a_6->first == v_6)
-                a_6->first = a_a;
+    if (sprite != NULL) {
+        after = stage->first;
+        while (place-- != 0 && after != NULL)
+            after = after->next;
+        if (after == NULL)
+            return Stage_Add(stage, sprite, 1);
+        if (sprite == NULL)
+            sprite = Sprite_Alloc();
+        if (sprite != NULL) {
+            sprite->prev = after->prev;
+            sprite->next = after;
+            after->prev = sprite;
+            if (stage->first == after)
+                stage->first = sprite;
             else
-                a_a->prev->next = a_a;
+                sprite->prev->next = sprite;
         }
     }
-    return a_a;
+    return sprite;
 }
 
 /* 9:0a60 */
-void sub_9_0a60(Stage *a_6, Sprite *a_a)
+void Stage_Unlink(Stage *stage, Sprite *sprite)
 {
-    if (a_a != NULL) {
-        if (a_6->first == a_a)
-            a_6->first = a_a->next;
-        if (a_6->last == a_a)
-            a_6->last = a_a->prev;
-        if (a_a->prev != NULL)
-            a_a->prev->next = a_a->next;
-        if (a_a->next != NULL)
-            a_a->next->prev = a_a->prev;
-        a_a->prev = NULL;
-        a_a->next = NULL;
+    if (sprite != NULL) {
+        if (stage->first == sprite)
+            stage->first = sprite->next;
+        if (stage->last == sprite)
+            stage->last = sprite->prev;
+        if (sprite->prev != NULL)
+            sprite->prev->next = sprite->next;
+        if (sprite->next != NULL)
+            sprite->next->prev = sprite->prev;
+        sprite->prev = NULL;
+        sprite->next = NULL;
     }
 }
 
 /* 9:0b13 */
-void sub_9_0b13(Stage *a_6, Sprite *a_a)
+void Stage_Remove(Stage *stage, Sprite *sprite)
 {
-    if (a_a != NULL) {
-        g_3fc0--;
-        a_a->f_76 = 0;
-        sub_9_0a60(a_6, a_a);
+    if (sprite != NULL) {
+        g_spriteCount--;
+        sprite->used = 0;
+        Stage_Unlink(stage, sprite);
     }
 }
 
 /* 9:0b44 */
-void sub_9_0b44(Sprite *a_6)
+void Sprite_UpdateRect(Sprite *sprite)
 {
-    i16 v_4;
+    i16 left;
 
-    if (a_6 != NULL) {
-        a_6->cur.rect = a_6->cur.f_14;
-        a_6->cur.rect.top += a_6->cur.pos.y + a_6->cur.f_0a;
-        a_6->cur.rect.bottom += a_6->cur.pos.y + a_6->cur.f_0a;
-        if (a_6->flip != 0) {
-            v_4 = a_6->f_44 - a_6->cur.f_08 - a_6->cur.f_14.right;
-            a_6->cur.rect.left += a_6->cur.pos.x + v_4;
-            a_6->cur.rect.right += a_6->cur.pos.x + v_4;
+    if (sprite != NULL) {
+        sprite->cur.rect = sprite->cur.box;
+        sprite->cur.rect.top += sprite->cur.pos.y + sprite->cur.dy;
+        sprite->cur.rect.bottom += sprite->cur.pos.y + sprite->cur.dy;
+        if (sprite->flip != 0) {
+            left = sprite->width - sprite->cur.dx - sprite->cur.box.right;
+            sprite->cur.rect.left += sprite->cur.pos.x + left;
+            sprite->cur.rect.right += sprite->cur.pos.x + left;
         } else {
-            a_6->cur.rect.left += a_6->cur.pos.x + a_6->cur.f_08;
-            a_6->cur.rect.right += a_6->cur.pos.x + a_6->cur.f_08;
+            sprite->cur.rect.left += sprite->cur.pos.x + sprite->cur.dx;
+            sprite->cur.rect.right += sprite->cur.pos.x + sprite->cur.dx;
         }
     }
 }
 
 /* 9:0bdf */
-void sub_9_0bdf(Stage *a_6, Sprite *a_a, i16 a_e, i16 a_10)
+void Sprite_MoveBy(Stage *stage, Sprite *sprite, i16 dx, i16 dy)
 {
-    if (a_e != 0 || a_10 != 0) {
-        a_a->cur.pos.x += a_e;
-        a_a->cur.pos.y += a_10;
-        a_a->f_4e = 1;
-        sub_9_0b44(a_a);
+    if (dx != 0 || dy != 0) {
+        sprite->cur.pos.x += dx;
+        sprite->cur.pos.y += dy;
+        sprite->redraw = 1;
+        Sprite_UpdateRect(sprite);
     }
 }
 
 /* 9:0c1b */
-i16 sub_9_0c1b(Sprite *a_6, Sprite *a_a, i16 *a_e)
+i16 Sprite_MouthTouches(Sprite *sprite, Sprite *other, i16 *area)
 {
-    RECT v_a;
-    RECT v_12;
+    RECT common;
+    RECT mouth;
 
-    v_12 = a_6->cur.rect;
-    if (a_6->flip != 0)
-        v_12.right -= (a_6->cur.f_14.right >> 2) * 3;
+    mouth = sprite->cur.rect;
+    if (sprite->flip != 0)
+        mouth.right -= (sprite->cur.box.right >> 2) * 3;
     else
-        v_12.left += (a_6->cur.f_14.right >> 2) * 3;
-    IntersectRect(&v_a, &v_12, &a_a->cur.rect);
-    *a_e = (v_a.bottom - v_a.top) * (v_a.right - v_a.left);
-    return *a_e != 0;
+        mouth.left += (sprite->cur.box.right >> 2) * 3;
+    IntersectRect(&common, &mouth, &other->cur.rect);
+    *area = (common.bottom - common.top) * (common.right - common.left);
+    return *area != 0;
 }
 
 /* 9:0cab */
-void sub_9_0cab(void *a_6)
+void Sprite_Show(void *sprite)
 {
-    *(i16 *)((char *)a_6 + 2) = 1;
-    *(i16 *)((char *)a_6 + 78) = 1;
+    *(i16 *)((char *)sprite + 2) = 1;
+    *(i16 *)((char *)sprite + 78) = 1;
 }
 
 /* 9:0cc8 */
-void sub_9_0cc8(void *a_6)
+void Sprite_Hide(void *sprite)
 {
-    *(i16 *)((char *)a_6 + 2) = 0;
-    *(i16 *)((char *)a_6 + 78) = 1;
+    *(i16 *)((char *)sprite + 2) = 0;
+    *(i16 *)((char *)sprite + 78) = 1;
 }

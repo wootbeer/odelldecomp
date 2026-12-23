@@ -1,5 +1,5 @@
 /* Odell Down Under: types, globals and functions, for the port.
-   A global's address is in its name (g_XXXX) or in the comment after it. */
+   A global's address in the original is in the comment after it. */
 #include <time.h>
 
 #include "win16.h"
@@ -13,21 +13,36 @@ typedef struct {
     DWORD score;
 } RulerEntry;             /* RULE.LST: three lists of ten */
 
+/* Fish.state, bits (0: idle)
+     0x000001 wandering            0x000800 cleaning another
+     0x000002 fleeing              0x001000 joining a school
+     0x000004 pursuing             0x002000 going to another screen
+     0x000008 after a painted      0x004000 going to clean another
+              thing, at target     0x008000 dying, on the screen shown
+     0x000010 attacking            0x020000 eating
+     0x000020 being cleaned        0x040000 taking a bite
+     0x000040 looking for a        0x080000 has bitten: Fish_Bite is next
+              cleaner              0x100000 the player, in control
+     0x000080 using its ability    0x200000 caught
+     0x000100 hidden               0x800000 being lured
+     0x000200 looking for a       0x1000000 the player, just put in the reef
+              hiding place
+     0x000400 dead, the slot is free */
 typedef struct {
-    u32 state;        /* what it is doing, bits */
+    u32 state;                  /* what it is doing, bits */
     u16 species;
     i16 other;                  /* prey, enemy, cleaner; 0xff none */
     i16 screen;                 /* 0-8 */
-    i16 custom;                 /* the player's Create-A-Fish species, or 0 */
+    i16 custom;                 /* the player: a Create-A-Fish's species, or 0; a fixed thing: its place */
     i16 next;                   /* the others on the same screen; 0xff none */
     i16 prev;
     i16 timer;
-    i16 f_12;
-    i16 f_14;
-    i16 f_16;
-    i16 f_18;
+    i16 fastSpeed;              /* this and the next three: copies of the species' */
+    i16 slowSpeed;
+    i16 speed;
+    i16 special;
     i16 health;                 /* 8000 is full */
-    i32 energy;                /* 10000 is full */
+    i32 energy;                 /* 10000 is full */
     POINT target;
     POINT pos;
     POINT last;
@@ -36,118 +51,119 @@ typedef struct {
 
 typedef struct {
     i16 eats[82];               /* what happens when it bites species n */
-    i16 f_0a4[82];
-    i16 f_148[82];
-    i16 f_1ec[82];
-    i16 special;
+    i16 whenAttacked[82];       /* by species n: 1 fights back, 2 flees, 3 hides, 4 special ability, 6 cleans */
+    i16 whenNear[82];           /* species n comes near: 1 hunts it, 2 flees, 3 hides, 4 special ability */
+    i16 specialOn[82];          /* what its ability does to species n: 1, 3 scares; 4 kills; 6 lures; 7 hurts */
+    i16 special;                /* 1 blade, 2 shock, 4 claws, 5 puffs up, 6 ink, 7 cleaner, 8 lure, 9 light,
+                                   10 sting, 11 sonic blast */
     i16 region;                 /* where it lives */
-    i16 f_294;
-    i16 speed;
-    i16 f_298;
+    i16 slowSpeed;              /* wandering */
+    i16 speed;                  /* chasing */
+    i16 fastSpeed;              /* attacking and fleeing */
     i16 length;
-    i16 f_29c;
-    i16 f_29e;
-    i16 f_2a0;
+    i16 schools;                /* follows its own kind */
+    i16 cleaner;                /* takes parasites from others */
+    i16 needsCleaning;          /* its health goes down */
     i16 active;                 /* 1 day, 2 night, 3 both */
-    i16 f_2a4;
+    i16 unused_2a4;
     u16 endurance;
-    i16 f_2a8;
-    i16 f_2aa;
-    u16 count;
-    i16 f_2ae;
-    struct Image *image;    /* the picture for the field guide */
-    u16 *frames;       /* the order its frames are shown in */
+    i16 camouflaged;            /* a fish on its way to hide does not see it */
+    i16 movement;               /* 0 swims, 1 stays in its region on the bottom, 2 does not move */
+    u16 count;                  /* how many at once */
+    i16 unused_2ae;
+    struct Image *image;        /* the picture for the field guide */
+    u16 *frames;                /* the order its frames are shown in */
     i16 loaded;
 } Species;
 
 typedef struct {                /* a frame of a picture */
-    i16 f_00;
+    i16 height;                 /* of the whole cell */
     i16 width;
-    u16 f_04;
-    i16 f_06;
-    i16 x;
+    u16 pitch;                  /* bytes from one stored row to the next */
+    i16 unused;
+    i16 x;                      /* where the stored pixels go in the cell */
     i16 y;
-    i16 f_0c;
-    i16 f_0e;
-    i16 w;
+    i16 left;
+    i16 top;
+    i16 w;                      /* the stored pixels */
     i16 h;
-    i32 bits;                  /* offset of its rows in the resource */
+    i32 bits;                   /* offset of its rows in the resource */
 } ImgFrame;
 
 typedef struct Image {          /* an IMAGE resource */
     i16 count;
-    i16 f_2;
+    i16 count2;
     ImgFrame frame[1];
 } Image;
 
 typedef struct {
-    i16 f_00;
-    i16 f_02;
+    i16 cell;                   /* which frame of the picture */
+    i16 shown;
     POINT pos;
-    i16 f_08;
-    i16 f_0a;
-    RECT rect;
-    RECT f_14;
+    i16 dx;                     /* where the pixels are in the cell */
+    i16 dy;
+    RECT rect;                  /* on the stage */
+    RECT box;                   /* 0, 0 and the size of the pixels */
 } Frame;
 
 struct Sprite {
-    Frame cur;
-    Frame old;
-    i16 *image;
-    Image *f_3c;
-    i16 f_40;
-    i16 f_42;
-    i16 f_44;
-    RECT f_46;
-    i16 f_4e;
+    Frame cur;                  /* now */
+    Frame old;                  /* as it was last drawn */
+    i16 *anims;                 /* where each animation starts in it, then the cells */
+    Image *image;
+    i16 centreX;                /* the creature's position in the cell */
+    i16 centreY;
+    i16 width;                  /* of the cell */
+    RECT dirty;                 /* what has to be drawn again */
+    i16 redraw;
     i16 species;
     i16 flip;
     i16 anim;
-    i16 f_56;
-    i16 f_58;
-    POINT reef;
+    i16 step;                   /* in anims */
+    i16 endStep;
+    POINT reef;                 /* its position in the reef */
     Fish *fish;
-    i16 slot;
-    i32 time;
-    i32 state;
-    i32 f_6c;
-    i16 f_70;
-    i16 f_72;
-    i16 f_74;
-    i16 f_76;
-    i16 f_78;
-    i16 f_7a;
+    i16 slot;                   /* of its creature */
+    i32 holdUntil;              /* does not turn up or down again before */
+    i32 state;                  /* the creature's when last looked at */
+    i32 nextStep;               /* when */
+    i16 once;                   /* goes when the animation is over */
+    i16 remove;
+    i16 deleted;
+    i16 used;
+    i16 cellOffset;             /* the flashlightfish lit up: other cells, until offsetUntil */
+    i16 offsetUntil;
     struct Sprite *next;
     struct Sprite *prev;
 };
 typedef struct Sprite Sprite;
 
 typedef struct {
-    i16 f_00;
-    char u_02[2];
-    RECT f_04;
+    i16 ready;
+    char unused_02[2];
+    RECT window;
     RECT rect;
-    RECT f_14;
-    i16 f_1c;
-    Image *f_1e[CORALS];
-    RECT f_5a[CORALS];
-    Sprite *first;
+    RECT unused_14;
+    i16 corals;                 /* parts of the painting in front of the creatures */
+    Image *coral[CORALS];
+    RECT coralRect[CORALS];
+    Sprite *first;              /* drawn first */
     Sprite *last;
 } Stage;
 
 typedef struct {
     Image *image;
-    i16 f_4;
-} Six;
+    i16 loaded;
+} TitleImage;
 
 typedef struct {                /* what is loaded of one species */
-    i16 *frames;            /* the animations, 2000 + species */
+    i16 *frames;                /* the animations, 2000 + species */
     HGLOBAL res;
-    Image *image;           /* 3000 + species */
-    i16 used;
+    Image *image;               /* 3000 + species */
+    i16 used;                   /* by how many sprites */
     i16 count;
-    i16 f_0e;
-    i16 f_10;
+    i16 unused;
+    i16 own;                    /* a Create-A-Fish */
 } SpriteRes;
 
 typedef struct {                /* one step of a figure on the title screen */
@@ -157,8 +173,8 @@ typedef struct {                /* one step of a figure on the title screen */
 } Step;
 
 typedef struct {
-    i16 f_0;
-    i16 image;                  /* into g_4328 */
+    i16 number;
+    i16 image;                  /* into g_titleImages */
     i16 frame;
     i16 flip;
 } Cell;
@@ -167,11 +183,11 @@ typedef struct {                /* a figure on the title screen */
     HGLOBAL res;
     RECT rect;
     i16 loaded;
-    i16 f_0c;
+    i16 unused;
 } Track;
 
 typedef struct {                /* an off-screen picture */
-    char u_000[0x3d6];
+    char unused_000[0x3d6];
     HGLOBAL handle;
     BITMAPINFOHEADER bmi;
     char colors[1024];
@@ -179,542 +195,547 @@ typedef struct {                /* an off-screen picture */
 } Dib;
 
 typedef struct {                /* PRODUCT.PF, written by MECC's Copy/Label Utility */
-    i16 f_00;
-    i16 f_02;
-    i16 f_04;
-    char f_06[12];
+    i16 unused_00;
+    i16 unused_02;
+    i16 labelled;               /* has the owner's name */
+    char unused_06[12];
     i16 major;
     i16 minor;
-    char f_16[41];
-    char f_3f[41];
-    char f_68[41];
-    char f_91[41];
+    char copyright[41];
+    char address[41];
+    char address2[41];
+    char phone[41];
     char owner[123];
-    char f_135[41];
+    char product[41];
 } Product;
 
-extern u16 g_47a6;
-extern Image *g_47a0;
-extern RECT *g_479c;        /* the sponges on this screen */
-extern i16 g_4788[10];
-extern i16 g_4774[10];
-extern i16 g_4772;
-extern i16 g_4770;
-extern i16 g_476e;
-extern RECT g_4726[3][3];
-extern i16 g_4714[3][3];
-extern i16 g_4712;
-extern Sprite *g_45e6[SPRITES];
-extern i32 g_45e2;
-extern u16 g_45d2;
-extern u16 g_45d0;
-extern u16 g_45ce;
-extern u16 g_45cc;
-extern Track *g_45c8;
-extern Step *g_454c[30];
-extern Cell *g_4548;
-extern i16 g_4546;
-extern i16 g_4544;
-extern Six g_4328[90];
-extern Image *g_4314[5];
-extern i16 g_4312;
-extern i16 g_4310;
-extern void *g_430c;
-extern i16 g_430a;
-extern i16 g_4308;
-extern RECT g_4300;
-extern POINT g_42fc;
-extern i16 g_42fa;
-extern i32 g_42f6;
-extern i32 g_42f2;
-extern i32 g_42ee;
-extern i32 g_42e6;
-extern u16 g_42e4;
-extern u16 g_42e2;
-extern RECT g_4152[50];
-extern RECT g_414a[1];
-extern RECT g_3fc2[49];
-extern i16 g_3fc0;
-extern RECT g_3d68[SPRITES];
-extern Sprite *g_3c3c[SPRITES];
-extern i16 *g_3c38;
-extern SpriteRes *g_3c34;
-extern Sprite g_1588[SPRITES];
-extern u16 g_1586;
-extern POINT *g_1582;
-extern u16 g_1580;
-extern u16 g_157e;
-extern u16 g_157c;
-extern i16 g_157a;
-extern i32 g_1576;
-extern i32 g_1572;
-extern i32 g_156e;
-extern i16 g_1564;
-extern i16 g_1562;
-extern POINT g_155e;
-extern Image *g_155a;
-extern Image *g_1556;
-extern u16 g_1554;
-extern Dib *g_1550;
-extern RECT g_1548;
-extern u16 *g_1544;
-extern i16 g_1542;
-extern POINT g_153e;
-extern i16 g_153c;
-extern i16 g_153a;
-extern u16 g_1538;
-extern u16 g_1536;
-extern u16 g_1534;
-extern LOGFONT g_1502;
-extern u16 g_1500;
-extern i16 g_14fe;
-extern u16 g_14fc;
-extern u16 g_14fa;
-extern u16 g_14f8;
-extern u16 g_14f6;
-extern i16 g_14f4;
-extern RECT g_1454[20];
-extern i16 g_142c[20];
-extern RECT g_1422;
-extern RECT g_141a;
-extern u16 g_0ef8;
-extern u16 g_0ef6;
-extern Species *g_0ef2;
-extern Fish *g_fish;        /* 0eee */
-extern u16 g_0eec;
-extern i16 g_firstOnScreen[10]; /* 0ed8 */
-extern u16 g_0ed6;
-extern i16 g_0ed4;
-extern u16 g_0ed2;
-extern u16 g_0ed0;
-extern u16 g_0ece;
-extern u16 g_0ecc;
-extern u16 g_0eca;
-extern i16 g_0ec8;
-extern u16 g_0ec6;
-extern u16 g_0ec4;
-extern u16 g_0ec2;
-extern POINT g_0ebe;
-extern i16 g_0ebc;
-extern u16 g_0eba;
-extern u16 g_0eb7;
-extern MCI_PLAY_PARMS g_0eab;
-extern u8 g_0eaa;
-extern i16 g_0ea8;
-extern i16 g_0ea6;
-extern OPENFILENAME g_0e5e;
-extern char g_0e0e[80];
-extern char g_0e00[14];
-extern u16 g_0dfe;
-extern u16 g_0dfc;
-extern i16 g_0dfa;
-extern i16 g_0dee[6];
-extern RECT g_0de6;
-extern Dib *g_0de2;
-extern Image *g_0dde;
-extern u16 g_0ddc;
-extern u16 *g_0dd8;
-extern u16 g_0dd6;
-extern u16 *g_0dd1;
-extern Image *g_0dcd;
-extern char g_0db4[25];
-extern i16 g_0db2;
-extern i16 g_0db0;
-extern RECT g_0da6;
-extern Image *g_0da2;
-extern Dib *g_0d9e;
-extern i16 g_0d9c;
-extern POINT g_0d98;
-extern i16 g_0d96;
-extern i16 g_0d94;
-extern u16 g_0d92;
-extern i16 g_0d90;
-extern i16 g_0d8e;
-extern RECT g_0d66[5];
-extern void *g_0d62;
-extern i16 g_0d60;
-extern i16 g_0d5e;
-extern u16 g_0d5c;
-extern u16 g_0d5a;
-extern i16 g_0d58;
-extern u16 *g_0d54;
-extern u16 g_0d52;
-extern char g_0d42[16];
-extern u16 g_0d40;
-extern char *g_0d3c;             /* RulerEntry[3][10] */
-extern i16 g_0d3a;
-extern u16 g_0d38;
-extern Dib *g_0d34;
-extern Image *g_0d30;
-extern i16 g_0d2e;
-extern i16 g_0d2c;
-extern i16 g_0d2a;
-extern i16 g_0d22[4];
-extern u16 g_0d20;
-extern u16 g_0d1e;
-extern RECT g_0d16;
-extern i16 g_0d14;
-extern i16 g_0d12;
-extern Dib *g_0d0e;
-extern Image *g_0d0a;
-extern u16 g_0d08;
-extern u16 g_0d06;
-extern u16 g_0d04;
-extern u16 g_0d02;
-extern char *g_0cfe;
-extern HWND g_hwnd;             /* 0cfc */
-extern u16 g_0cfa;
-extern i16 g_0cf8;
-extern i16 g_0cf6;
-extern i16 g_0cf4;
-extern Dib *g_0cf0;
-extern i16 g_0cee;
-extern i16 g_0cec;
-extern i16 g_0cea;
-extern i16 g_0ce8;
-extern i16 g_0ce6;
-extern i16 g_0ce4;
-extern u16 g_0ce2;
-extern u16 g_0ce0;
-extern u16 g_0cde;
-extern u16 g_0cdc;
-extern char g_0cc8[20];
-extern u16 g_0cc6;
-extern i32 g_0cc2;
-extern i32 g_0cbe;
-extern i16 g_0cb6[4];
-extern i16 g_0cb4;
-extern i16 g_0cb2;
-extern i16 g_0cb0;
-extern u16 g_0cae;
-extern i16 g_0cac;
-extern Image *g_0ca6;
-extern i16 g_0ca4;
-extern u16 g_0ca2;
-extern u16 g_0ca0;
-extern u16 g_0c9e;
-extern u16 g_0c9c;
-extern u16 g_0c9a;
-extern i16 g_0c98;
-extern i16 g_0c96;
-extern i16 g_0c94;
-extern i16 g_0786;
-extern Stage *g_stage;      /* 0782 */
-extern i32 g_06bc;
-extern RECT g_06b4;
-extern i16 g_06b2;
-extern POINT g_0680;
-extern i16 g_067e;
-extern i16 g_067c;
-extern i16 g_067a;
-extern i16 g_065a;
-extern i16 g_0610;
-extern i16 g_060e;
-extern i16 g_060c;
-extern i32 g_0608;
-extern void *g_0574;
-extern void *g_0570;
-extern RECT *g_056c;
-extern i16 g_056a;
-extern i16 g_0568;
-extern i16 g_0566;
-extern i16 g_0564;
-extern i16 g_0562;
-extern u16 g_0560;
-extern POINT g_0534[11];
-extern POINT g_051c[6];
-extern POINT g_0508[5];
-extern POINT g_04d8[12];
-extern RECT g_0438[20];
-extern i32 g_0348[60];
-extern i16 g_0346;
-extern i16 g_0344;
-extern i32 g_0330;
-extern char *g_022e[5];
-extern i16 g_0178[5];
-extern i16 g_0172[3];
-extern u16 g_0094;
-extern i32 g_0056;
+extern u16 g_spongeRectsRes;            /* 47a6 */
+extern Image *g_spongeImage;            /* 47a0 */
+extern RECT *g_spongeRects;             /* 479c */ /* the sponges on this screen */
+extern i16 g_spongeSlot[10];            /* 4788 */
+extern i16 g_spongeStage[10];           /* 4774 */ /* 0-3, how much is eaten */
+extern i16 g_spongeCount;               /* 4772 */
+extern i16 g_gridY;                     /* 4770 */
+extern i16 g_gridX;                     /* 476e */
+extern RECT g_gridRects[3][3];          /* 4726 */
+extern i16 g_gridScreens[3][3];         /* 4714 */
+extern i16 g_needsPaint;                /* 4712 */ /* a new screen that has not been painted yet */
+extern Sprite *g_targets[SPRITES];      /* 45e6 */ /* sprites of creatures being hunted, drawn behind */
+extern i32 g_unset_45e2;                /* 45e2 */ /* never set, so what it asks for never happens */
+extern u16 g_attRes;                    /* 45d2 */ /* ATTRES.DLL */
+extern u16 g_titleCellsMem;             /* 45d0 */
+extern u16 g_titleTracksMem;            /* 45ce */
+extern u16 g_titleFont;                 /* 45cc */
+extern Track *g_titleTracks;            /* 45c8 */
+extern Step *g_titleSteps[30];          /* 454c */
+extern Cell *g_titleCells;              /* 4548 */
+extern i16 g_titlePart;                 /* 4546 */ /* 0-2, which creatures or which rulers */
+extern i16 g_titleChange;               /* 4544 */ /* 1: go to the other of the two displays */
+extern TitleImage g_titleImages[90];    /* 4328 */
+extern Image *g_titleFronts[5];         /* 4314 */ /* parts of the logo and the bottom drawn over the creatures */
+extern i16 g_titleStep;                 /* 4312 */
+extern i16 g_titleLastStep;             /* 4310 */
+extern void *g_banner;                  /* 430c */
+extern i16 g_bannerLoaded;              /* 430a */
+extern i16 g_bannerUp;                  /* 4308 */
+extern RECT g_bannerRect;               /* 4300 */
+extern POINT g_bannerPos;               /* 42fc */
+extern i16 g_bannerCell;                /* 42fa */ /* "Reef Rulers", which rises to the top */
+extern i32 g_rulersUntil;               /* 42f6 */
+extern i32 g_unread_42f2;               /* 42f2 */
+extern i32 g_unread_42ee;               /* 42ee */
+extern i32 g_scoreShown;                /* 42e6 */
+extern u16 g_dirtyCount;                /* 42e4 */
+extern u16 g_mergedCount;               /* 42e2 */
+extern RECT g_dirty[50];                /* 4152 */ /* rectangles */
+extern RECT g_unused_414a[1];           /* 414a */
+extern RECT g_merged[49];               /* 3fc2 */ /* rectangles */
+extern i16 g_spriteCount;               /* 3fc0 */
+extern RECT g_drawn[SPRITES];           /* 3d68 */ /* rectangles to show */
+extern Sprite *g_gone[SPRITES];         /* 3c3c */ /* sprites to remove after drawing */
+extern i16 *g_animTimes;                /* 3c38 */ /* least and most time per step, by species and animation */
+extern SpriteRes *g_spriteRes;          /* 3c34 */
+extern Sprite g_sprites[SPRITES];       /* 1588 */
+extern u16 g_animTimesRes;              /* 1586 */
+extern POINT *g_centres;                /* 1582 */
+extern u16 g_centresRes;                /* 1580 */
+extern u16 g_spriteResMem;              /* 157e */
+extern u16 g_stageMem;                  /* 157c */
+extern i16 g_screenShown;               /* 157a */ /* 0-8, or 10 */
+extern i32 g_bonusTotal;                /* 1576 */
+extern i32 g_bonusScore;                /* 1572 */
+extern i32 g_bonusLeft;                 /* 156e */
+extern i16 g_playerAnim;                /* 1564 */
+extern i16 g_playerFlip;                /* 1562 */ /* kept from one screen to the next */
+extern POINT g_mouse;                   /* 155e */
+extern Image *g_guideWater;             /* 155a */ /* picture, for what swims */
+extern Image *g_guideBottom;            /* 1556 */ /* picture, for what lives on the bottom */
+extern u16 g_infoRes;                   /* 1554 */ /* INFORES.DLL */
+extern Dib *g_guideDib;                 /* 1550 */
+extern RECT g_guideRect;                /* 1548 */
+extern u16 *g_guideSpecies;             /* 1544 */ /* guide number -> species */
+extern i16 g_guideFish;                 /* 1542 */ /* species, or -1 */
+extern POINT g_guidePos;                /* 153e */
+extern i16 g_guideFlip;                 /* 153c */
+extern i16 g_guideTurning;              /* 153a */
+extern u16 g_guideStep;                 /* 1538 */
+extern u16 g_guideSpeciesRes;           /* 1536 */
+extern u16 g_guideFont;                 /* 1534 */
+extern LOGFONT g_guideLogFont;          /* 1502 */
+extern u16 g_guideBrush;                /* 1500 */
+extern i16 g_guideWait;                 /* 14fe */
+extern u16 g_pntRes;                    /* 14fc */ /* PNTRES.DLL */
+extern u16 g_paintedRectsRes;           /* 14fa */
+extern u16 g_paintedFirstRes;           /* 14f8 */
+extern u16 g_paintedKindsRes;           /* 14f6 */
+extern i16 g_paintedCount;              /* 14f4 */
+extern RECT g_paintedBounds[20];        /* 1454 */
+extern i16 g_paintedRectCount[20];      /* 142c */
+extern RECT g_infoRect;                 /* 1422 */
+extern RECT g_infoIconRect;             /* 141a */
+extern u16 g_speciesMem;                /* 0ef8 */
+extern u16 g_fishMem;                   /* 0ef6 */
+extern Species *g_species;              /* 0ef2 */
+extern Fish *g_fish;                    /* 0eee */
+extern u16 g_creatures;                 /* 0eec */ /* how many */
+extern i16 g_firstOnScreen[10];         /* 0ed8 */
+extern u16 g_speedDivisor;              /* 0ed6 */
+extern i16 g_restockPredators;          /* 0ed4 */
+extern u16 g_nearCleaner;               /* 0ed2 */
+extern u16 g_nearSchool;                /* 0ed0 */ /* one of its own kind, or an anemonefish's anemone */
+extern u16 g_nearPrey;                  /* 0ece */
+extern u16 g_nearAttacker;              /* 0ecc */
+extern u16 g_nearNoticed;               /* 0eca */
+extern i16 g_targetDistance;            /* 0ec8 */
+extern u16 g_nearest;                   /* 0ec6 */
+extern u16 g_nearestDistance;           /* 0ec4 */
+extern u16 g_nearInfested;              /* 0ec2 */ /* what Fish_LookAround found: slots, 255 none */
+extern POINT g_posBefore;               /* 0ebe */
+extern i16 g_reefDayNight;              /* 0ebc */
+extern u16 g_updating;                  /* 0eba */ /* slot, in Reef_Tick */
+extern u16 g_musicDevice;               /* 0eb7 */
+extern MCI_PLAY_PARMS g_musicPlay;      /* 0eab */
+extern u8 g_tune;                       /* 0eaa */
+extern i16 g_musicPlaying;              /* 0ea8 */
+extern i16 g_sound;                     /* 0ea6 */
+extern OPENFILENAME g_fileDialog;       /* 0e5e */
+extern char g_saveFile[80];             /* 0e0e */
+extern char g_saveTitle[14];            /* 0e00 */
+extern u16 g_infoButton;                /* 0dfe */
+extern u16 g_pageNames;                 /* 0dfc */ /* INFORES.DLL */
+extern i16 g_glossaryPage;              /* 0dfa */
+extern i16 g_glossaryText[6];           /* 0dee */
+extern RECT g_glossaryRect;             /* 0de6 */
+extern Dib *g_glossaryDib;              /* 0de2 */
+extern Image *g_glossaryImage;          /* 0dde */
+extern u16 g_glossaryLib;               /* 0ddc */ /* INFORES.DLL */
+extern u16 *g_pageList;                 /* 0dd8 */
+extern u16 g_pageListRes;               /* 0dd6 */
+extern u16 *g_ownFrames;                /* 0dd1 */
+extern Image *g_ownImage;               /* 0dcd */
+extern char g_numberText[25];           /* 0db4 */
+extern i16 g_sizesLeft;                 /* 0db2 */
+extern i16 g_abilitiesLeft;             /* 0db0 */ /* how many of them there are points for */
+extern RECT g_ownRect;                  /* 0da6 */
+extern Image *g_ownBackdrop;            /* 0da2 */
+extern Dib *g_ownDib;                   /* 0d9e */
+extern i16 g_ownLoaded;                 /* 0d9c */ /* the shape loaded, or -1 */
+extern POINT g_ownPos;                  /* 0d98 */
+extern i16 g_ownFlip;                   /* 0d96 */
+extern i16 g_ownTurning;                /* 0d94 */
+extern u16 g_ownStep;                   /* 0d92 */
+extern i16 g_unread_0d90;               /* 0d90 */
+extern i16 g_colourPicked;              /* 0d8e */
+extern RECT g_colourRects[5];           /* 0d66 */
+extern void *g_colours;                 /* 0d62 */ /* picture: a row of colours for each choice */
+extern i16 g_pointsTotal;               /* 0d60 */
+extern i16 g_pointsUsed;                /* 0d5e */
+extern u16 g_pickNames;                 /* 0d5c */ /* INFORES.DLL */
+extern u16 g_pickCancelled;             /* 0d5a */ /* the fish shown when Cancel was pressed */
+extern i16 g_pickCount;                 /* 0d58 */
+extern u16 *g_pickList;                 /* 0d54 */ /* how many, then their numbers in the guide */
+extern u16 g_pickListRes;               /* 0d52 */
+extern char g_rulerName[16];            /* 0d42 */
+extern u16 g_rulersMem;                 /* 0d40 */
+extern char *g_rulers;                  /* 0d3c */ /* RulerEntry[3][10] */
+extern i16 g_rulerListShown;            /* 0d3a */
+extern u16 g_splashBrush;               /* 0d38 */
+extern Dib *g_splashDib;                /* 0d34 */
+extern Image *g_splashImage;            /* 0d30 */
+extern i16 g_helpTitle;                 /* 0d2e */ /* its first string */
+extern i16 g_helpPages;                 /* 0d2c */
+extern i16 g_helpPage;                  /* 0d2a */
+extern i16 g_helpText[4];               /* 0d22 */
+extern u16 g_introText;                 /* 0d20 */
+extern u16 g_aboutBrush;                /* 0d1e */
+extern RECT g_aboutRect;                /* 0d16 */
+extern i16 g_aboutEndLine;              /* 0d14 */
+extern i16 g_aboutFirstLine;            /* 0d12 */
+extern Dib *g_aboutDib;                 /* 0d0e */
+extern Image *g_aboutImage;             /* 0d0a */
+extern u16 g_oldPalette;                /* 0d08 */
+extern u16 g_instance;                  /* 0d06 */
+extern u16 g_dataRes;                   /* 0d04 */ /* DATARES.DLL */
+extern u16 g_fishRes;                   /* 0d02 */ /* FISHRES.DLL */
+extern char *g_appName;                 /* 0cfe */
+extern HWND g_hwnd;                     /* 0cfc */
+extern u16 g_smallFont;                 /* 0cfa */
+extern i16 g_musicOn;                   /* 0cf8 */
+extern i16 g_soundOn;                   /* 0cf6 */
+extern i16 g_verbose;                   /* 0cf4 */ /* messages about what the player bites */
+extern Dib *g_screenDib;                /* 0cf0 */ /* everything is drawn on it first */
+extern i16 g_ownColour;                 /* 0cee */
+extern i16 g_ownDayNight;               /* 0cec */
+extern i16 g_ownModel;                  /* 0cea */ /* the species it lives as */
+extern i16 g_ownSpecial;                /* 0ce8 */ /* as Species.special */
+extern i16 g_ownAbility;                /* 0ce6 */
+extern i16 g_ownSize;                   /* 0ce4 */
+extern u16 g_ownShape;                  /* 0ce2 */
+extern u16 g_ownAgility;                /* 0ce0 */
+extern u16 g_ownEndurance;              /* 0cde */
+extern u16 g_ownSpeed;                  /* 0cdc */
+extern char g_ownName[20];              /* 0cc8 */
+extern u16 g_extras;                    /* 0cc6 */ /* bits: painted extras on screens 0 and 8 */
+extern i32 g_goal;                      /* 0cc2 */
+extern i32 g_score;                     /* 0cbe */
+extern i16 g_challengeFish[4];          /* 0cb6 */ /* Challenge: the four fish; Tournament: [0] is how many there are */
+extern i16 g_fishNumber;                /* 0cb4 */ /* how many fish the player has had in this game */
+extern i16 g_dayNight;                  /* 0cb2 */ /* 1 day, 2 night */
+extern i16 g_gameKind;                  /* 0cb0 */ /* 0 Practice, 1 Challenge, 2 Tournament, 3 Create-A-Fish */
+extern u16 g_imgRes;                    /* 0cae */ /* IMGRES.DLL */
+extern i16 g_mode;                      /* 0cac */ /* 0 title, 1 Reef Rulers display, 2 playing, 3 paused,
+    4 info window, 5 minimised */
+extern Image *g_backdrop;               /* 0ca6 */
+extern i16 g_metric;                    /* 0ca4 */
+extern u16 g_cursorArrow;               /* 0ca2 */
+extern u16 g_cursorHidden;              /* 0ca0 */
+extern u16 g_cursorInfo;                /* 0c9e */
+extern u16 g_cursorPlay;                /* 0c9c */
+extern u16 g_cursor;                    /* 0c9a */
+extern i16 g_quitAsked;                 /* 0c98 */ /* Cancel in Pick a Fish between two fish */
+extern i16 g_modeBefore;                /* 0c96 */ /* before it was minimised */
+extern i16 g_rulerListPicked;           /* 0c94 */
+extern i16 g_targetCount;               /* 0786 */
+extern Stage *g_stage;                  /* 0782 */
+extern i32 g_titleNext;                 /* 06bc */ /* time of its next step */
+extern RECT g_windowRect;               /* 06b4 */
+extern i16 g_titleDelay;                /* 06b2 */
+extern POINT g_gridShown;               /* 0680 */ /* the screen marked on the status bar's little map */
+extern i16 g_healthShown;               /* 067e */
+extern i16 g_energyShown;               /* 067c */
+extern i16 g_nextSprite;                /* 067a */ /* where to look for a free one */
+extern i16 g_goalSet;                   /* 065a */
+extern i16 g_moveY;                     /* 0610 */
+extern i16 g_moveX;                     /* 060e */
+extern i16 g_healthWarned;              /* 060c */
+extern i32 g_drainedAt;                 /* 0608 */ /* when moving last cost energy */
+extern void *g_paintedKinds;            /* 0574 */
+extern void *g_paintedFirst;            /* 0570 */ /* how many things, then the first rectangle of each */
+extern RECT *g_paintedRects;            /* 056c */
+extern i16 g_ownSpecies;                /* 056a */ /* the species it lives as */
+extern i16 g_ownFish;                   /* 0568 */ /* the player's fish is a Create-A-Fish */
+extern i16 g_killer;                    /* 0566 */ /* species */
+extern i16 g_deathCause;                /* 0564 */ /* a number like g_biteResult, or 28 starved, 29 infected */
+extern i16 g_bitten;                    /* 0562 */ /* what species it was */
+extern u16 g_biteResult;                /* 0560 */ /* of the player's bite, Species.eats; +100 when it is to be shown */
+extern POINT g_coralPlaces[11];         /* 0534 */
+extern POINT g_algaePlaces[6];          /* 051c */
+extern POINT g_grassPlaces[5];          /* 0508 */
+extern POINT g_spongePlaces[12];        /* 04d8 */
+extern RECT g_regions[20];              /* 0438 */ /* where species live */
+extern i32 g_hidingPlaces[60];          /* 0348 */ /* POINTs */
+extern i16 g_reefReady;                 /* 0346 */
+extern i16 g_hidingPlaceCount;          /* 0344 */
+extern i32 g_musicPosition;             /* 0330 */ /* where the music goes on */
+extern char *g_fileFilter[5];           /* 022e */
+extern i16 g_abilityCost[5];            /* 0178 */
+extern i16 g_sizeCost[3];               /* 0172 */
+extern u16 g_palette;                   /* 0094 */
+extern i32 g_activatedAt;               /* 0056 */ /* when the window became active */
 
-i16  WinMain(HINSTANCE, HINSTANCE, LPSTR, i16);
+i16  WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR cmdLine, i16 show);
 Species *Species_Get(i16 species);
 Fish *Fish_Get(i16 slot);
 void *Res_Lock(HINSTANCE inst, LPSTR id, LPSTR type);
 
-void sub_7_03aa(POINT *, i16);
-void sub_7_0458(POINT *);
-void sub_7_0a03(i16, POINT *, char *, char *);
-i16 sub_7_0cea(POINT *);
-i16 sub_7_0d86(POINT *);
-void sub_8_04a4(POINT *, i16);
-i16 sub_11_0000(RECT *);
-void sub_11_0012(POINT *);
-i16 sub_11_1466(POINT *, i16 *);
-i16 sub_11_0e30(Fish *, Sprite *, i32);
-void sub_11_0ee3(Sprite *);
-i16 sub_11_0f80(Fish *, Sprite *, i32);
-Sprite *sub_8_1605(Stage *, i16 species, POINT at, i16, i16, i16 flip);
+void Info_ShowAt(POINT *at, i16 slot);
+void Info_ShowSponge(POINT *at);
+void Info_Draw(i16 hwnd, POINT *at, char *name, char *doing);
+i16 Stage_SlotAt(POINT *at);
+i16 Painted_At(POINT *at);
+void Player_AttackPainted(POINT *at, i16 kind);
+i16 Rect_IsHidden(RECT *rect);
+void Stage_Click(POINT *at);
+i16 Sponge_At(POINT *at, i16 *slot);
+i16 Sprite_MustTurn(Fish *fish, Sprite *sprite, i32 state);
+void Sprite_SquirtInk(Sprite *sprite);
+i16 Sprite_StartSpecial(Fish *fish, Sprite *sprite, i32 state);
+Sprite *Sprite_New(Stage *stage, i16 species, POINT at, i16 flip, i16 unused, i16 last);
 void Sound_Play(i16 id);
 
 
-i16 sub_2_0e19(Dib *, Image *, i16 frame, i16, i16, i16, i16, i16, i16, i16, i16 flip);
-i16 sub_2_10cd(Image *, i16, Image *, i16 frame, i16, i16, i16, i16, i16 x, i16 y, i16, i16);
-i16 Dib_Show(HDC, Dib *, i16, i16, i16, i16, i16, i16);
-Dib *Dib_Create(i16, i16);
-void Dib_Free(Dib *);
-i16 Img_CellHeight(Image *, i16);
-i16 Img_CellWidth(Image *, i16);
-void sub_5_0fde(void *, i32, i32, void *, i32, i32, i32, i32, i32, i32);
-void sub_5_105c(void *, i32, i32, void *, i32, i32, i32, i32, i32, i32, i16);
-void sub_5_110b(void *, i32, i32, void *, i32, i32, i32, i32, i32, i32, i16);
-void sub_5_11bd(void *, i32, i32, void *, i32, i32, i32, i32, i32, i32, i16);
-void Stage_Draw(Stage *, Dib *, Image *, HDC, i16, RECT *);
-i16 sub_9_0000(Stage *, RECT *);
-i16 sub_11_1500(Dib *, Sprite *);
+i16 Img_Draw(Dib *dib, Image *img, i16 cell, i16 srcX, i16 srcY, i16 w, i16 h, i16 x, i16 y, i16 clear, i16 flip);
+i16 Img_DrawOnImage(Image *onto, i16 ontoCell, Image *img, i16 cell, i16 srcX, i16 srcY, i16 w, i16 h, i16 x, i16 y,
+    i16 clear, i16 flip);
+i16 Dib_Show(HDC dc, Dib *dib, i16 srcX, i16 srcY, i16 x, i16 y, i16 w, i16 h);
+Dib *Dib_Create(i16 w, i16 h);
+void Dib_Free(Dib *dib);
+i16 Img_CellHeight(Image *img, i16 cell);
+i16 Img_CellWidth(Image *img, i16 cell);
+void Blit_Copy(void *src, i32 srcX, i32 srcY, void *dst, i32 dstX, i32 dstY, i32 srcW, i32 dstW, i32 w, i32 h);
+void Blit_Draw(void *src, i32 srcX, i32 srcY, void *dst, i32 dstX, i32 dstY, i32 srcW, i32 dstW, i32 w, i32 h,
+    i16 clear);
+void Blit_DrawFlipped(void *src, i32 srcX, i32 srcY, void *dst, i32 dstX, i32 dstY, i32 srcW, i32 dstW, i32 w, i32 h,
+    i16 clear);
+void Blit_DrawDown(void *src, i32 srcX, i32 srcY, void *dst, i32 dstX, i32 dstY, i32 srcW, i32 dstW, i32 w, i32 h,
+    i16 clear);
+void Stage_Draw(Stage *stage, Dib *dib, Image *backdrop, HDC dc, i16 whole, RECT *area);
+i16 Stage_Init(Stage *stage, RECT *rect);
+i16 Sprite_Draw(Dib *dib, Sprite *sprite);
 
 
 
 /* the rest of the globals and functions */
-LRESULT  MainWndProc(HWND, UINT, WPARAM, LPARAM);
-void App_Cleanup(i16);
+LRESULT  MainWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam);
+void App_Cleanup(i16 mode);
 i32 Time_Ticks60(void);
-void *sub_2_08bd(i16);
-void *sub_2_08f5(i16);
-void sub_2_092d(i16);
-i16 App_RegisterClass(i16);
-i16 App_CreateWindow(i16, i16);
-i16 Pal_Load(i16, i16, i16);
-i16 Pal_Free(i16);
-void Res_Free(void *);
-void Img_GetOrigin(Image *, i16, i16 *);
-void Img_GetRect(Image *, i16, i16 *);
-i16 sub_2_14b8(Dib *);
-void sub_2_160e(i16, i16);
-BOOL sub_2_16b1(HWND, UINT, WPARAM, LPARAM);
-BOOL DlgIntroduction(HWND, UINT, WPARAM, LPARAM);
-BOOL DlgHelp(HWND, UINT, WPARAM, LPARAM);
-BOOL DlgSplash(HWND, UINT, WPARAM, LPARAM);
-void sub_2_1eae(i16);
-BOOL DlgReefRulers(HWND, UINT, WPARAM, LPARAM);
-void sub_3_0191(i16, i16);
-void sub_3_01fd(i16, i16);
-i16 sub_3_025c(void);
-void sub_3_02e7(void);
-i16 sub_3_0315(void);
-void sub_3_0342(i16, i16);
-void sub_3_03b1(i16, i16);
-i16 sub_3_0450(DWORD, i16);
-void sub_3_04de(DWORD, i16, char *);
-void sub_3_0597(void);
-char *sub_3_060a(i16);
-i16 sub_3_062e(DWORD, i16, char *);
-i16 sub_3_0742(i16, i16, i16, DWORD, i16);
-BOOL DlgCongratulations(HWND, UINT, WPARAM, LPARAM);
-BOOL DlgEnterName(HWND, UINT, WPARAM, LPARAM);
-BOOL DlgPickRulerList(HWND, UINT, WPARAM, LPARAM);
-void sub_3_09c7(i16, i16, RECT *);
-i16 sub_3_0c88(i32, i16);
-BOOL DlgPickAFish(HWND, UINT, WPARAM, LPARAM);
-void sub_3_105e(i16, void *);
-void sub_3_10d0(DRAWITEMSTRUCT *, u16 *);
-BOOL DlgCreateAFish(HWND, UINT, WPARAM, LPARAM);
-void sub_4_0842(void);
-void sub_4_0909(DRAWITEMSTRUCT *);
-i16 sub_4_0b10(i16, i16);
-void sub_4_0cc5(i16);
-void sub_4_0cf4(i16);
-void sub_4_0d32(i16, void *);
-void sub_4_0de1(i16);
-i16 sub_4_0f54(void);
-void sub_4_0ffb(void);
-void sub_4_1156(void);
-void sub_4_11b1(i16, i16, Image *);
-void sub_4_134c(Image *, Image *, i16);
-BOOL DlgFieldGuide(HWND, UINT, WPARAM, LPARAM);
-BOOL DlgFieldGuidePage(HWND, UINT, WPARAM, LPARAM);
-BOOL DlgGlossary(HWND, UINT, WPARAM, LPARAM);
-void Game_StartFish(i16);
-i16 Game_New(i16, i16);
-i16 sub_5_030a(i16);
-void Game_End(i16);
-i16 Game_Save(i16, i16);
-i16 Game_Load(i16);
-void sub_5_08c1(HWND, char *, char *);
-void sub_5_0912(i16);
-i16 sub_5_096e(i16);
-i16 sub_5_09aa(i16);
-i32 sub_5_09e0(i16);
-i16 sub_5_0a37(void);
-i16 sub_5_0ab7(void);
-BOOL DlgChooseGame(HWND, UINT, WPARAM, LPARAM);
-void sub_5_0c44(void);
+void *Mem_Lock(i16 handle);
+void *Mem_LockResource(i16 handle);
+void Cursor_Show(i16 cursor);
+i16 App_RegisterClass(i16 instance);
+i16 App_CreateWindow(i16 instance, i16 show);
+i16 Pal_Load(i16 id, i16 unused, i16 dc);
+i16 Pal_Free(i16 dc);
+void Res_Free(void *p);
+void Img_GetOrigin(Image *img, i16 cell, i16 *origin);
+void Img_GetRect(Image *img, i16 cell, i16 *rect);
+i16 Dib_CreateDC(Dib *dib);
+void Help_Command(i16 hwnd, i16 command);
+BOOL DlgAbout(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam);
+BOOL DlgIntroduction(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam);
+BOOL DlgHelp(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam);
+BOOL DlgSplash(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam);
+void Dlg_Centre(i16 dlg);
+BOOL DlgReefRulers(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam);
+void Rulers_SelectLine(i16 dlg, i16 line);
+void Rulers_ShowList(i16 dlg, i16 list);
+i16 Rulers_Load(void);
+void Rulers_Clear(void);
+i16 Rulers_Unload(void);
+void Rulers_FillListbox(i16 dlg, i16 list);
+void Rulers_ReadListbox(i16 dlg, i16 list);
+i16 Rulers_IsHighScore(DWORD score, i16 list);
+void Rulers_SaveScore(DWORD score, i16 list, char *name);
+void Rulers_Save(void);
+char *Rulers_GetList(i16 list);
+i16 Rulers_Insert(DWORD score, i16 list, char *name);
+i16 Rulers_AddScore(i16 inst, i16 hwnd, i16 list, DWORD score, i16 how);
+BOOL DlgCongratulations(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam);
+BOOL DlgEnterName(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam);
+BOOL DlgPickRulerList(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam);
+void Rulers_DrawList(i16 dc, i16 list, RECT *rect);
+i16 Rulers_Rank(i32 score, i16 perRank);
+BOOL DlgPickAFish(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam);
+void PickFish_Done(i16 dlg, void *list);
+void PickFish_DrawItem(DRAWITEMSTRUCT *item, u16 *list);
+BOOL DlgCreateAFish(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam);
+void CreateFish_LoadForGame(void);
+void CreateFish_DrawItem(DRAWITEMSTRUCT *item);
+i16 CreateFish_CountPoints(i16 dlg, i16 total);
+void CreateFish_Show(i16 dlg);
+void CreateFish_Paint(i16 dc);
+void CreateFish_ChangeShape(i16 dlg, void *colours);
+void CreateFish_Animate(i16 dlg);
+i16 CreateFish_Shape(void);
+void CreateFish_Layout(void);
+void CreateFish_Free(void);
+void CreateFish_DrawColour(i16 n, i16 dc, Image *colours);
+void CreateFish_Recolour(Image *img, Image *colours, i16 colour);
+BOOL DlgFieldGuide(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam);
+BOOL DlgFieldGuidePage(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam);
+BOOL DlgGlossary(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam);
+void Game_StartFish(i16 species);
+i16 Game_New(i16 hwnd, i16 command);
+i16 Game_PickFish(i16 hwnd);
+void Game_End(i16 how);
+i16 Game_Save(i16 hwnd, i16 command);
+i16 Game_Load(i16 hwnd);
+void File_Message(HWND hwnd, char *format, char *name);
+void File_InitDialog(i16 hwnd);
+i16 File_AskOpen(i16 hwnd);
+i16 File_AskSave(i16 hwnd);
+i32 File_Size(i16 file);
+i16 File_Read(void);
+i16 File_Write(void);
+BOOL DlgChooseGame(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam);
+void Sound_Stop(void);
 i16 Music_Pump(void);
 void Music_Init(void);
 void Music_Stop(void);
 void Music_Start(void);
-void Music_Select(i16);
-i32 sub_5_0e1a(u16, u8);
-i32 sub_5_0f2c(void);
-i32 sub_5_0f90(void);
-void sub_6_0000(void);
-void Reef_Init(i16, i16);
-void sub_6_0067(void);
-Fish *sub_6_0082(void);
-void Reef_Attach(Fish *);
+void Music_Select(i16 tune);
+i32 Music_Open(u16 hwnd, u8 tune);
+i32 Music_Repeat(void);
+i32 Music_Close(void);
+void Reef_Nothing(void);
+void Reef_Init(i16 species, i16 dayNight);
+void Reef_Close(void);
+Fish *Reef_FishToSave(void);
+void Reef_Attach(Fish *saved);
 void Reef_Tick(void);
-void Fish_Update(i16);
-void sub_6_0c53(i16, i16);
-void sub_6_0d08(i16, i16);
-void sub_6_0e1c(i16, i16);
-void sub_6_0e6f(i16);
-void Fish_Bite(i16, i16);
-void sub_6_1486(i16, i16);
-void Fish_Remove(i16);
-i16 sub_6_15f5(i16);
-void sub_6_16a9(i16, i16);
-void sub_6_1729(i16, i16);
-void sub_6_1771(i16, i16, i16);
-void sub_6_1839(i16, i16);
-void sub_6_1d6b(i16);
-void sub_6_1e8d(i16, i16);
-void sub_6_1ed7(i16, i16);
-void sub_6_1f21(i16, i16);
-void sub_6_1f6b(i16, i16);
-void sub_6_1fb5(i16, i16);
-void sub_6_2059(i16);
-void Fish_SetIdle(i16);
-void Fish_UpdateScreen(i16);
-void Reef_WrapPoint(POINT *);
-void sub_6_2494(i16, POINT, i16);
-void sub_6_25d3(i16, i16, u16);
-void sub_6_268b(i16, i16, i16);
-i16 sub_6_26f9(i16, i16);
-void sub_6_27a8(i16, POINT, i16);
-void sub_6_27e5(i16, u16);
-Species *sub_6_286f(i16);
-void sub_6_2911(i16, char, char);
-i16 Reef_Distance(POINT, POINT);
-i16 sub_6_2a3c(i16, i16, i16);
-POINT sub_6_2ad9(i16);
-i16 sub_6_2b80(i16, i16);
-char sub_6_2bf9(i16, i16);
-void sub_6_2c88(i16);
-void Reef_Populate(i16, i16);
-void sub_6_3028(void);
-void sub_6_3161(i16);
-i16 sub_6_319b(i16);
-i16 sub_6_3217(i16, i16);
-i16 sub_6_322d(i16);
-void sub_6_327a(i16, i16);
-void sub_6_33a4(i16, i16);
-i16 sub_6_348e(i16, i16);
-void Reef_Restock(i16);
-i16 sub_6_36e8(i16, i16, i16);
-i16 sub_6_3799(void);
-i16 sub_6_37e9(i16);
-void sub_6_3863(i16, i16);
-void sub_6_3996(i16, i16);
-void Fish_Spawn(i16, i16);
-void sub_6_3cec(i16, i16, POINT, i16);
+void Fish_Update(i16 slot);
+void Fish_Notice(i16 slot, i16 seen);
+void Fish_ReactToAttack(i16 slot, i16 enemy);
+void Fish_Attack(i16 slot, i16 prey);
+void Fish_Die(i16 slot);
+void Fish_Bite(i16 slot, i16 prey);
+void Fish_Swallow(i16 slot, i16 prey);
+void Fish_Remove(i16 slot);
+i16 Fish_MakeRoom(i16 slot);
+void Fish_StartCleaning(i16 cleaner, i16 slot);
+void Fish_Scare(i16 slot, i16 enemy);
+void Fish_Flee(i16 slot, i16 enemy, i16 pace);
+void Fish_UseSpecial(i16 slot, i16 target);
+void Fish_UpdateSpecial(i16 slot);
+void Fish_Hunt(i16 slot, i16 prey);
+void Fish_SeekCleaner(i16 slot, i16 cleaner);
+void Fish_GoToClean(i16 slot, i16 patient);
+void Fish_FollowLure(i16 slot, i16 lurer);
+void Fish_SeekHiding(i16 slot, i16 enemy);
+void Fish_Wander(i16 slot);
+void Fish_SetIdle(i16 slot);
+void Fish_UpdateScreen(i16 slot);
+void Reef_WrapPoint(POINT *at);
+void Fish_MoveTo(i16 slot, POINT to, i16 step);
+void Fish_Chase(i16 slot, i16 other, u16 pace);
+void Fish_BackAway(i16 slot, i16 other, i16 pace);
+i16 Fish_Speed(i16 slot, i16 pace);
+void Fish_SwimTo(i16 slot, POINT to, i16 pace);
+void Fish_SwimToScreen(i16 slot, u16 screen);
+Species *Species_ForSpecial(i16 special);
+void Fish_SpendEnergy(i16 slot, char pace, char cleaned);
+i16 Reef_Distance(POINT a, POINT b);
+i16 Region_Contains(i16 x, i16 y, i16 region);
+POINT Region_RandomPoint(i16 region);
+i16 Fish_CanCatch(i16 slot, i16 prey);
+char Fish_CanSee(i16 slot, i16 other);
+void Fish_LookAround(i16 slot);
+void Reef_Populate(i16 species, i16 dayNight);
+void Reef_PlaceFixed(void);
+void Reef_AddCleaners(i16 dayNight);
+i16 Reef_RandomSpecies(i16 dayNight);
+i16 Species_IsActive(i16 active, i16 dayNight);
+i16 Reef_HasSpecies(i16 species);
+void Reef_AddWithPrey(i16 species, i16 dayNight);
+void Reef_AddPreyOf(i16 species, i16 dayNight);
+i16 Reef_AddPredatorOf(i16 species, i16 dayNight);
+void Reef_Restock(i16 dayNight);
+i16 Reef_RestockPredatorOf(i16 species, i16 dayNight, i16 slot);
+i16 Reef_FreeSlot(void);
+i16 Reef_RandomRestockSpecies(i16 dayNight);
+void Reef_RestockWithPrey(i16 species, i16 dayNight);
+void Reef_RestockPreyOf(i16 species, i16 dayNight);
+void Fish_Spawn(i16 slot, i16 species);
+void Fish_PlaceFixed(i16 slot, i16 species, POINT at, i16 place);
 void Data_Load(void);
-void sub_7_0365(void);
-void sub_7_04a8(i16);
-void sub_7_0615(void);
-void sub_7_067e(i16, char *);
-void sub_7_06c6(i16, char *, char *);
-void sub_7_09bd(char *, i16);
-void sub_7_0cba(i16);
-i16 sub_7_0e41(i16);
-i16 sub_7_0e60(i16, i16, i32, i16);
-i16 sub_7_0f2b(i16);
-i16 Key_Down(i32, i16);
-i16 Cursor_Set(i32, i16);
-void sub_7_110b(i16, void *);
-void sub_7_115e(void *);
-i16 sub_7_11ac(i16);
-i16 sub_7_12d2(i16, i32);
-i16 sub_7_1318(i16, i16);
-i16 sub_7_134f(i16);
-void sub_7_136d(i16);
-void sub_7_13ce(i16);
-void sub_7_1426(i16);
-void sub_7_14bb(i16, i16);
-void sub_7_15c5(void);
-void sub_7_165e(i16, i16);
-void sub_7_1797(i16);
-void sub_7_1aa7(void);
-void sub_7_1bc1(i16);
-i16 sub_7_1c1c(i16);
-void sub_7_1cea(i16);
+void Data_Free(void);
+void Painted_Load(i16 screen);
+void Painted_Free(void);
+void Painted_Name(i16 n, char *text);
+void Info_Describe(i16 slot, char *name, char *doing);
+void Info_AddText(char *text, i16 n);
+void Info_Hide(i16 hwnd);
+i16 Painted_Kind(i16 n);
+i16 Mouse_Button(i16 hwnd, i16 msg, i32 lParam, i16 buttons);
+i16 Info_HideOutside(i16 hwnd);
+i16 Key_Down(i32 lParam, i16 key);
+i16 Cursor_Set(i32 lParam, i16 buttons);
+void Mouse_ToWindow(i16 hwnd, void *at);
+void Mouse_ToReef(void *at);
+i16 GuideFish_Open(i16 dlg);
+i16 GuideFish_Colours(i16 dc, i32 lParam);
+i16 GuideFish_Timer(i16 dlg, i16 timer);
+i16 GuideFish_Species(i16 n);
+void GuideFish_Paint(i16 dlg);
+void GuideFish_Show(i16 dlg);
+void GuideFish_Close(i16 dlg);
+void GuideFish_Pick(i16 dlg, i16 n);
+void GuideFish_Layout(void);
+void GuideFish_Start(i16 dlg, i16 n);
+void GuideFish_Animate(i16 dlg);
+void GuideFish_DrawStill(void);
+void GuideFish_Unload(i16 species);
+i16 Species_LoadPictures(i16 species);
+void Species_FreePictures(i16 species);
 void Screen_LoadBackdrop(void);
-void Player_Move(Fish *, Sprite *);
-void sub_8_0438(i16);
-void sub_8_0544(void);
-i16 sub_8_05a7(i16, i16);
-void sub_8_0688(Stage *, Sprite *);
+void Player_Move(Fish *fish, Sprite *sprite);
+void Player_Attack(i16 slot);
+void Player_UseSpecial(void);
+i16 Fish_InInk(i16 slot, i16 other);
+void Player_CheckHiding(Stage *stage, Sprite *sprite);
 void Game_Tick(void);
 void Screen_Enter(void);
 void Screen_Leave(void);
-void sub_8_1125(i16, i16);
-BOOL DlgBonus(HWND, UINT, WPARAM, LPARAM);
-void sub_8_1418(Stage *, Sprite *, i16);
-i16 sub_8_149e(Stage *, Sprite *);
-void sub_8_153d(Sprite *);
-void sub_8_175a(Stage *, Sprite *, i16);
-void sub_8_1837(Stage *, Sprite *, i16);
+void Bonus_SetText(i16 control, i16 won);
+BOOL DlgBonus(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam);
+void Sprite_SetAnim(Stage *stage, Sprite *sprite, i16 anim);
+i16 Sprite_Animate(Stage *stage, Sprite *which);
+void Sprite_SetTime(Sprite *sprite);
+void Sprite_SetCell(Stage *stage, Sprite *which, i16 cell);
+void Sprite_Delete(Stage *stage, Sprite *sprite, i16 now);
 void Sprites_Init(void);
-void sub_8_19ee(void);
-i16 sub_8_1a32(i16);
-void sub_8_1c19(u16);
-void sub_8_1cd8(void);
-i16 sub_9_00a1(void);
-void sub_9_00b4(void);
-void sub_9_065b(Stage *);
-Sprite *sub_9_0695(void);
-void sub_9_07c6(Stage *, Sprite *);
-Sprite *sub_9_08b2(Stage *, Sprite *, i16);
-Sprite *sub_9_0988(Stage *, Sprite *, i16);
-void sub_9_0a60(Stage *, Sprite *);
-void sub_9_0b13(Stage *, Sprite *);
-void sub_9_0b44(Sprite *);
-void sub_9_0bdf(Stage *, Sprite *, i16, i16);
-i16 sub_9_0c1b(Sprite *, Sprite *, i16 *);
-void sub_9_0cab(void *);
-void sub_9_0cc8(void *);
-void sub_9_0ce6(void);
-void sub_9_0d00(Dib *, Image *);
-void sub_9_0ddc(Dib *, Image *);
-void sub_9_0eb2(RECT);
-void sub_9_0eec(void);
-void sub_9_0fb0(i16, Dib *);
-void Status_Draw(i16, i16);
-void sub_9_19c3(char *, char *, char *, char *);
-void sub_9_1a90(i32, char *);
-void sub_10_0000(i16, i16);
-void sub_10_0101(void);
-void sub_10_0141(i16);
+void Sprites_Free(void);
+i16 SpriteRes_Load(i16 species);
+void SpriteRes_Free(u16 species);
+void SpriteRes_SetOwnCentre(void);
+i16 Stage_ReturnOne(void);
+void Stage_Nothing(void);
+void Stage_Empty(Stage *stage);
+Sprite *Sprite_Alloc(void);
+void Stage_MoveFirst(Stage *stage, Sprite *sprite);
+Sprite *Stage_Add(Stage *stage, Sprite *sprite, i16 last);
+Sprite *Stage_Insert(Stage *stage, Sprite *sprite, i16 place);
+void Stage_Unlink(Stage *stage, Sprite *sprite);
+void Stage_Remove(Stage *stage, Sprite *sprite);
+void Sprite_UpdateRect(Sprite *sprite);
+void Sprite_MoveBy(Stage *stage, Sprite *sprite, i16 dx, i16 dy);
+i16 Sprite_MouthTouches(Sprite *sprite, Sprite *other, i16 *area);
+void Sprite_Show(void *sprite);
+void Sprite_Hide(void *sprite);
+void Dirty_Reset(void);
+void Dirty_Restore(Dib *dib, Image *backdrop);
+void Dirty_RestoreNew(Dib *dib, Image *backdrop);
+void Dirty_Add(RECT rect);
+void Dirty_Merge(void);
+void Dirty_Show(i16 dc, Dib *dib);
+void Status_Draw(i16 dc, i16 whole);
+void Text_Fill(char *out, char *format, char *zero, char *one);
+void Text_Points(i32 points, char *text);
+void Title_Start(i16 rulers, i16 list);
+void Title_Stop(void);
+void Title_ShowRulers(i16 list);
 void Title_Tick(void);
-void sub_10_04a9(i16);
-void sub_10_06f0(void);
-void sub_10_07e6(void);
-void Title_ScrollRulers(void);
-void sub_10_0b91(Image *, i16, i16, i16, RECT *, i16);
-void sub_10_0e5a(i16);
-void sub_10_0ed2(HWND, i16);
-void Sponge_Load(i16);
-void sub_11_0441(void);
-void Sponge_Draw(i16, i16);
-void sub_11_0612(void);
-void sub_11_0681(void);
-void sub_11_06ef(void);
-void sub_11_097b(Sprite *);
-i16 sub_11_10bd(Fish *, Sprite *, i32);
-i16 sub_11_1118(Fish *, Sprite *, i32);
-void sub_11_117d(Sprite *, Fish *);
+void Title_Load(i16 first);
+void Title_Free(void);
+void Title_Restart(void);
+void Title_DrawFigures(void);
+void Title_DrawImage(Image *img, i16 cell, i16 x, i16 y, RECT *rect, i16 flip);
+void Title_DrawRulers(i16 list);
+void About_ReadProduct(HWND dlg, i16 withOwner);
+void Sponge_Load(i16 screen);
+void Sponge_Free(void);
+void Sponge_Draw(i16 n, i16 show);
+void Stage_DropSprites(void);
+void Stage_StartAnims(void);
+void Stage_AddFish(void);
+void Sprite_Update(Sprite *which);
+i16 Sprite_EndSpecial(Fish *fish, Sprite *sprite, i32 state);
+i16 Sprite_NextSpecial(Fish *fish, Sprite *sprite, i32 state);
+void Sprite_ShiftTurned(Sprite *sprite, Fish *fish);
 void Grid_Init(void);
-i16 sub_11_1267(POINT *, i16);
-i16 sub_11_12be(i16, i16);
-void sub_11_1411(POINT *, POINT *);
+i16 Grid_HasFish(POINT *at, i16 slot);
+i16 Fish_Touches(i16 slot, i16 other);
+void Grid_ToScreen(POINT *from, POINT *to);
 
 /* the whole reef as one stage (reefview.c) */
 void Reef_Enter(void);

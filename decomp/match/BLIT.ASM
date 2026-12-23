@@ -37,11 +37,11 @@ leave_  macro
         retf
         endm
 
-        public  _sub_5_0fde, _sub_5_105c, _sub_5_110b, _sub_5_11bd
+        public  _Blit_Copy, _Blit_Draw, _Blit_DrawFlipped, _Blit_DrawDown
 
 ; a whole rectangle, bottom row first in the destination
 ; 5:0fde
-_sub_5_0fde proc far
+_Blit_Copy proc far
         enter_
         xor     esi, esi
         lds     si, dword ptr src
@@ -75,11 +75,11 @@ a_row:  mov     ecx, ebx
         dec     edx
         jnz     a_row
         leave_
-_sub_5_0fde endp
+_Blit_Copy endp
 
 ; the same without the pixels of the clear colour
 ; 5:105c
-_sub_5_105c proc far
+_Blit_Draw proc far
         enter_
         xor     esi, esi
         lds     si, dword ptr src
@@ -133,11 +133,11 @@ b_next: pop     edi
         dec     edx
         jnz     b_row
         leave_
-_sub_5_105c endp
+_Blit_Draw endp
 
 ; mirrored
 ; 5:110b
-_sub_5_110b proc far
+_Blit_DrawFlipped proc far
         enter_
         xor     esi, esi
         lds     si, dword ptr src
@@ -192,11 +192,11 @@ c_next: pop     edi
         dec     edx
         jnz     c_row
         leave_
-_sub_5_110b endp
+_Blit_DrawFlipped endp
 
 ; top row first
 ; 5:11bd
-_sub_5_11bd proc far
+_Blit_DrawDown proc far
         enter_
         xor     esi, esi
         lds     si, dword ptr src
@@ -249,7 +249,7 @@ d_next: pop     edi
         dec     edx
         jnz     d_row
         leave_
-_sub_5_11bd endp
+_Blit_DrawDown endp
 
 SEG5_TEXT ends
         end

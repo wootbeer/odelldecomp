@@ -1,117 +1,119 @@
 #include "ODELL.H"
 
-unsigned g_0d52;
-unsigned far *g_0d54;
-int g_0d58;
-unsigned g_0d5a;
-unsigned g_0d5c;
+unsigned g_pickListRes;
+unsigned far *g_pickList;
+int g_pickCount;
+unsigned g_pickCancelled;
+unsigned g_pickNames;
 
 /* 3:0cdc */
-int FAR PASCAL DlgPickAFish(unsigned a_e, unsigned a_c, unsigned a_a, long a_6)
+int FAR PASCAL DlgPickAFish(unsigned dlg, unsigned msg, unsigned wParam, long lParam)
 {
-    int v_4;
-    int v_6;
-    int v_8;
-    char far *v_16[3] = { "Pick a Fish", "Challenge Fish List", "Tournament Fish List" };
+    int part;
+    int first;
+    int i;
+    char far *titles[3] = { "Pick a Fish", "Challenge Fish List", "Tournament Fish List" };
     /* the compiler's temporary for a switch is at switch_temp_a */
 
-    switch (a_c) {
+    switch (msg) {
     case 272:
-        g_0d5c = sub_7_11ac(a_e);
-        SetWindowText(a_e, v_16[g_0cb0]);
-        if (g_0cb0 == 0)
-            g_0d52 = LoadResource(g_0d06, FindResource(g_0d06, MAKEINTRESOURCE(127), MAKEINTRESOURCE(10)));
+        g_pickNames = GuideFish_Open(dlg);
+        SetWindowText(dlg, titles[g_gameKind]);
+        if (g_gameKind == 0)
+            g_pickListRes = LoadResource(g_instance, FindResource(g_instance, MAKEINTRESOURCE(127),
+                MAKEINTRESOURCE(10)));
         else
-            g_0d52 = LoadResource(g_0d06, FindResource(g_0d06, MAKEINTRESOURCE(137), MAKEINTRESOURCE(10)));
-        g_0d54 = LockResource(g_0d52);
-        switch (g_0cb0) {
+            g_pickListRes = LoadResource(g_instance, FindResource(g_instance, MAKEINTRESOURCE(137),
+                MAKEINTRESOURCE(10)));
+        g_pickList = LockResource(g_pickListRes);
+        switch (g_gameKind) {
         case 0:
-            g_0d58 = *g_0d54;
-            sub_7_14bb(a_e, g_0d54[1]);
+            g_pickCount = *g_pickList;
+            GuideFish_Pick(dlg, g_pickList[1]);
             break;
         case 1:
-            if (g_0cb4 == 0) {
-                v_4 = *g_0d54 + 4 - 1 >> 2;
-                v_6 = 0;
-                for (v_8 = 0; v_8 < 4; v_8++) {
-                    if (v_6 + v_4 > *g_0d54)
-                        v_4 = *g_0d54 - v_6;
-                    g_0cb6[v_8] = rand() % v_4 + v_6 + 1;
-                    v_6 += v_4;
+            if (g_fishNumber == 0) {
+                part = *g_pickList + 4 - 1 >> 2;
+                first = 0;
+                for (i = 0; i < 4; i++) {
+                    if (first + part > *g_pickList)
+                        part = *g_pickList - first;
+                    g_challengeFish[i] = rand() % part + first + 1;
+                    first += part;
                 }
             }
-            g_0d58 = 4;
-            sub_7_14bb(a_e, g_0d54[g_0cb6[g_0cb4]]);
+            g_pickCount = 4;
+            GuideFish_Pick(dlg, g_pickList[g_challengeFish[g_fishNumber]]);
             break;
         case 2:
-            if (g_0cb4 == 0)
-                g_0cb6[0] = *g_0d54;
-            g_0d58 = g_0cb6[0];
-            sub_7_14bb(a_e, g_0d54[g_0cb4 + 1]);
+            if (g_fishNumber == 0)
+                g_challengeFish[0] = *g_pickList;
+            g_pickCount = g_challengeFish[0];
+            GuideFish_Pick(dlg, g_pickList[g_fishNumber + 1]);
             break;
         default:
             return 0;
         }
-        for (v_8 = 0; v_8 < g_0d58; v_8++)
-            SendDlgItemMessage(a_e, 0x418, 0x403, 0, 0);
-        SendDlgItemMessage(a_e, 0x418, 0x40e, g_0cb4, 0);
-        sub_2_1eae(a_e);
+        for (i = 0; i < g_pickCount; i++)
+            SendDlgItemMessage(dlg, 0x418, 0x403, 0, 0);
+        SendDlgItemMessage(dlg, 0x418, 0x40e, g_fishNumber, 0);
+        Dlg_Centre(dlg);
         return 1;
     case 43:
-        if (a_a == 0x418) {
-            sub_3_10d0(a_6, g_0d54);
+        if (wParam == 0x418) {
+            PickFish_DrawItem(lParam, g_pickList);
             return 1;
         } else
             break;
     case 25:
-        return sub_7_12d2(a_a, a_6);
+        return GuideFish_Colours(wParam, lParam);
     case 8:
         Music_Stop();
         break;
     case 275:
-        return sub_7_1318(a_e, a_a);
+        return GuideFish_Timer(dlg, wParam);
     case 15:
-        sub_7_136d(a_e);
+        GuideFish_Paint(dlg);
         break;
     case 273:
-        switch (a_a) {
+        switch (wParam) {
         case 1:
-            sub_3_105e(a_e, g_0d54);
+            PickFish_Done(dlg, g_pickList);
             return 1;
         case 2:
-            switch (g_0cb0) {
+            switch (g_gameKind) {
             case 0:
-                g_0d5a = (int)SendDlgItemMessage(a_e, 0x418, 0x407, 0, 0) + 1;
+                g_pickCancelled = (int)SendDlgItemMessage(dlg, 0x418, 0x407, 0, 0) + 1;
                 break;
             case 1:
-                g_0d5a = g_0cb6[g_0cb4];
+                g_pickCancelled = g_challengeFish[g_fishNumber];
                 break;
             case 2:
-                g_0d5a = g_0cb4 + 1;
+                g_pickCancelled = g_fishNumber + 1;
                 break;
             }
-            g_0d5a = g_0d54[g_0d5a];
-            g_0d5a = sub_7_134f(g_0d5a);
-            EndDialog(a_e, -1);
+            g_pickCancelled = g_pickList[g_pickCancelled];
+            g_pickCancelled = GuideFish_Species(g_pickCancelled);
+            EndDialog(dlg, -1);
             return 1;
         case 0x418:
-            if (g_0cb0 == 0) {
-                switch (HIWORD(a_6)) {
+            if (g_gameKind == 0) {
+                switch (HIWORD(lParam)) {
                 case 1:
-                    v_8 = (int)SendDlgItemMessage(a_e, 0x418, 0x407, 0, 0);
-                    sub_7_14bb(a_e, g_0d54[v_8 + 1]);
+                    i = (int)SendDlgItemMessage(dlg, 0x418, 0x407, 0, 0);
+                    GuideFish_Pick(dlg, g_pickList[i + 1]);
                     break;
                 case 2:
-                    sub_3_105e(a_e, g_0d54);
+                    PickFish_Done(dlg, g_pickList);
                     return 1;
                 default:
                     return 0;
                 }
             } else {
-                switch (HIWORD(a_6)) {
+                switch (HIWORD(lParam)) {
                 case 1:
                 case 2:
-                    SendDlgItemMessage(a_e, 0x418, 0x40e, g_0cb4, 0);
+                    SendDlgItemMessage(dlg, 0x418, 0x40e, g_fishNumber, 0);
                     return 1;
                 default:
                     return 0;
@@ -121,76 +123,76 @@ int FAR PASCAL DlgPickAFish(unsigned a_e, unsigned a_c, unsigned a_a, long a_6)
         }
         break;
     case 2:
-        GlobalUnlock(g_0d52);
-        FreeResource(g_0d52);
-        sub_7_1426(a_e);
+        GlobalUnlock(g_pickListRes);
+        FreeResource(g_pickListRes);
+        GuideFish_Close(dlg);
         return 1;
     }
     return 0;
 }
 
 /* 3:105e */
-void far sub_3_105e(int a_6, void far *a_8)
+void far PickFish_Done(int dlg, void far *list)
 {
-    int v_4;
+    int pick;
 
-    switch (g_0cb0) {
+    switch (g_gameKind) {
     case 0:
-        v_4 = (int)SendDlgItemMessage(a_6, 0x418, 0x407, 0, 0) + 1;
+        pick = (int)SendDlgItemMessage(dlg, 0x418, 0x407, 0, 0) + 1;
         break;
     case 1:
-        v_4 = g_0cb6[g_0cb4];
+        pick = g_challengeFish[g_fishNumber];
         break;
     case 2:
-        v_4 = g_0cb4 + 1;
+        pick = g_fishNumber + 1;
         break;
     }
-    v_4 = *(int far *)((char far *)a_8 + v_4 * 2);
-    v_4 = sub_7_134f(v_4);
-    EndDialog(a_6, v_4);
+    pick = *(int far *)((char far *)list + pick * 2);
+    pick = GuideFish_Species(pick);
+    EndDialog(dlg, pick);
 }
 
 /* 3:10d0 */
-void far sub_3_10d0(DRAWITEMSTRUCT far *a_6, unsigned far *a_a)
+void far PickFish_DrawItem(DRAWITEMSTRUCT far *item, unsigned far *list)
 {
-    int v_4;
-    long v_8;
-    long v_c;
-    long v_10;
-    int v_12;
-    char v_30[30];
+    int brush;
+    long oldText;
+    long oldBack;
+    long back;
+    int grey;
+    char name[30];
 
-    v_8 = GetTextColor(a_6->hDC);
-    v_10 = GetBkColor(a_6->hDC);
-    v_c = v_10;
-    if (a_6->itemState & 1) {
-        SetTextColor(a_6->hDC, GetSysColor(14));
-        v_10 = GetSysColor(13);
-        SetBkColor(a_6->hDC, v_10);
+    oldText = GetTextColor(item->hDC);
+    back = GetBkColor(item->hDC);
+    oldBack = back;
+    if (item->itemState & 1) {
+        SetTextColor(item->hDC, GetSysColor(14));
+        back = GetSysColor(13);
+        SetBkColor(item->hDC, back);
     }
-    v_4 = CreateSolidBrush(v_10);
-    FillRect(a_6->hDC, &a_6->rcItem, v_4);
-    DeleteObject(v_4);
-    switch (g_0cb0) {
+    brush = CreateSolidBrush(back);
+    FillRect(item->hDC, &item->rcItem, brush);
+    DeleteObject(brush);
+    switch (g_gameKind) {
     case 0:
-        LoadString(g_0d5c, a_a[a_6->itemID + 1] + 64, &v_30, 35);
+        LoadString(g_pickNames, list[item->itemID + 1] + 64, &name, 35);
         break;
     case 1:
-        LoadString(g_0d5c, a_a[g_0cb6[a_6->itemID]] + 64, &v_30, 35);
+        LoadString(g_pickNames, list[g_challengeFish[item->itemID]] + 64, &name, 35);
         break;
     case 2:
-        LoadString(g_0d5c, a_a[a_6->itemID + 1] + 64, &v_30, 35);
+        LoadString(g_pickNames, list[item->itemID + 1] + 64, &name, 35);
         break;
     default:
-        v_30[0] = 0;
+        name[0] = 0;
         break;
     }
-    v_12 = 0;
-    if (g_0cb0 != 0)
-        v_12 = a_6->itemID != g_0cb4;
-    if (v_12 != 0)
-        SetTextColor(a_6->hDC, GetSysColor(17));
-    DrawText(a_6->hDC, &v_30, lstrlen(&v_30), &a_6->rcItem, 0);
-    SetTextColor(a_6->hDC, v_8);
-    SetBkColor(a_6->hDC, v_c);
+    grey = 0;
+    if (g_gameKind != 0)
+        grey = item->itemID != g_fishNumber;
+    if (grey != 0)
+        SetTextColor(item->hDC, GetSysColor(17));
+    DrawText(item->hDC, &name, lstrlen(&name), &item->rcItem, 0);
+    SetTextColor(item->hDC, oldText);
+    SetBkColor(item->hDC, oldBack);
 }

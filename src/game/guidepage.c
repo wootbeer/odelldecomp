@@ -2,267 +2,271 @@
 
 
 /* 7:11ac */
-i16 sub_7_11ac(i16 a_6)
+i16 GuideFish_Open(i16 dlg)
 {
-    g_1500 = CreateSolidBrush(0xffffff);
-    g_1554 = LoadLibrary("INFORES.DLL");
-    g_1536 = LoadResource(g_0d02, FindResource(g_0d02, MAKEINTRESOURCE(0xbb9), MAKEINTRESOURCE(10)));
-    g_1544 = LockResource(g_1536);
-    g_1550 = Dib_Create(310, 275);
-    g_155a = Res_Lock(g_0d02, MAKEINTRESOURCE(0xbb8), "IMAGE");
-    g_1556 = Res_Lock(g_0d02, MAKEINTRESOURCE(0xbbc), "IMAGE");
-    sub_7_15c5();
+    g_guideBrush = CreateSolidBrush(0xffffff);
+    g_infoRes = LoadLibrary("INFORES.DLL");
+    g_guideSpeciesRes = LoadResource(g_fishRes, FindResource(g_fishRes, MAKEINTRESOURCE(0xbb9), MAKEINTRESOURCE(10)));
+    g_guideSpecies = LockResource(g_guideSpeciesRes);
+    g_guideDib = Dib_Create(310, 275);
+    g_guideWater = Res_Lock(g_fishRes, MAKEINTRESOURCE(0xbb8), "IMAGE");
+    g_guideBottom = Res_Lock(g_fishRes, MAKEINTRESOURCE(0xbbc), "IMAGE");
+    GuideFish_Layout();
     Music_Select(0);
     Music_Start();
-    g_1542 = -1;
-    SetTimer(a_6, 900, 100, 0);
-    g_1534 = (i16)SendMessage(a_6, 49, 0, 0);
-    if (g_1534 != 0 && GetObject(g_1534, 50, (LPSTR)&g_1502) != 0) {
-        g_1502.lfItalic = 1;
-        g_1534 = CreateFontIndirect(&g_1502);
-        if (g_1534 != 0)
-            SendDlgItemMessage(a_6, 0x41d, 48, g_1534, 0);
+    g_guideFish = -1;
+    SetTimer(dlg, 900, 100, 0);
+    g_guideFont = (i16)SendMessage(dlg, 49, 0, 0);
+    if (g_guideFont != 0 && GetObject(g_guideFont, 50, (LPSTR)&g_guideLogFont) != 0) {
+        g_guideLogFont.lfItalic = 1;
+        g_guideFont = CreateFontIndirect(&g_guideLogFont);
+        if (g_guideFont != 0)
+            SendDlgItemMessage(dlg, 0x41d, 48, g_guideFont, 0);
     }
-    return g_1554;
+    return g_infoRes;
 }
 
 /* 7:12d2 */
-i16 sub_7_12d2(i16 a_6, i32 a_8)
+i16 GuideFish_Colours(i16 dc, i32 lParam)
 {
-    switch (HIWORD(a_8)) {
+    switch (HIWORD(lParam)) {
     case 4:
-        return g_1500;
+        return g_guideBrush;
     case 6:
-        SetTextColor(a_6, 0);
-        SetBkColor(a_6, 0xffffff);
-        return g_1500;
+        SetTextColor(dc, 0);
+        SetBkColor(dc, 0xffffff);
+        return g_guideBrush;
     }
     return 0;
 }
 
 /* 7:1318 */
-i16 sub_7_1318(i16 a_6, i16 a_8)
+i16 GuideFish_Timer(i16 dlg, i16 timer)
 {
-    if (a_8 == 900) {
-        if (g_0cac != 5 && g_1542 >= 0)
-            sub_7_1797(a_6);
+    if (timer == 900) {
+        if (g_mode != 5 && g_guideFish >= 0)
+            GuideFish_Animate(dlg);
         return 0;
     } else
         return 1;
 }
 
 /* 7:134f */
-i16 sub_7_134f(i16 a_6)
+i16 GuideFish_Species(i16 n)
 {
-    return g_1544[a_6];
+    return g_guideSpecies[n];
 }
 
 /* 7:136d */
-void sub_7_136d(i16 a_6)
+void GuideFish_Paint(i16 dlg)
 {
-    i16 v_4;
-    PAINTSTRUCT v_24;
+    i16 dc;
+    PAINTSTRUCT ps;
 
-    v_4 = BeginPaint(a_6, &v_24);
-    if (g_1550 != NULL)
-        Dib_Show(v_4, g_1550, 0, 0, g_1548.left, g_1548.top, g_1548.right - g_1548.left, g_1548.bottom - g_1548.top);
-    EndPaint(a_6, &v_24);
+    dc = BeginPaint(dlg, &ps);
+    if (g_guideDib != NULL)
+        Dib_Show(dc, g_guideDib, 0, 0, g_guideRect.left, g_guideRect.top, g_guideRect.right - g_guideRect.left,
+            g_guideRect.bottom - g_guideRect.top);
+    EndPaint(dlg, &ps);
 }
 
 /* 7:13ce */
-void sub_7_13ce(i16 a_6)
+void GuideFish_Show(i16 dlg)
 {
-    i16 v_4;
+    i16 dc;
 
-    v_4 = GetDC(a_6);
-    if (g_1550 != NULL)
-        Dib_Show(v_4, g_1550, 0, 0, g_1548.left, g_1548.top, g_1548.right - g_1548.left, g_1548.bottom - g_1548.top);
-    ReleaseDC(a_6, v_4);
+    dc = GetDC(dlg);
+    if (g_guideDib != NULL)
+        Dib_Show(dc, g_guideDib, 0, 0, g_guideRect.left, g_guideRect.top, g_guideRect.right - g_guideRect.left,
+            g_guideRect.bottom - g_guideRect.top);
+    ReleaseDC(dlg, dc);
 }
 
 /* 7:1426 */
-void sub_7_1426(i16 a_6)
+void GuideFish_Close(i16 dlg)
 {
-    DeleteObject(g_1500);
-    KillTimer(a_6, 900);
-    GlobalUnlock(g_1536);
-    FreeResource(g_1536);
-    if (g_1542 >= 0)
-        sub_7_1bc1(g_1542);
-    if (g_155a != NULL)
-        Res_Free(g_155a);
-    if (g_1556 != NULL)
-        Res_Free(g_1556);
-    if (g_1554 > 32)
-        FreeLibrary(g_1554);
-    Dib_Free(g_1550);
-    DeleteObject(g_1534);
+    DeleteObject(g_guideBrush);
+    KillTimer(dlg, 900);
+    GlobalUnlock(g_guideSpeciesRes);
+    FreeResource(g_guideSpeciesRes);
+    if (g_guideFish >= 0)
+        GuideFish_Unload(g_guideFish);
+    if (g_guideWater != NULL)
+        Res_Free(g_guideWater);
+    if (g_guideBottom != NULL)
+        Res_Free(g_guideBottom);
+    if (g_infoRes > 32)
+        FreeLibrary(g_infoRes);
+    Dib_Free(g_guideDib);
+    DeleteObject(g_guideFont);
 }
 
 /* 7:14bb */
-void sub_7_14bb(i16 a_6, i16 a_8)
+void GuideFish_Pick(i16 dlg, i16 n)
 {
-    i16 v_4;
-    void *v_8;
-    char v_2c[36];
+    i16 res;
+    void *text;
+    char line[36];
 
-    LoadString(g_1554, a_8 + 168, v_2c, 35);
-    SetWindowText(GetDlgItem(a_6, 0x41d), v_2c);
-    LoadString(g_1554, a_8 + (g_0ca4 != 0 ? 376 : 272), v_2c, 35);
-    SetWindowText(GetDlgItem(a_6, 0x41f), v_2c);
-    LoadString(g_1554, a_8 + 480, v_2c, 35);
-    SetWindowText(GetDlgItem(a_6, 0x41e), v_2c);
-    v_4 = LoadResource(g_1554, FindResource(g_1554, MAKEINTRESOURCE(a_8 + 500), MAKEINTRESOURCE(10)));
-    v_8 = LockResource(v_4);
-    SetWindowText(GetDlgItem(a_6, 0x41b), v_8);
-    GlobalUnlock(v_4);
-    FreeResource(v_4);
-    sub_7_165e(a_6, a_8);
+    LoadString(g_infoRes, n + 168, line, 35);
+    SetWindowText(GetDlgItem(dlg, 0x41d), line);
+    LoadString(g_infoRes, n + (g_metric != 0 ? 376 : 272), line, 35);
+    SetWindowText(GetDlgItem(dlg, 0x41f), line);
+    LoadString(g_infoRes, n + 480, line, 35);
+    SetWindowText(GetDlgItem(dlg, 0x41e), line);
+    res = LoadResource(g_infoRes, FindResource(g_infoRes, MAKEINTRESOURCE(n + 500), MAKEINTRESOURCE(10)));
+    text = LockResource(res);
+    SetWindowText(GetDlgItem(dlg, 0x41b), text);
+    GlobalUnlock(res);
+    FreeResource(res);
+    GuideFish_Start(dlg, n);
 }
 
 /* 7:15c5 */
-void sub_7_15c5(void)
+void GuideFish_Layout(void)
 {
-    i32 v_6;
-    u16 v_8;
-    u16 v_a;
+    i32 units;
+    u16 unitX;
+    u16 unitY;
 
-    v_8 = (i16)GetDialogBaseUnits();
-    v_a = HIWORD(GetDialogBaseUnits());
-    v_6 = (i32)v_a * 73;
-    g_1548.top = (i16)(v_6 / 8);
-    v_6 = (i32)v_a * 76;
-    g_1548.bottom = g_1548.top + (i16)(v_6 / 8);
-    v_6 = (i32)v_8 << 1;
-    g_1548.left = (i16)(v_6 / 4);
-    v_6 = (i32)v_8 * 115;
-    g_1548.right = g_1548.left + (i16)(v_6 / 4);
+    unitX = (i16)GetDialogBaseUnits();
+    unitY = HIWORD(GetDialogBaseUnits());
+    units = (i32)unitY * 73;
+    g_guideRect.top = (i16)(units / 8);
+    units = (i32)unitY * 76;
+    g_guideRect.bottom = g_guideRect.top + (i16)(units / 8);
+    units = (i32)unitX << 1;
+    g_guideRect.left = (i16)(units / 4);
+    units = (i32)unitX * 115;
+    g_guideRect.right = g_guideRect.left + (i16)(units / 4);
 }
 
 /* 7:165e */
-void sub_7_165e(i16 a_6, i16 a_8)
+void GuideFish_Start(i16 dlg, i16 n)
 {
-    if (g_1542 >= 0)
-        sub_7_1bc1(g_1542);
-    g_1542 = g_1544[a_8];
-    g_14fe = 5;
-    if (g_1542 & -0x8000) {
-        sub_7_1aa7();
-        sub_7_13ce(a_6);
-        g_1542 = -1;
+    if (g_guideFish >= 0)
+        GuideFish_Unload(g_guideFish);
+    g_guideFish = g_guideSpecies[n];
+    g_guideWait = 5;
+    if (g_guideFish & -0x8000) {
+        GuideFish_DrawStill();
+        GuideFish_Show(dlg);
+        g_guideFish = -1;
     } else {
-        if (g_0ef2[g_1542].loaded == 0)
-            sub_7_1c1c(g_1542);
-        switch (g_0ef2[g_1542].f_2aa) {
+        if (g_species[g_guideFish].loaded == 0)
+            Species_LoadPictures(g_guideFish);
+        switch (g_species[g_guideFish].movement) {
         case 0:
-            g_153e.y = 30;
-            g_153e.x = 9;
+            g_guidePos.y = 30;
+            g_guidePos.x = 9;
             break;
         case 1:
-            g_153e.y = g_1548.bottom - g_1548.top - 12 - Img_CellHeight(g_0ef2[g_1542].image, 0);
-            g_153e.x = 9;
+            g_guidePos.y = g_guideRect.bottom - g_guideRect.top - 12 - Img_CellHeight(g_species[g_guideFish].image, 0);
+            g_guidePos.x = 9;
             break;
         case 2:
-            g_153e.y = g_1548.bottom - g_1548.top - 60 - Img_CellHeight(g_0ef2[g_1542].image, 0);
-            g_153e.x = g_1548.left + 50;
+            g_guidePos.y = g_guideRect.bottom - g_guideRect.top - 60 - Img_CellHeight(g_species[g_guideFish].image, 0);
+            g_guidePos.x = g_guideRect.left + 50;
             break;
         }
-        g_153c = 0;
-        g_153a = 0;
-        g_1538 = *g_0ef2[g_1542].frames;
-        sub_7_1797(a_6);
+        g_guideFlip = 0;
+        g_guideTurning = 0;
+        g_guideStep = *g_species[g_guideFish].frames;
+        GuideFish_Animate(dlg);
     }
 }
 
 /* 7:1797 */
-void sub_7_1797(i16 a_6)
+void GuideFish_Animate(i16 dlg)
 {
-    if (g_0ef2[g_1542].f_2aa == 2) {
-        if (g_14fe++ < 5)
+    if (g_species[g_guideFish].movement == 2) {
+        if (g_guideWait++ < 5)
             return;
         else
-            g_14fe = 0;
+            g_guideWait = 0;
     }
-    if (g_0ef2[g_1542].f_2aa == 0) {
-        if (g_155a != NULL)
-            sub_2_0e19(g_1550, g_155a, 0, 0, 0, 0, 0, 0, 0, -1, 0);
-    } else if (g_1556 != NULL)
-        sub_2_0e19(g_1550, g_1556, 0, 0, 0, 0, 0, 0, 0, -1, 0);
-    if (g_153a != 0) {
-        if (g_0ef2[g_1542].frames[2] <= g_1538) {
-            g_1538 = *g_0ef2[g_1542].frames;
-            g_153a = 0;
+    if (g_species[g_guideFish].movement == 0) {
+        if (g_guideWater != NULL)
+            Img_Draw(g_guideDib, g_guideWater, 0, 0, 0, 0, 0, 0, 0, -1, 0);
+    } else if (g_guideBottom != NULL)
+        Img_Draw(g_guideDib, g_guideBottom, 0, 0, 0, 0, 0, 0, 0, -1, 0);
+    if (g_guideTurning != 0) {
+        if (g_species[g_guideFish].frames[2] <= g_guideStep) {
+            g_guideStep = *g_species[g_guideFish].frames;
+            g_guideTurning = 0;
         }
-    } else if (g_0ef2[g_1542].f_2aa != 2) {
-        g_153e.x += 3 - g_153c * 6;
-        if (g_153c == 0 && g_1548.right - Img_CellWidth(g_0ef2[g_1542].image, g_0ef2[g_1542].frames[g_1538]) - g_1548.left <= g_153e.x) {
-            if (*g_0ef2[g_1542].frames == 2)
-                g_153c = !g_153c;
+    } else if (g_species[g_guideFish].movement != 2) {
+        g_guidePos.x += 3 - g_guideFlip * 6;
+        if (g_guideFlip == 0 && g_guideRect.right - Img_CellWidth(g_species[g_guideFish].image,
+            g_species[g_guideFish].frames[g_guideStep]) - g_guideRect.left <= g_guidePos.x) {
+            if (*g_species[g_guideFish].frames == 2)
+                g_guideFlip = !g_guideFlip;
             else {
-                g_153a = 1;
-                g_1538 = g_0ef2[g_1542].frames[1];
+                g_guideTurning = 1;
+                g_guideStep = g_species[g_guideFish].frames[1];
             }
         }
-        if (g_153c != 0 && g_153e.x <= g_1548.left) {
-            if (*g_0ef2[g_1542].frames == 2)
-                g_153c = !g_153c;
+        if (g_guideFlip != 0 && g_guidePos.x <= g_guideRect.left) {
+            if (*g_species[g_guideFish].frames == 2)
+                g_guideFlip = !g_guideFlip;
             else {
-                g_153a = 1;
-                g_1538 = g_0ef2[g_1542].frames[1];
+                g_guideTurning = 1;
+                g_guideStep = g_species[g_guideFish].frames[1];
             }
         }
-        if (g_153a == 0 && g_0ef2[g_1542].frames[1] <= g_1538)
-            g_1538 = *g_0ef2[g_1542].frames;
-    } else if (g_0ef2[g_1542].frames[1] <= g_1538)
-        g_1538 = *g_0ef2[g_1542].frames;
-    if (g_0ef2[g_1542].image != NULL) {
-        if (g_0ef2[g_1542].frames[g_1538] & -0x8000)
-            g_153c = !g_153c;
-        sub_2_0e19(g_1550, g_0ef2[g_1542].image, g_0ef2[g_1542].frames[g_1538] & 0x7fff, 0, 0, 0, 0, g_153e.x, g_153e.y, 0, g_153c);
-        g_1538++;
+        if (g_guideTurning == 0 && g_species[g_guideFish].frames[1] <= g_guideStep)
+            g_guideStep = *g_species[g_guideFish].frames;
+    } else if (g_species[g_guideFish].frames[1] <= g_guideStep)
+        g_guideStep = *g_species[g_guideFish].frames;
+    if (g_species[g_guideFish].image != NULL) {
+        if (g_species[g_guideFish].frames[g_guideStep] & -0x8000)
+            g_guideFlip = !g_guideFlip;
+        Img_Draw(g_guideDib, g_species[g_guideFish].image, g_species[g_guideFish].frames[g_guideStep] & 0x7fff, 0, 0,
+            0, 0, g_guidePos.x, g_guidePos.y, 0, g_guideFlip);
+        g_guideStep++;
     }
-    sub_7_13ce(a_6);
+    GuideFish_Show(dlg);
 }
 
 /* 7:1aa7 */
-void sub_7_1aa7(void)
+void GuideFish_DrawStill(void)
 {
-    void *v_6;
-    i16 v_8;
-    RECT v_10;
-    i16 v_12;
-    i16 v_14;
-    i16 v_16;
-    i16 v_18;
+    void *img;
+    i16 dc;
+    RECT rect;
+    i16 brush;
+    i16 oldBrush;
+    i16 x;
+    i16 y;
 
-    v_8 = sub_2_14b8(g_1550);
-    if (v_8 != 0) {
-        v_12 = CreateSolidBrush(0x10000e2);
-        v_14 = SelectObject(v_8, v_12);
-        v_10.top = 0;
-        v_10.left = 0;
-        v_10.bottom = g_1548.bottom - g_1548.top;
-        v_10.right = g_1548.right - g_1548.left;
-        FillRect(v_8, &v_10, v_12);
-        SelectObject(v_8, v_14);
-        DeleteObject(v_12);
-        DeleteDC(v_8);
+    dc = Dib_CreateDC(g_guideDib);
+    if (dc != 0) {
+        brush = CreateSolidBrush(0x10000e2);
+        oldBrush = SelectObject(dc, brush);
+        rect.top = 0;
+        rect.left = 0;
+        rect.bottom = g_guideRect.bottom - g_guideRect.top;
+        rect.right = g_guideRect.right - g_guideRect.left;
+        FillRect(dc, &rect, brush);
+        SelectObject(dc, oldBrush);
+        DeleteObject(brush);
+        DeleteDC(dc);
     }
-    v_6 = Res_Lock(g_0d02, MAKEINTRESOURCE((g_1542 & 0x7fff) + 0x834), "IMAGE");
-    if (v_6 != NULL) {
-        v_16 = g_1548.right - g_1548.left - Img_CellWidth(v_6, 0) >> 1;
-        v_18 = g_1548.bottom - g_1548.top - Img_CellHeight(v_6, 0) >> 1;
-        sub_2_0e19(g_1550, v_6, 0, 0, 0, 0, 0, v_16, v_18, 0, 0);
-        Res_Free(v_6);
+    img = Res_Lock(g_fishRes, MAKEINTRESOURCE((g_guideFish & 0x7fff) + 0x834), "IMAGE");
+    if (img != NULL) {
+        x = g_guideRect.right - g_guideRect.left - Img_CellWidth(img, 0) >> 1;
+        y = g_guideRect.bottom - g_guideRect.top - Img_CellHeight(img, 0) >> 1;
+        Img_Draw(g_guideDib, img, 0, 0, 0, 0, 0, x, y, 0, 0);
+        Res_Free(img);
     }
 }
 
 /* 7:1bc1 */
-void sub_7_1bc1(i16 a_6)
+void GuideFish_Unload(i16 species)
 {
-    if (g_0ef2[a_6].loaded != 0) {
-        sub_7_1cea(a_6);
-        g_0ef2[a_6].loaded = 0;
-        g_0ef2[a_6].image = NULL;
+    if (g_species[species].loaded != 0) {
+        Species_FreePictures(species);
+        g_species[species].loaded = 0;
+        g_species[species].image = NULL;
     }
 }

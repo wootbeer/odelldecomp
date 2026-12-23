@@ -2,81 +2,81 @@
 
 
 /* 5:0000 */
-void Game_StartFish(i16 a_6)
+void Game_StartFish(i16 species)
 {
-    i16 v_4;
+    i16 dayNight;
 
-    v_4 = g_0ef2[a_6].active;
-    if (v_4 == 3)
-        v_4 = rand() % 2 + 1;
-    if (g_0568 != 0) {
-        v_4 = g_0cec;
-        a_6 = 20;
+    dayNight = g_species[species].active;
+    if (dayNight == 3)
+        dayNight = rand() % 2 + 1;
+    if (g_ownFish != 0) {
+        dayNight = g_ownDayNight;
+        species = 20;
     }
-    g_0cb2 = v_4;
-    Reef_Init(a_6, g_0cb2);
+    g_dayNight = dayNight;
+    Reef_Init(species, g_dayNight);
 }
 
 /* 5:0060 */
-i16 Game_New(i16 a_6, i16 a_8)
+i16 Game_New(i16 hwnd, i16 command)
 {
-    i16 v_4;
-    FARPROC v_8;
-    i16 v_a;
-    char v_10a[256];
-    char v_124[26];
+    i16 extra;
+    FARPROC proc;
+    i16 species;
+    char text[256];
+    char points[26];
 
-    if (a_8 == 108) {
-        v_8 = MakeProcInstance((FARPROC)DlgChooseGame, g_0d06);
-        g_0cb0 = DialogBox(g_0d06, MAKEINTRESOURCE(117), a_6, v_8);
-        FreeProcInstance(v_8);
-        if (g_0cb0 < 0) {
+    if (command == 108) {
+        proc = MakeProcInstance((FARPROC)DlgChooseGame, g_instance);
+        g_gameKind = DialogBox(g_instance, MAKEINTRESOURCE(117), hwnd, proc);
+        FreeProcInstance(proc);
+        if (g_gameKind < 0) {
             L_00b0:
             return 0;
         }
-        g_42f2 = 0;
-        g_42ee = 0;
-        g_0cb4 = 0;
-        g_0cbe = 0;
-        g_0cc2 = 0x1388;
-        g_0cc6 = 0;
-        g_065a = 1;
+        g_unread_42f2 = 0;
+        g_unread_42ee = 0;
+        g_fishNumber = 0;
+        g_score = 0;
+        g_goal = 0x1388;
+        g_extras = 0;
+        g_goalSet = 1;
         if (rand() % 2 != 0)
-            g_0cc6 = g_0cc6 | 1;
-        v_4 = rand() % 3;
-        if (v_4 == 1)
-            g_0cc6 = g_0cc6 | 2;
-        else if (v_4 == 2)
-            g_0cc6 = g_0cc6 | 4;
+            g_extras = g_extras | 1;
+        extra = rand() % 3;
+        if (extra == 1)
+            g_extras = g_extras | 2;
+        else if (extra == 2)
+            g_extras = g_extras | 4;
         L_012e:
-        v_a = sub_5_030a(a_6);
-        if (v_a < 0)
+        species = Game_PickFish(hwnd);
+        if (species < 0)
             goto L_00b0;
-        Game_StartFish(v_a);
+        Game_StartFish(species);
         g_fish->state = 0x100000;
-        g_0e0e[0] = 0;
-        g_0e00[0] = 0;
+        g_saveFile[0] = 0;
+        g_saveTitle[0] = 0;
     } else {
-        if (Game_Load(a_6) == 0) {
-            g_065a = 1;
+        if (Game_Load(hwnd) == 0) {
+            g_goalSet = 1;
             return 0;
         }
-        if (g_0cb0 == 3)
-            sub_4_0842();
+        if (g_gameKind == 3)
+            CreateFish_LoadForGame();
     }
     Rewind_Forget();
     Game_Begin();
-    switch (g_0cb0) {
+    switch (g_gameKind) {
     case 1:
     case 2:
-        lstrcpy(v_10a, "You need to get ");
-        sub_9_1a90(g_0cc2, v_124);
-        lstrcat(v_10a, v_124);
-        lstrcat(v_10a, " points to make it to the next fish.  Good Luck!");
-        MessageBox(g_hwnd, v_10a, "", 0);
+        lstrcpy(text, "You need to get ");
+        Text_Points(g_goal, points);
+        lstrcat(text, points);
+        lstrcat(text, " points to make it to the next fish.  Good Luck!");
+        MessageBox(g_hwnd, text, "", 0);
         break;
     case 3:
-        g_0cc2 = 0x7fffffff;
+        g_goal = 0x7fffffff;
         break;
     }
     return 1;
@@ -85,157 +85,157 @@ i16 Game_New(i16 a_6, i16 a_8)
 /* from the title to the reef; a part of Game_New in the original */
 void Game_Begin(void)
 {
-    i16 a_6 = g_hwnd;
+    i16 hwnd = g_hwnd;
 
-    if (g_0cb0 == 0) {
-        EnableMenuItem(GetMenu(a_6), 104, 3);
-        EnableMenuItem(GetMenu(a_6), 120, 3);
+    if (g_gameKind == 0) {
+        EnableMenuItem(GetMenu(hwnd), 104, 3);
+        EnableMenuItem(GetMenu(hwnd), 120, 3);
     } else {
-        EnableMenuItem(GetMenu(a_6), 104, 0);
-        EnableMenuItem(GetMenu(a_6), 120, 0);
+        EnableMenuItem(GetMenu(hwnd), 104, 0);
+        EnableMenuItem(GetMenu(hwnd), 120, 0);
     }
-    EnableMenuItem(GetMenu(a_6), 109, 0);
-    EnableMenuItem(GetMenu(a_6), 108, 3);
-    EnableMenuItem(GetMenu(a_6), 101, 3);
-    EnableMenuItem(GetMenu(a_6), 112, 3);
-    EnableMenuItem(GetMenu(a_6), 117, 3);
-    sub_10_0101();
-    g_0cac = 2;
+    EnableMenuItem(GetMenu(hwnd), 109, 0);
+    EnableMenuItem(GetMenu(hwnd), 108, 3);
+    EnableMenuItem(GetMenu(hwnd), 101, 3);
+    EnableMenuItem(GetMenu(hwnd), 112, 3);
+    EnableMenuItem(GetMenu(hwnd), 117, 3);
+    Title_Stop();
+    g_mode = 2;
     Screen_Enter();
-    g_42e6 = 0;
-    g_0dfe = CreateWindow("BUTTON", "Info", 0x50000000, 0, 321, 80, 20, a_6, 0x1388, g_0d06, NULL);
+    g_scoreShown = 0;
+    g_infoButton = CreateWindow("BUTTON", "Info", 0x50000000, 0, 321, 80, 20, hwnd, 0x1388, g_instance, NULL);
 }
 
 /* 5:030a */
-i16 sub_5_030a(i16 a_6)
+i16 Game_PickFish(i16 hwnd)
 {
-    FARPROC v_6;
-    i16 v_8;
+    FARPROC proc;
+    i16 species;
 
-    v_8 = -1;
-    if (g_0cb0 == 3) {
-        v_6 = MakeProcInstance((FARPROC)DlgCreateAFish, g_0d06);
-        v_8 = DialogBoxParam(g_0d06, MAKEINTRESOURCE(122), a_6, v_6, 0x3e8);
-        FreeProcInstance(v_6);
-        if (v_8 == 0)
-            v_8 = -1;
+    species = -1;
+    if (g_gameKind == 3) {
+        proc = MakeProcInstance((FARPROC)DlgCreateAFish, g_instance);
+        species = DialogBoxParam(g_instance, MAKEINTRESOURCE(122), hwnd, proc, 0x3e8);
+        FreeProcInstance(proc);
+        if (species == 0)
+            species = -1;
         else {
-            g_0568 = 1;
-            g_056a = g_0cea;
-            v_8 = g_056a;
+            g_ownFish = 1;
+            g_ownSpecies = g_ownModel;
+            species = g_ownSpecies;
         }
     } else {
-        v_6 = MakeProcInstance((FARPROC)DlgPickAFish, g_0d06);
-        if (g_0cb0 == 1 || g_0cb0 == 2) {
-            if (g_0cb4 > 0)
-                v_8 = DialogBox(g_0d06, MAKEINTRESOURCE(0x844), a_6, v_6);
+        proc = MakeProcInstance((FARPROC)DlgPickAFish, g_instance);
+        if (g_gameKind == 1 || g_gameKind == 2) {
+            if (g_fishNumber > 0)
+                species = DialogBox(g_instance, MAKEINTRESOURCE(0x844), hwnd, proc);
             else
-                v_8 = DialogBox(g_0d06, MAKEINTRESOURCE(116), a_6, v_6);
+                species = DialogBox(g_instance, MAKEINTRESOURCE(116), hwnd, proc);
         } else
-            v_8 = DialogBox(g_0d06, MAKEINTRESOURCE(116), a_6, v_6);
-        FreeProcInstance(v_6);
+            species = DialogBox(g_instance, MAKEINTRESOURCE(116), hwnd, proc);
+        FreeProcInstance(proc);
     }
-    return v_8;
+    return species;
 }
 
 /* 5:03f2 */
-void Game_End(i16 a_6)
+void Game_End(i16 how)
 {
-    i16 v_4;
-    i16 v_6;
-    i16 v_8;
-    char v_108[256];
-    char v_122[26];
+    i16 species;
+    i16 entered;
+    i16 answer;
+    char text[256];
+    char points[26];
 
-    v_4 = -1;
-    g_42f2 = -1;
-    lstrcpy(v_108, "The game ");
-    if (strlen(g_0e0e) != 0)
-        lstrcat(v_108, g_0e0e);
+    species = -1;
+    g_unread_42f2 = -1;
+    lstrcpy(text, "The game ");
+    if (strlen(g_saveFile) != 0)
+        lstrcat(text, g_saveFile);
     else
-        lstrcat(v_108, "(untitled)");
-    lstrcat(v_108, " has not been saved, do you want to save it?");
-    v_8 = 7;
-    if (a_6 == 3 && g_0cb0 != 0)
-        v_8 = MessageBox(g_hwnd, v_108, "", 35);
-    else if (a_6 == 0 && g_0cb0 != 0)
-        v_8 = MessageBox(g_hwnd, v_108, "", 36);
-    if (v_8 == 2)
+        lstrcat(text, "(untitled)");
+    lstrcat(text, " has not been saved, do you want to save it?");
+    answer = 7;
+    if (how == 3 && g_gameKind != 0)
+        answer = MessageBox(g_hwnd, text, "", 35);
+    else if (how == 0 && g_gameKind != 0)
+        answer = MessageBox(g_hwnd, text, "", 36);
+    if (answer == 2)
         return;
-    else if (v_8 == 6)
+    else if (answer == 6)
         Game_Save(g_hwnd, 104);
     Screen_Leave();
-    sub_6_0067();
-    if (g_0568 != 0) {
-        sub_4_1156();
-        g_0ef2[20].loaded = 0;
-        g_0568 = 0;
-        g_056a = 255;
+    Reef_Close();
+    if (g_ownFish != 0) {
+        CreateFish_Free();
+        g_species[20].loaded = 0;
+        g_ownFish = 0;
+        g_ownSpecies = 255;
     }
-    if (a_6 == 2) {
-        switch (g_0cb0) {
+    if (how == 2) {
+        switch (g_gameKind) {
         case 1:
-            if (g_0cb4 < 4) {
-                v_4 = sub_5_030a(g_hwnd);
-                if (v_4 < 0) {
-                    g_0c98 = 1;
-                    v_4 = g_0d5a;
+            if (g_fishNumber < 4) {
+                species = Game_PickFish(g_hwnd);
+                if (species < 0) {
+                    g_quitAsked = 1;
+                    species = g_pickCancelled;
                 }
             } else
-                a_6 = 4;
+                how = 4;
             break;
         case 2:
-            if (g_0cb4 < g_0cb6[0]) {
-                v_4 = sub_5_030a(g_hwnd);
-                if (v_4 < 0) {
-                    g_0c98 = 1;
-                    v_4 = g_0d5a;
+            if (g_fishNumber < g_challengeFish[0]) {
+                species = Game_PickFish(g_hwnd);
+                if (species < 0) {
+                    g_quitAsked = 1;
+                    species = g_pickCancelled;
                 }
             } else
-                a_6 = 4;
+                how = 4;
             break;
         }
     }
-    if (v_4 >= 0) {
-        if (g_065a == 0) {
-            if (g_0cb0 == 2)
-                g_0cc2 = g_0cbe + (i32)(((i32)g_0cb4 > 0) * 0x1388) + 0x2710;
+    if (species >= 0) {
+        if (g_goalSet == 0) {
+            if (g_gameKind == 2)
+                g_goal = g_score + (i32)(((i32)g_fishNumber > 0) * 0x1388) + 0x2710;
             else
-                g_0cc2 = ((i32)g_0cb4 - 1) * 0x1388 + g_0cbe + 0x4e20;
+                g_goal = ((i32)g_fishNumber - 1) * 0x1388 + g_score + 0x4e20;
         }
-        g_065a = 0;
-        Game_StartFish(v_4);
+        g_goalSet = 0;
+        Game_StartFish(species);
         Screen_Enter();
         Music_Select(-1);
     } else {
-        if (g_0cb0 == 2 && g_0cb4 >= g_0cb6[0] && a_6 == 1)
-            a_6 = 4;
-        if (g_0cb0 != 0 && (a_6 == 1 || a_6 == 4)) {
-            v_6 = sub_3_0742(g_0d06, g_hwnd, g_0cb0 - 1, g_0cbe, a_6);
-            if (v_6 != 0 || g_0cb0 == 1)
-                sub_10_0000(1, g_0cb0 - 1);
+        if (g_gameKind == 2 && g_fishNumber >= g_challengeFish[0] && how == 1)
+            how = 4;
+        if (g_gameKind != 0 && (how == 1 || how == 4)) {
+            entered = Rulers_AddScore(g_instance, g_hwnd, g_gameKind - 1, g_score, how);
+            if (entered != 0 || g_gameKind == 1)
+                Title_Start(1, g_gameKind - 1);
             else {
-                v_4 = sub_5_030a(g_hwnd);
-                if (v_4 < 0) {
-                    g_0c98 = 1;
-                    v_4 = g_0d5a;
+                species = Game_PickFish(g_hwnd);
+                if (species < 0) {
+                    g_quitAsked = 1;
+                    species = g_pickCancelled;
                 }
-                g_0cbe = 0;
-                g_0cc2 = 0x1388;
-                lstrcpy(v_108, "You need to get ");
-                sub_9_1a90(g_0cc2, v_122);
-                lstrcat(v_108, v_122);
-                lstrcat(v_108, " points to make it to the next fish.  Good Luck!");
-                MessageBox(g_hwnd, v_108, "", 0);
+                g_score = 0;
+                g_goal = 0x1388;
+                lstrcpy(text, "You need to get ");
+                Text_Points(g_goal, points);
+                lstrcat(text, points);
+                lstrcat(text, " points to make it to the next fish.  Good Luck!");
+                MessageBox(g_hwnd, text, "", 0);
                 g_fish->state = 0x100000;
                 g_fish->health = 0x1f40;
                 g_fish->energy = 0x2710;
-                Game_StartFish(v_4);
+                Game_StartFish(species);
                 Screen_Enter();
                 return;
             }
         } else
-            sub_10_0000(0, 0);
+            Title_Start(0, 0);
         Music_Select(4);
         EnableMenuItem(GetMenu(g_hwnd), 109, 3);
         EnableMenuItem(GetMenu(g_hwnd), 104, 3);
@@ -244,31 +244,31 @@ void Game_End(i16 a_6)
         EnableMenuItem(GetMenu(g_hwnd), 117, 0);
         EnableMenuItem(GetMenu(g_hwnd), 108, 0);
         EnableMenuItem(GetMenu(g_hwnd), 101, 0);
-        DestroyWindow(g_0dfe);
+        DestroyWindow(g_infoButton);
     }
 }
 
 /* 5:07bd */
-i16 Game_Save(i16 a_6, i16 a_8)
+i16 Game_Save(i16 hwnd, i16 command)
 {
-    switch (a_8) {
+    switch (command) {
     case 104:
-        if (g_0e0e[0] != 0) {
-            if (sub_5_0ab7() != 0) {
+        if (g_saveFile[0] != 0) {
+            if (File_Write() != 0) {
                 EnableMenuItem(GetMenu(g_hwnd), 104, 0);
                 return 1;
             } else {
-                sub_5_08c1(a_6, "Could not write file %s", g_0e0e);
+                File_Message(hwnd, "Could not write file %s", g_saveFile);
                 return 0;
             }
         }
     case 120:
-        if (sub_5_09aa(a_6) != 0) {
-            if (sub_5_0ab7() != 0) {
-                EnableMenuItem(GetMenu(a_6), 104, 0);
+        if (File_AskSave(hwnd) != 0) {
+            if (File_Write() != 0) {
+                EnableMenuItem(GetMenu(hwnd), 104, 0);
                 return 1;
             } else {
-                sub_5_08c1(a_6, "Could not write file %s", g_0e0e);
+                File_Message(hwnd, "Could not write file %s", g_saveFile);
                 return 0;
             }
         }
@@ -280,78 +280,78 @@ i16 Game_Save(i16 a_6, i16 a_8)
 }
 
 /* 5:0842 */
-i16 Game_Load(i16 a_6)
+i16 Game_Load(i16 hwnd)
 {
-    i16 v_4;
-    i16 v_6;
+    i16 ok;
+    i16 i;
 
-    v_4 = 0;
-    if (sub_5_096e(a_6) != 0) {
-        if (sub_5_0a37() == 0) {
-            sub_5_08c1(a_6, "Could not read file %s!", g_0e0e);
-            g_0e0e[0] = 0;
-            g_0e00[0] = 0;
+    ok = 0;
+    if (File_AskOpen(hwnd) != 0) {
+        if (File_Read() == 0) {
+            File_Message(hwnd, "Could not read file %s!", g_saveFile);
+            g_saveFile[0] = 0;
+            g_saveTitle[0] = 0;
         } else
-            v_4 = 1;
+            ok = 1;
     }
-    for (v_6 = 0; v_6 < 119; v_6++)
-        g_fish[v_6].sprite = NULL;
-    return v_4;
+    for (i = 0; i < 119; i++)
+        g_fish[i].sprite = NULL;
+    return ok;
 }
 
 /* 5:08c1 */
-void sub_5_08c1(u16 a_6, char *a_8, char *a_c)
+void File_Message(u16 hwnd, char *format, char *name)
 {
-    char v_50[78];
+    char text[78];
 
-    wsprintf(v_50, a_8, *a_c != 0 ? a_c : "(untitled)");
-    MessageBox(a_6, v_50, g_0cfe, 48);
+    wsprintf(text, format, *name != 0 ? name : "(untitled)");
+    MessageBox(hwnd, text, g_appName, 48);
 }
 
-char *g_022e[5] = { "Game Type (*.gam)", "*.gam", "Any Type (*.*)", "*.*", "\0" };
+char *g_fileFilter[5] = { "Game Type (*.gam)", "*.gam", "Any Type (*.*)", "*.*", "\0" };
 
 /* 5:0912 */
-void sub_5_0912(i16 a_6)
+void File_InitDialog(i16 hwnd)
 {
-    memset(&g_0e5e, 0, sizeof g_0e5e);
-    g_0e5e.lStructSize = 72;
-    g_0e5e.hwndOwner = a_6;
-    g_0e5e.lpstrFilter = g_022e[0];
-    g_0e5e.nFilterIndex = 0;
-    g_0e5e.nMaxFile = 80;
-    g_0e5e.nMaxFileTitle = 14;
-    g_0e5e.lpstrDefExt = "gam";
+    memset(&g_fileDialog, 0, sizeof g_fileDialog);
+    g_fileDialog.lStructSize = 72;
+    g_fileDialog.hwndOwner = hwnd;
+    g_fileDialog.lpstrFilter = g_fileFilter[0];
+    g_fileDialog.nFilterIndex = 0;
+    g_fileDialog.nMaxFile = 80;
+    g_fileDialog.nMaxFileTitle = 14;
+    g_fileDialog.lpstrDefExt = "gam";
 }
 
 /* 5:096e */
-i16 sub_5_096e(i16 a_6)
+i16 File_AskOpen(i16 hwnd)
 {
-    g_0e5e.hwndOwner = a_6;
-    g_0e5e.lpstrFile = g_0e0e;
-    g_0e5e.lpstrFileTitle = g_0e00;
-    g_0e5e.Flags = 0x2004;
-    return GetOpenFileName(&g_0e5e);
+    g_fileDialog.hwndOwner = hwnd;
+    g_fileDialog.lpstrFile = g_saveFile;
+    g_fileDialog.lpstrFileTitle = g_saveTitle;
+    g_fileDialog.Flags = 0x2004;
+    return GetOpenFileName(&g_fileDialog);
 }
 
 /* 5:09aa */
-i16 sub_5_09aa(i16 a_6)
+i16 File_AskSave(i16 hwnd)
 {
-    g_0e5e.lpstrFile = g_0e0e;
-    g_0e5e.lpstrFileTitle = g_0e00;
-    g_0e5e.Flags = 6;
-    return GetSaveFileName(&g_0e5e);
+    g_fileDialog.lpstrFile = g_saveFile;
+    g_fileDialog.lpstrFileTitle = g_saveTitle;
+    g_fileDialog.Flags = 6;
+    return GetSaveFileName(&g_fileDialog);
 }
 
 /* 5:09e0 */
-i32 sub_5_09e0(i16 a_6)
+i32 File_Size(i16 file)
 {
-    i32 v_6;
-    i32 v_a;
+    i32 pos;
+    i32 size;
 
-    v_6 = _llseek(a_6, 0, 1);
-    v_a = _llseek(a_6, 0, 2);
-    _llseek(a_6, v_6, 0);
-    return v_a;
+    pos = _llseek(file, 0, 1);
+    size = _llseek(file, 0, 2);
+    _llseek(file, pos, 0);
+    return size;
 }
 
 /* A saved game: 64 bytes about the game, then 119 fish of 48 bytes. The original wrote its memory as it was; here
@@ -361,9 +361,12 @@ i32 sub_5_09e0(i16 a_6)
 i16 Save_Head(u8 *b, i16 load)
 {
     static const struct { void *p; i16 n; } part[] = {
-        { &g_0cb0, 2 }, { &g_0cb2, 2 }, { &g_0cb4, 2 }, { g_0cb6, 8 }, { &g_0cbe, 4 }, { &g_0cc2, 4 },
-        { &g_0cc6, 2 }, { g_0cc8, 20 }, { &g_0cdc, 2 }, { &g_0cde, 2 }, { &g_0ce0, 2 }, { &g_0ce2, 2 },
-        { &g_0ce4, 2 }, { &g_0ce6, 2 }, { &g_0ce8, 2 }, { &g_0cea, 2 }, { &g_0cec, 2 }, { &g_0cee, 2 },
+        { &g_gameKind, 2 }, { &g_dayNight, 2 }, { &g_fishNumber, 2 }, { g_challengeFish, 8 }, { &g_score, 4 },
+            { &g_goal, 4 },
+        { &g_extras, 2 }, { g_ownName, 20 }, { &g_ownSpeed, 2 }, { &g_ownEndurance, 2 }, { &g_ownAgility, 2 },
+            { &g_ownShape, 2 },
+        { &g_ownSize, 2 }, { &g_ownAbility, 2 }, { &g_ownSpecial, 2 }, { &g_ownModel, 2 }, { &g_ownDayNight, 2 },
+            { &g_ownColour, 2 },
     };
     i16 i, at = 0;
 
@@ -393,80 +396,80 @@ void Save_Fish(u8 *b, Fish *fish, i16 load)
 }
 
 /* 5:0a37 */
-i16 sub_5_0a37(void)
+i16 File_Read(void)
 {
-    i16 v_4;
-    i16 v_6;
-    i16 v_8;
+    i16 size;
+    i16 file;
+    i16 got;
     u8 buf[0x1650] = { 0 };
 
-    v_4 = 0x1650;
+    size = 0x1650;
     if (g_fish == NULL && g_fish == NULL) {
         L_0a59:
         return 0;
     }
-    if ((v_6 = _lopen(g_0e0e, 32)) == -1)
+    if ((file = _lopen(g_saveFile, 32)) == -1)
         goto L_0a59;
-    v_8 = _lread(v_6, buf, 64);
+    got = _lread(file, buf, 64);
     Save_Head(buf, 1);
-    v_8 = _lread(v_6, buf, v_4);
+    got = _lread(file, buf, size);
     Save_Fish(buf, g_fish, 1);
-    _lclose(v_6);
+    _lclose(file);
     Reef_Attach(g_fish);
     return 1;
 }
 
 /* 5:0ab7 */
-i16 sub_5_0ab7(void)
+i16 File_Write(void)
 {
-    i16 v_4;
-    i32 v_8;
-    Fish *v_c;
+    i16 file;
+    i32 size;
+    Fish *fish;
     u8 buf[0x1650];
 
-    if ((v_4 = _lopen(g_0e0e, 17)) == -1 && (v_4 = _lcreat(g_0e0e, 0)) == -1)
+    if ((file = _lopen(g_saveFile, 17)) == -1 && (file = _lcreat(g_saveFile, 0)) == -1)
         return 0;
-    v_8 = 64;
-    if ((i32)_lwrite(v_4, buf, Save_Head(buf, 0)) != v_8) {
-        _lclose(v_4);
+    size = 64;
+    if ((i32)_lwrite(file, buf, Save_Head(buf, 0)) != size) {
+        _lclose(file);
         return 0;
     }
-    v_8 = 0x1650;
-    v_c = sub_6_0082();
-    Save_Fish(buf, v_c, 0);
-    v_8 = (i32)_lwrite(v_4, buf, v_8);
-    _lclose(v_4);
-    return v_8 != -1;
+    size = 0x1650;
+    fish = Reef_FishToSave();
+    Save_Fish(buf, fish, 0);
+    size = (i32)_lwrite(file, buf, size);
+    _lclose(file);
+    return size != -1;
 }
 
 /* 5:0b60 */
-BOOL DlgChooseGame(HWND a_e, UINT a_c, WPARAM a_a, LPARAM a_6)
+BOOL DlgChooseGame(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam)
 {
-    i16 v_4;
-    i16 v_6;
-    FARPROC v_a;
+    i16 button;
+    i16 checked;
+    FARPROC proc;
 
-    switch (a_c) {
+    switch (msg) {
     case 272:
-        CheckRadioButton(a_e, 0x3f9, 0x3fc, 0x3fa);
-        sub_2_1eae(a_e);
+        CheckRadioButton(dlg, 0x3f9, 0x3fc, 0x3fa);
+        Dlg_Centre(dlg);
         return 1;
     case 273:
-        switch (a_a) {
+        switch (wParam) {
         case 1:
-            v_4 = 0x3f8;
-            v_6 = 0;
-            while (v_6 == 0 && ++v_4 <= 0x3fc)
-                v_6 = (i16)SendDlgItemMessage(a_e, v_4, BM_GETCHECK, 0, 0);
-            EndDialog(a_e, v_4 - 0x3f9);
+            button = 0x3f8;
+            checked = 0;
+            while (checked == 0 && ++button <= 0x3fc)
+                checked = (i16)SendDlgItemMessage(dlg, button, BM_GETCHECK, 0, 0);
+            EndDialog(dlg, button - 0x3f9);
             break;
         case 4:
-            v_a = MakeProcInstance((FARPROC)DlgHelp, g_0d06);
-            DialogBoxParam(g_0d06, MAKEINTRESOURCE(114), a_e, v_a, 1);
-            FreeProcInstance(v_a);
+            proc = MakeProcInstance((FARPROC)DlgHelp, g_instance);
+            DialogBoxParam(g_instance, MAKEINTRESOURCE(114), dlg, proc, 1);
+            FreeProcInstance(proc);
             break;
         case 2:
-            EndDialog(a_e, -1);
+            EndDialog(dlg, -1);
             break;
         }
     }

@@ -6,7 +6,7 @@ enum { MIRROR = 1, DOWN = 2 };
 
 /* a whole rectangle, bottom row first in the destination */
 /* 5:0fde */
-void sub_5_0fde(void *src, i32 srcx, i32 srcy, void *dst, i32 dstx, i32 dsty, i32 srcw, i32 dstw, i32 w, i32 h)
+void Blit_Copy(void *src, i32 srcx, i32 srcy, void *dst, i32 dstx, i32 dsty, i32 srcw, i32 dstw, i32 w, i32 h)
 {
     u8 *s = (u8 *)src + srcy * srcw + srcx + 4;
     u8 *d = (u8 *)dst + (dsty + h - 1) * dstw + dstx;
@@ -43,21 +43,25 @@ static void Blit_Clear(u8 *s, i32 srcx, u8 *d, i32 srcw, i32 dstw, i32 w, i32 h,
 
 /* the same without the pixels of the clear colour */
 /* 5:105c */
-void sub_5_105c(void *src, i32 srcx, i32 srcy, void *dst, i32 dstx, i32 dsty, i32 srcw, i32 dstw, i32 w, i32 h, i16 clear)
+void Blit_Draw(void *src, i32 srcx, i32 srcy, void *dst, i32 dstx, i32 dsty, i32 srcw, i32 dstw, i32 w, i32 h,
+    i16 clear)
 {
     Blit_Clear((u8 *)src + srcy * srcw, srcx, (u8 *)dst + (dsty + h - 1) * dstw + dstx, srcw, dstw, w, h, (u8)clear, 0);
 }
 
 /* mirrored */
 /* 5:110b */
-void sub_5_110b(void *src, i32 srcx, i32 srcy, void *dst, i32 dstx, i32 dsty, i32 srcw, i32 dstw, i32 w, i32 h, i16 clear)
+void Blit_DrawFlipped(void *src, i32 srcx, i32 srcy, void *dst, i32 dstx, i32 dsty, i32 srcw, i32 dstw, i32 w, i32 h,
+    i16 clear)
 {
-    Blit_Clear((u8 *)src + srcy * srcw, srcx, (u8 *)dst + (dsty + h - 1) * dstw + dstx, srcw, dstw, w, h, (u8)clear, MIRROR);
+    Blit_Clear((u8 *)src + srcy * srcw, srcx, (u8 *)dst + (dsty + h - 1) * dstw + dstx, srcw, dstw, w, h, (u8)clear,
+        MIRROR);
 }
 
 /* top row first */
 /* 5:11bd */
-void sub_5_11bd(void *src, i32 srcx, i32 srcy, void *dst, i32 dstx, i32 dsty, i32 srcw, i32 dstw, i32 w, i32 h, i16 clear)
+void Blit_DrawDown(void *src, i32 srcx, i32 srcy, void *dst, i32 dstx, i32 dsty, i32 srcw, i32 dstw, i32 w, i32 h,
+    i16 clear)
 {
     Blit_Clear((u8 *)src + srcy * srcw, srcx, (u8 *)dst + (dsty - 1) * dstw + dstx, srcw, dstw, w, h, (u8)clear, DOWN);
 }

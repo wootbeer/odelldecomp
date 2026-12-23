@@ -2,7 +2,8 @@ How Odell Down Under is put together
 ====================================
 
 What is known about the original, from the binaries. Code addresses are `segment:offset` in
-ODELL.EXE; `[xxxx]` is an offset in its data segment.
+ODELL.EXE; `[xxxx]` is an offset in its data segment. `decomp/symbols.txt` and `decomp/match/ODELL.H` list every name
+with its address.
 
 The files
 ---------
@@ -46,9 +47,9 @@ Linked by TLINK 5.10; the run-time says "Borland C++ - Copyright 1991 Borland In
 WinMain (2:0000) polls with PeekMessage. In mode 2 (playing) it calls `Game_Tick` (8:0780) when 50 ms
 have passed since the last one, so the game runs at **20 ticks a second at most**.
 
-`[0cac]` is the mode: 0 Reef Rulers display, 1 title, 2 playing, 3 paused, 4 (treated as a game when it is
-closed; purpose not known yet), 5 minimised or inactive.
-`[0cb0]` is the kind of game: 0 Practice, 1 Challenge, 2 Tournament, 3 Create-A-Fish.
+`g_mode` is 0 title, 1 Reef Rulers display, 2 playing, 3 paused, 4 paused with an info window open, 5 minimised or
+inactive.
+`g_gameKind` is the kind of game: 0 Practice, 1 Challenge, 2 Tournament, 3 Create-A-Fish.
 
 The reef is one world
 ---------------------
@@ -64,7 +65,7 @@ is picture 1100 + n. The nine pictures are one painting, cut up
 - `Reef_Tick` (6:01d5) updates all of slots 0-49 every tick, whichever screen they are on.
 - Only the drawing is by screen: creatures on the player's screen get sprites
   (`Screen_Enter`, `Screen_Leave`), and each screen has a linked list of the creatures on it
-  (`[0ed8]`, 10 heads, 0xFF ends a list).
+  (`g_firstOnScreen`, 10 heads, 0xFF ends a list).
 - A few rules do depend on the screen being shown. In `Fish_Update` a creature on it moves every tick,
   others only when their own timer runs out, and one with flag 0x8000 is removed when it is not on it.
   Creatures are not put on it at the start either (`Fish_Spawn`).
@@ -73,19 +74,19 @@ is picture 1100 + n. The nine pictures are one painting, cut up
 Creatures
 ---------
 
-119 records of 0x30 bytes at `*[0eee]`: slot 0 is the player, 1-49 other animals, 50-118 things that
+119 records of 0x30 bytes at `g_fish`: slot 0 is the player, 1-49 other animals, 50-118 things that
 stay where they are. In those only type 45 (giant clam) is updated.
 
 | Offset | Field |
 |---|---|
-| 00 | u32 what it is doing, as bits: 0x400 dead or free, 0x100000 the player in control, others in the table to come |
+| 00 | u32 what it is doing, as bits; the list is above `Fish` in `decomp/match/ODELL.H` |
 | 04 | species |
 | 06 | the other creature: prey, enemy, cleaner; 0xFF none |
 | 08 | screen, 0-8 |
-| 0A | player only: 0, or the species number of a Create-A-Fish |
+| 0A | player: 0, or the species number of a Create-A-Fish; 50-118: which of its species' places it has |
 | 0C, 0E | next and previous on the same screen, 0xFF none |
 | 10 | timer |
-| 12, 14, 16, 18 | copies of the species' 298, 294, 296, 290 |
+| 12, 14, 16, 18 | copies of the species' 298, 294, 296, 290: fast, slow and normal speed, special ability |
 | 1A | i16 health, 8000 is full |
 | 1C | i32 energy, 10000 is full |
 | 20, 22 | where it is going |
@@ -102,19 +103,22 @@ In RCDATA 141 a record is 344 words, in memory 0x2BA bytes (`Data_Load`, 7:0000)
 | Offset | Field |
 |---|---|
 | 000 | u16[82]: what happens when this one bites species n (1-17, a switch in `Fish_Bite`; 1 is eaten) |
-| 0A4 | u16[82]: not known yet |
-| 148 | u16[82]: 0-4, a switch in 6:0c53 |
-| 1EC | u16[82]: not known yet |
+| 0A4 | u16[82]: when attacked by species n: 1 fights back, 2 flees, 3 hides, 4 uses its ability, 6 cleans it (`Fish_ReactToAttack`) |
+| 148 | u16[82]: when species n is near: 1 hunts it, 2 flees, 3 hides, 4 uses its ability (`Fish_Notice`) |
+| 1EC | u16[82]: what its special ability does to species n: 1 and 3 scares, 4 kills, 6 lures, 7 hurts (`Fish_UseSpecial`) |
 | 290 | special ability |
-| 292 | where it lives: one of the rectangles at `[0438]` |
-| 296 | top speed |
+| 292 | where it lives: one of `g_regions` |
+| 294, 296, 298 | speed: wandering, chasing, attacking and fleeing |
 | 29A | length (energy given is 450 times this) |
+| 29C | 1: swims with its own kind |
+| 29E | 1: takes parasites from others |
 | 2A0 | 0: does not get infected |
 | 2A2 | active by 1 day, 2 night, 3 both |
 | 2A6 | endurance |
-| 2AA | 1: kept inside its rectangle |
+| 2A8 | 1: a fish on its way to hide does not see it |
+| 2AA | 0 swims, 1 stays on the bottom, inside its rectangle, 2 does not move |
 | 2AC | how many there are at once |
-| 294, 298, 29C, 29E, 2A4, 2A8, 2AE | not known yet |
+| 2A4, 2AE | never read by the game |
 | 2B8 | set to 0 when loaded |
 
 Pictures

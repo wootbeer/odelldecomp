@@ -1,27 +1,27 @@
 #include "ODELL.H"
 
 /* 3:093e */
-int FAR PASCAL DlgPickRulerList(unsigned a_e, unsigned a_c, unsigned a_a, long a_6)
+int FAR PASCAL DlgPickRulerList(unsigned dlg, unsigned msg, unsigned wParam, long lParam)
 {
     /* the compiler's temporary for a switch is at switch_temp_4 */
 
-    switch (a_c) {
+    switch (msg) {
     case 272:
-        sub_2_1eae(a_e);
+        Dlg_Centre(dlg);
         return 1;
     case 273:
-        switch (a_a) {
+        switch (wParam) {
         case 0x3f5:
-            EndDialog(a_e, 0);
+            EndDialog(dlg, 0);
             break;
         case 0x3f6:
-            EndDialog(a_e, 1);
+            EndDialog(dlg, 1);
             break;
         case 0x3f7:
-            EndDialog(a_e, 2);
+            EndDialog(dlg, 2);
             break;
         case 2:
-            EndDialog(a_e, -1);
+            EndDialog(dlg, -1);
             break;
         default:
             break;
@@ -32,77 +32,78 @@ int FAR PASCAL DlgPickRulerList(unsigned a_e, unsigned a_c, unsigned a_a, long a
 }
 
 /* 3:09c7 */
-void far sub_3_09c7(int a_6, int a_8, RECT far *a_a)
+void far Rulers_DrawList(int dc, int list, RECT far *rect)
 {
-    long v_6;
-    int v_8;
-    int v_a = 0;
-    int v_c;
-    RECT v_14;
-    int v_16 = 0;
-    int v_18;
-    char v_22[10];
-    char far *v_26;
+    long oldColour;
+    int y;
+    int i = 0;
+    int perRank;
+    RECT box;
+    int any = 0;
+    int oldMode;
+    char digits[10];
+    char far *entry;
     char pad_26[1];           /* not used */
-    TEXTMETRIC v_46;
-    char v_aa[100];
-    char far *v_b6[3] = { "Challenge", "Tournament", "Create-A-Fish" };
+    TEXTMETRIC tm;
+    char text[100];
+    char far *titles[3] = { "Challenge", "Tournament", "Create-A-Fish" };
 
 
-    if (g_0cb0 == 1)
-        v_c = 500;
-    else if (g_0cb0 == 2)
-        v_c = 0x7d0;
+    if (g_gameKind == 1)
+        perRank = 500;
+    else if (g_gameKind == 2)
+        perRank = 0x7d0;
     else
-        v_c = 0x1388;
-    if (sub_3_025c() != 0) {
-        GetTextMetrics(a_6, &v_46);
-        v_18 = GetBkMode(a_6);
-        SetBkMode(a_6, 1);
-        v_6 = GetTextColor(a_6);
-        SetTextColor(a_6, 0x10000e2);
-        lstrcpy(&v_aa, v_b6[a_8]);
-        lstrcat(&v_aa, " Reef Rulers");
-        DrawText(a_6, &v_aa, lstrlen(&v_aa), a_a, 0xb11);
-        v_8 = a_a->top + 40;
-        v_26 = sub_3_060a(a_8);
-        for (; v_a < 10; v_a++) {
-            lstrcpy(&v_aa, v_26);
-            TextOut(a_6, a_a->left, v_8, &v_aa, lstrlen(&v_aa));
-            v_26 = v_26 + 16;
-            if (v_aa[0] != 0) {
-                lstrcpy(&v_aa, "9999999");
-                SetRect(&v_14, a_a->left + 225, v_8, a_a->left + (int)GetTextExtent(a_6, &v_aa, lstrlen(&v_aa)) + 225, a_a->bottom);
-                v_16 = 1;
-                lstrcpy(&v_aa, ltoa(*(long far *)v_26, &v_22, 10));
-                DrawText(a_6, &v_aa, lstrlen(&v_aa), &v_14, 0xb12);
-                LoadString(g_0d06, sub_3_0c88(*(long far *)v_26, v_c) + 0x56f, &v_aa, 20);
-                TextOut(a_6, a_a->left + 350, v_8, &v_aa, lstrlen(&v_aa));
+        perRank = 0x1388;
+    if (Rulers_Load() != 0) {
+        GetTextMetrics(dc, &tm);
+        oldMode = GetBkMode(dc);
+        SetBkMode(dc, 1);
+        oldColour = GetTextColor(dc);
+        SetTextColor(dc, 0x10000e2);
+        lstrcpy(&text, titles[list]);
+        lstrcat(&text, " Reef Rulers");
+        DrawText(dc, &text, lstrlen(&text), rect, 0xb11);
+        y = rect->top + 40;
+        entry = Rulers_GetList(list);
+        for (; i < 10; i++) {
+            lstrcpy(&text, entry);
+            TextOut(dc, rect->left, y, &text, lstrlen(&text));
+            entry = entry + 16;
+            if (text[0] != 0) {
+                lstrcpy(&text, "9999999");
+                SetRect(&box, rect->left + 225, y, rect->left + (int)GetTextExtent(dc, &text, lstrlen(&text)) + 225,
+                    rect->bottom);
+                any = 1;
+                lstrcpy(&text, ltoa(*(long far *)entry, &digits, 10));
+                DrawText(dc, &text, lstrlen(&text), &box, 0xb12);
+                LoadString(g_instance, Rulers_Rank(*(long far *)entry, perRank) + 0x56f, &text, 20);
+                TextOut(dc, rect->left + 350, y, &text, lstrlen(&text));
             }
-            v_8 += v_46.tmExternalLeading + v_46.tmHeight;
-            v_26 = v_26 + 4;
+            y += tm.tmExternalLeading + tm.tmHeight;
+            entry = entry + 4;
         }
-        if (v_16 == 0) {
-            SetRect(&v_14, a_a->left, (a_a->bottom - a_a->top) / 2, a_a->right, a_a->bottom);
-            lstrcpy(&v_aa, "There are currently no Reef Rulers.");
-            DrawText(a_6, &v_aa, lstrlen(&v_aa), &v_14, 785);
+        if (any == 0) {
+            SetRect(&box, rect->left, (rect->bottom - rect->top) / 2, rect->right, rect->bottom);
+            lstrcpy(&text, "There are currently no Reef Rulers.");
+            DrawText(dc, &text, lstrlen(&text), &box, 785);
         }
-        SetTextColor(a_6, v_6);
-        SetBkMode(a_6, v_18);
-        sub_3_0315();
+        SetTextColor(dc, oldColour);
+        SetBkMode(dc, oldMode);
+        Rulers_Unload();
     }
 }
 
 /* 3:0c88 */
-int far sub_3_0c88(long a_6, int a_a)
+int far Rulers_Rank(long score, int perRank)
 {
-    int v_4;
+    int rank;
 
-    v_4 = 1;
-    while ((long)a_a * ((long)(v_4 * v_4)) < a_6)
-        v_4++;
-    v_4 = 11 - v_4;
-    if (v_4 < 1)
-        v_4 = 1;
-    return v_4 - 1;
+    rank = 1;
+    while ((long)perRank * ((long)(rank * rank)) < score)
+        rank++;
+    rank = 11 - rank;
+    if (rank < 1)
+        rank = 1;
+    return rank - 1;
 }

@@ -2,54 +2,54 @@
 
 
 /* 3:0000 */
-BOOL DlgReefRulers(HWND a_e, UINT a_c, WPARAM a_a, LPARAM a_6)
+BOOL DlgReefRulers(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam)
 {
-    i16 v_4;
-    i32 v_8;
+    i16 line;
+    i32 left;
     /* the compiler's temporary for a switch is at switch_temp_a */
 
-    switch (a_c) {
+    switch (msg) {
     case 272:
-        SendDlgItemMessage(a_e, 0x3ed, 0x401, 1, 0);
-        g_0d3a = -1;
-        sub_2_1eae(a_e);
-        if (sub_3_025c() != 0) {
-            sub_3_01fd(a_e, 0);
+        SendDlgItemMessage(dlg, 0x3ed, 0x401, 1, 0);
+        g_rulerListShown = -1;
+        Dlg_Centre(dlg);
+        if (Rulers_Load() != 0) {
+            Rulers_ShowList(dlg, 0);
             return 1;
         } else
             break;
     case 273:
-        switch (a_a) {
+        switch (wParam) {
         case 1:
-            sub_3_03b1(a_e, g_0d3a);
-            sub_3_0597();
+            Rulers_ReadListbox(dlg, g_rulerListShown);
+            Rulers_Save();
         case 2:
-            sub_3_0315();
-            EndDialog(a_e, 1);
+            Rulers_Unload();
+            EndDialog(dlg, 1);
             break;
         case 0x3ed:
-            sub_3_01fd(a_e, 0);
+            Rulers_ShowList(dlg, 0);
             break;
         case 0x3eb:
-            sub_3_01fd(a_e, 1);
+            Rulers_ShowList(dlg, 1);
             break;
         case 0x3ec:
-            sub_3_01fd(a_e, 2);
+            Rulers_ShowList(dlg, 2);
             break;
         case 0x3f1:
-            v_4 = (i16)SendDlgItemMessage(a_e, 0x3ee, 0x409, 0, 0);
-            if (v_4 >= 0) {
-                SendDlgItemMessage(a_e, 0x3ee, 0x403, v_4, 0);
-                v_4 = (v_4 != 0) * (v_4 - 1);
-                sub_3_0191(a_e, v_4);
+            line = (i16)SendDlgItemMessage(dlg, 0x3ee, 0x409, 0, 0);
+            if (line >= 0) {
+                SendDlgItemMessage(dlg, 0x3ee, 0x403, line, 0);
+                line = (line != 0) * (line - 1);
+                Rulers_SelectLine(dlg, line);
             }
             InvalidateRect(g_hwnd, NULL, 0);
             break;
         case 0x3f0:
-            sub_3_02e7();
-            v_8 = SendDlgItemMessage(a_e, 0x3ee, 0x409, 0, 0) + 1;
-            while (v_8 != -1)
-                v_8 = SendDlgItemMessage(a_e, 0x3ee, 0x403, (i16)v_8 - 1, 0);
+            Rulers_Clear();
+            left = SendDlgItemMessage(dlg, 0x3ee, 0x409, 0, 0) + 1;
+            while (left != -1)
+                left = SendDlgItemMessage(dlg, 0x3ee, 0x403, (i16)left - 1, 0);
             break;
         default:
             break;
@@ -59,31 +59,31 @@ BOOL DlgReefRulers(HWND a_e, UINT a_c, WPARAM a_a, LPARAM a_6)
 }
 
 /* 3:0191 */
-void sub_3_0191(i16 a_6, i16 a_8)
+void Rulers_SelectLine(i16 dlg, i16 line)
 {
-    i16 v_4;
-    i16 v_6;
+    i16 count;
+    i16 button;
 
-    v_4 = (i16)SendDlgItemMessage(a_6, 0x3ee, 0x40c, 0, 0);
-    if (v_4 != 0) {
-        SendDlgItemMessage(a_6, 0x3ee, 0x407, a_8, 0);
-        v_6 = GetDlgItem(a_6, 0x3f1);
-        EnableWindow(v_6, 1);
+    count = (i16)SendDlgItemMessage(dlg, 0x3ee, 0x40c, 0, 0);
+    if (count != 0) {
+        SendDlgItemMessage(dlg, 0x3ee, 0x407, line, 0);
+        button = GetDlgItem(dlg, 0x3f1);
+        EnableWindow(button, 1);
     } else {
-        v_6 = GetDlgItem(a_6, 0x3f1);
-        EnableWindow(v_6, 0);
+        button = GetDlgItem(dlg, 0x3f1);
+        EnableWindow(button, 0);
     }
 }
 
 /* 3:01fd */
-void sub_3_01fd(i16 a_6, i16 a_8)
+void Rulers_ShowList(i16 dlg, i16 list)
 {
-    if (a_8 != g_0d3a) {
-        if (g_0d3a >= 0)
-            sub_3_03b1(a_6, g_0d3a);
-        SendDlgItemMessage(a_6, 0x3ee, 0x405, 0, 0);
-        g_0d3a = a_8;
-        sub_3_0342(a_6, g_0d3a);
-        sub_3_0191(a_6, 0);
+    if (list != g_rulerListShown) {
+        if (g_rulerListShown >= 0)
+            Rulers_ReadListbox(dlg, g_rulerListShown);
+        SendDlgItemMessage(dlg, 0x3ee, 0x405, 0, 0);
+        g_rulerListShown = list;
+        Rulers_FillListbox(dlg, g_rulerListShown);
+        Rulers_SelectLine(dlg, 0);
     }
 }

@@ -2,106 +2,106 @@
 
 
 /* 2:160e */
-void sub_2_160e(i16 a_6, i16 a_8)
+void Help_Command(i16 hwnd, i16 command)
 {
-    FARPROC v_6;
+    FARPROC proc;
 
-    switch (a_8) {
+    switch (command) {
     case 110:
-        v_6 = MakeProcInstance((FARPROC)DlgIntroduction, g_0d06);
-        DialogBox(g_0d06, MAKEINTRESOURCE(112), a_6, v_6);
-        FreeProcInstance(v_6);
+        proc = MakeProcInstance((FARPROC)DlgIntroduction, g_instance);
+        DialogBox(g_instance, MAKEINTRESOURCE(112), hwnd, proc);
+        FreeProcInstance(proc);
         return;
     case 111:
-        v_6 = MakeProcInstance((FARPROC)DlgHelp, g_0d06);
-        DialogBoxParam(g_0d06, MAKEINTRESOURCE(114), a_6, v_6, 0);
-        FreeProcInstance(v_6);
+        proc = MakeProcInstance((FARPROC)DlgHelp, g_instance);
+        DialogBoxParam(g_instance, MAKEINTRESOURCE(114), hwnd, proc, 0);
+        FreeProcInstance(proc);
         break;
     case 114:
-        v_6 = MakeProcInstance((FARPROC)sub_2_16b1, g_0d06);
-        DialogBox(g_0d06, MAKEINTRESOURCE(107), a_6, v_6);
-        FreeProcInstance(v_6);
+        proc = MakeProcInstance((FARPROC)DlgAbout, g_instance);
+        DialogBox(g_instance, MAKEINTRESOURCE(107), hwnd, proc);
+        FreeProcInstance(proc);
         break;
     }
 }
 
 /* 2:16b1 */
-BOOL sub_2_16b1(HWND a_e, UINT a_c, WPARAM a_a, LPARAM a_6)
+BOOL DlgAbout(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam)
 {
-    i16 v_4;
-    i32 v_8;
-    u16 v_a;
-    u16 v_c;
-    u16 v_e;
+    i16 dc;
+    i32 units;
+    u16 unitX;
+    u16 unitY;
+    u16 i;
     /* the compiler's temporary for a switch is at switch_temp_10 */
 
-    v_a = (i16)GetDialogBaseUnits();
-    v_c = HIWORD(GetDialogBaseUnits());
-    switch (a_c) {
+    unitX = (i16)GetDialogBaseUnits();
+    unitY = HIWORD(GetDialogBaseUnits());
+    switch (msg) {
     case 272:
-        g_0d1e = CreateSolidBrush(0xffffff);
-        g_0d0e = Dib_Create(250, 75);
-        g_0d0a = Res_Lock(g_0d06, MAKEINTRESOURCE(23), "IMAGE");
-        if (g_0d0a != NULL)
-            sub_2_0e19(g_0d0e, g_0d0a, 0, 0, 0, 0, 0, 0, 0, -1, 0);
-        g_0d12 = 0;
-        g_0d14 = 9;
-        v_8 = (i32)v_c * 55;
-        g_0d16.top = (i16)(v_8 / 8);
-        v_8 = (i32)v_c * 80;
-        g_0d16.bottom = g_0d16.top + (i16)(v_8 / 8);
-        v_8 = (i32)v_a << 3;
-        g_0d16.left = (i16)(v_8 / 4);
-        v_8 = (i32)v_a * 188;
-        g_0d16.right = g_0d16.left + (i16)(v_8 / 4);
-        sub_2_1eae(a_e);
-        sub_10_0ed2(a_e, 0);
+        g_aboutBrush = CreateSolidBrush(0xffffff);
+        g_aboutDib = Dib_Create(250, 75);
+        g_aboutImage = Res_Lock(g_instance, MAKEINTRESOURCE(23), "IMAGE");
+        if (g_aboutImage != NULL)
+            Img_Draw(g_aboutDib, g_aboutImage, 0, 0, 0, 0, 0, 0, 0, -1, 0);
+        g_aboutFirstLine = 0;
+        g_aboutEndLine = 9;
+        units = (i32)unitY * 55;
+        g_aboutRect.top = (i16)(units / 8);
+        units = (i32)unitY * 80;
+        g_aboutRect.bottom = g_aboutRect.top + (i16)(units / 8);
+        units = (i32)unitX << 3;
+        g_aboutRect.left = (i16)(units / 4);
+        units = (i32)unitX * 188;
+        g_aboutRect.right = g_aboutRect.left + (i16)(units / 4);
+        Dlg_Centre(dlg);
+        About_ReadProduct(dlg, 0);
         return 1;
     case 25:
-        switch (HIWORD(a_6)) {
+        switch (HIWORD(lParam)) {
         case 3:
-            if (GetDlgItem(a_e, -1) == LOWORD(a_6)) {
-                SetTextColor(a_a, 0);
-                SetBkColor(a_a, 0xffffff);
-                return g_0d1e;
+            if (GetDlgItem(dlg, -1) == LOWORD(lParam)) {
+                SetTextColor(wParam, 0);
+                SetBkColor(wParam, 0xffffff);
+                return g_aboutBrush;
             } else
                 return 0;
         case 4:
-            return g_0d1e;
+            return g_aboutBrush;
         case 6:
-            SetTextColor(a_a, 0);
-            SetBkColor(a_a, 0xffffff);
-            return g_0d1e;
+            SetTextColor(wParam, 0);
+            SetBkColor(wParam, 0xffffff);
+            return g_aboutBrush;
         }
         return 0;
     case 15:
         {
-        PAINTSTRUCT v_30;
-        char v_54[36];
-        char v_190[316];
+        PAINTSTRUCT ps;
+        char line[36];
+        char text[316];
         
-        v_4 = BeginPaint(a_e, &v_30);
-        if (g_0d0e != NULL)
-            Dib_Show(v_4, g_0d0e, 0, 0, 10, 20, 210, 55);
-        lstrcpy(v_190, "\0");
-        for (v_e = g_0d12; v_e < g_0d14; v_e++) {
-            LoadString(g_0d06, v_e + 10, v_54, 35);
-            lstrcat(v_190, v_54);
-            lstrcat(v_190, "\r\n");
+        dc = BeginPaint(dlg, &ps);
+        if (g_aboutDib != NULL)
+            Dib_Show(dc, g_aboutDib, 0, 0, 10, 20, 210, 55);
+        lstrcpy(text, "\0");
+        for (i = g_aboutFirstLine; i < g_aboutEndLine; i++) {
+            LoadString(g_instance, i + 10, line, 35);
+            lstrcat(text, line);
+            lstrcat(text, "\r\n");
         }
-        DrawText(v_4, v_190, lstrlen(v_190), &g_0d16, 576);
-        EndPaint(a_e, &v_30);
+        DrawText(dc, text, lstrlen(text), &g_aboutRect, 576);
+        EndPaint(dlg, &ps);
         return 0;
         }
     case 273:
-        if (a_a == 1)
-            EndDialog(a_e, 1);
+        if (wParam == 1)
+            EndDialog(dlg, 1);
         return 0;
     case 2:
-        DeleteObject(g_0d1e);
-        if (g_0d0a != NULL)
-            Res_Free(g_0d0a);
-        Dib_Free(g_0d0e);
+        DeleteObject(g_aboutBrush);
+        if (g_aboutImage != NULL)
+            Res_Free(g_aboutImage);
+        Dib_Free(g_aboutDib);
         return 1;
     default:
         break;
@@ -110,148 +110,150 @@ BOOL sub_2_16b1(HWND a_e, UINT a_c, WPARAM a_a, LPARAM a_6)
 }
 
 /* 2:1989 */
-BOOL DlgIntroduction(HWND a_e, UINT a_c, WPARAM a_a, LPARAM a_6)
+BOOL DlgIntroduction(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam)
 {
-    void *v_6;
+    void *text;
 
-    switch (a_c) {
+    switch (msg) {
     case 272:
-        g_0d20 = LoadResource(g_0d06, FindResource(g_0d06, MAKEINTRESOURCE(113), MAKEINTRESOURCE(10)));
-        v_6 = LockResource(g_0d20);
-        SetWindowText(GetDlgItem(a_e, 0x3fe), v_6);
-        sub_2_1eae(a_e);
+        g_introText = LoadResource(g_instance, FindResource(g_instance, MAKEINTRESOURCE(113), MAKEINTRESOURCE(10)));
+        text = LockResource(g_introText);
+        SetWindowText(GetDlgItem(dlg, 0x3fe), text);
+        Dlg_Centre(dlg);
         return 1;
     case 273:
-        if (a_a == 1 || a_a == 2) {
-            EndDialog(a_e, 1);
+        if (wParam == 1 || wParam == 2) {
+            EndDialog(dlg, 1);
             break;
         }
     case 2:
-        GlobalUnlock(g_0d20);
-        FreeResource(g_0d20);
+        GlobalUnlock(g_introText);
+        FreeResource(g_introText);
         return 1;
     }
     return 0;
 }
 
 /* 2:1a2d */
-BOOL DlgHelp(HWND a_e, UINT a_c, WPARAM a_a, LPARAM a_6)
+BOOL DlgHelp(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam)
 {
-    void *v_6;
-    i16 v_8;
-    i16 v_a;
-    i16 v_c;
-    char v_32[36];
+    void *text;
+    i16 button;
+    i16 i;
+    i16 n;
+    char title[36];
     /* the compiler's temporary for a switch is at switch_temp_e */
 
-    v_a = 0;
-    v_c = 0;
-    switch (a_c) {
+    i = 0;
+    n = 0;
+    switch (msg) {
     case 272:
-        g_0d2c = 3;
-        if (a_6 == 1) {
-            g_0d22[v_c] = LoadResource(g_0d06, FindResource(g_0d06, MAKEINTRESOURCE(117), MAKEINTRESOURCE(10)));
-            v_c++;
-            g_0d2c = 4;
+        g_helpPages = 3;
+        if (lParam == 1) {
+            g_helpText[n] = LoadResource(g_instance, FindResource(g_instance, MAKEINTRESOURCE(117),
+                MAKEINTRESOURCE(10)));
+            n++;
+            g_helpPages = 4;
         }
-        for (v_a = 0; v_a < 3; v_a++) {
-            g_0d22[v_c] = LoadResource(g_0d06, FindResource(g_0d06, MAKEINTRESOURCE(v_a + 114), MAKEINTRESOURCE(10)));
-            v_c++;
+        for (i = 0; i < 3; i++) {
+            g_helpText[n] = LoadResource(g_instance, FindResource(g_instance, MAKEINTRESOURCE(i + 114),
+                MAKEINTRESOURCE(10)));
+            n++;
         }
-        v_8 = GetDlgItem(a_e, 0x3f7);
-        SetFocus(v_8);
-        g_0d2a = 0;
-        g_0d2e = 0x59f - g_0d2c + 1;
-        v_a = LoadString(g_0d06, g_0d2e + g_0d2a, v_32, 35);
-        SetWindowText(GetDlgItem(a_e, 0x3fd), v_32);
-        v_6 = LockResource(g_0d22[g_0d2a]);
-        SetWindowText(GetDlgItem(a_e, 0x3e8), v_6);
-        GlobalUnlock(g_0d22[g_0d2a]);
-        sub_2_1eae(a_e);
+        button = GetDlgItem(dlg, 0x3f7);
+        SetFocus(button);
+        g_helpPage = 0;
+        g_helpTitle = 0x59f - g_helpPages + 1;
+        i = LoadString(g_instance, g_helpTitle + g_helpPage, title, 35);
+        SetWindowText(GetDlgItem(dlg, 0x3fd), title);
+        text = LockResource(g_helpText[g_helpPage]);
+        SetWindowText(GetDlgItem(dlg, 0x3e8), text);
+        GlobalUnlock(g_helpText[g_helpPage]);
+        Dlg_Centre(dlg);
         return 0;
     case 273:
-        switch (a_a) {
+        switch (wParam) {
         case 2:
         case 0x3f8:
-            EndDialog(a_e, 1);
+            EndDialog(dlg, 1);
             break;
         case 0x3f6:
-            g_0d2a--;
-            v_8 = GetDlgItem(a_e, 0x3f7);
-            EnableWindow(v_8, 1);
-            if (g_0d2a == 0) {
-                v_8 = GetDlgItem(a_e, 0x3f6);
-                EnableWindow(v_8, 0);
-                v_8 = GetDlgItem(a_e, 0x3f7);
-                SetFocus(v_8);
+            g_helpPage--;
+            button = GetDlgItem(dlg, 0x3f7);
+            EnableWindow(button, 1);
+            if (g_helpPage == 0) {
+                button = GetDlgItem(dlg, 0x3f6);
+                EnableWindow(button, 0);
+                button = GetDlgItem(dlg, 0x3f7);
+                SetFocus(button);
             }
-            LoadString(g_0d06, g_0d2e + g_0d2a, v_32, 35);
-            SetWindowText(GetDlgItem(a_e, 0x3fd), v_32);
-            v_6 = LockResource(g_0d22[g_0d2a]);
-            SetWindowText(GetDlgItem(a_e, 0x3e8), v_6);
-            GlobalUnlock(g_0d22[g_0d2a]);
+            LoadString(g_instance, g_helpTitle + g_helpPage, title, 35);
+            SetWindowText(GetDlgItem(dlg, 0x3fd), title);
+            text = LockResource(g_helpText[g_helpPage]);
+            SetWindowText(GetDlgItem(dlg, 0x3e8), text);
+            GlobalUnlock(g_helpText[g_helpPage]);
             return 1;
         case 0x3f7:
-            g_0d2a++;
-            v_8 = GetDlgItem(a_e, 0x3f6);
-            EnableWindow(v_8, 1);
-            if (g_0d2c - 2 < g_0d2a) {
-                v_8 = GetDlgItem(a_e, 0x3f7);
-                EnableWindow(v_8, 0);
-                v_8 = GetDlgItem(a_e, 0x3f8);
-                SetFocus(v_8);
+            g_helpPage++;
+            button = GetDlgItem(dlg, 0x3f6);
+            EnableWindow(button, 1);
+            if (g_helpPages - 2 < g_helpPage) {
+                button = GetDlgItem(dlg, 0x3f7);
+                EnableWindow(button, 0);
+                button = GetDlgItem(dlg, 0x3f8);
+                SetFocus(button);
                 }
-            LoadString(g_0d06, g_0d2e + g_0d2a, v_32, 35);
-            SetWindowText(GetDlgItem(a_e, 0x3fd), v_32);
-            v_6 = LockResource(g_0d22[g_0d2a]);
-            SetWindowText(GetDlgItem(a_e, 0x3e8), v_6);
-            GlobalUnlock(g_0d22[g_0d2a]);
+            LoadString(g_instance, g_helpTitle + g_helpPage, title, 35);
+            SetWindowText(GetDlgItem(dlg, 0x3fd), title);
+            text = LockResource(g_helpText[g_helpPage]);
+            SetWindowText(GetDlgItem(dlg, 0x3e8), text);
+            GlobalUnlock(g_helpText[g_helpPage]);
             return 1;
         }
         return 1;
     case 2:
-        for (v_a = 0; v_a < g_0d2c; v_a++)
-            FreeResource(g_0d22[v_a]);
+        for (i = 0; i < g_helpPages; i++)
+            FreeResource(g_helpText[i]);
         return 1;
     }
     return 0;
 }
 
 /* 2:1ce8 */
-BOOL DlgSplash(HWND a_e, UINT a_c, WPARAM a_a, LPARAM a_6)
+BOOL DlgSplash(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam)
 {
-    i16 v_4;
+    i16 dc;
     /* the compiler's temporary for a switch is at switch_temp_6 */
 
-    switch (a_c) {
+    switch (msg) {
     case 272:
-        g_0d38 = CreateSolidBrush(0xffffff);
-        g_0d34 = Dib_Create(250, 75);
-        g_0d30 = Res_Lock(g_0d06, MAKEINTRESOURCE(23), "IMAGE");
-        if (g_0d30 != NULL)
-            sub_2_0e19(g_0d34, g_0d30, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-        sub_2_1eae(a_e);
-        sub_10_0ed2(a_e, 1);
-        SetTimer(a_e, 399, 0xfa0, 0);
+        g_splashBrush = CreateSolidBrush(0xffffff);
+        g_splashDib = Dib_Create(250, 75);
+        g_splashImage = Res_Lock(g_instance, MAKEINTRESOURCE(23), "IMAGE");
+        if (g_splashImage != NULL)
+            Img_Draw(g_splashDib, g_splashImage, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        Dlg_Centre(dlg);
+        About_ReadProduct(dlg, 1);
+        SetTimer(dlg, 399, 0xfa0, 0);
         return 1;
     case 25:
-        switch (HIWORD(a_6)) {
+        switch (HIWORD(lParam)) {
         case 4:
-            return g_0d38;
+            return g_splashBrush;
         case 6:
-            SetTextColor(a_a, 0);
-            SetBkColor(a_a, 0xffffff);
-            return g_0d38;
+            SetTextColor(wParam, 0);
+            SetBkColor(wParam, 0xffffff);
+            return g_splashBrush;
         }
         return 0;
     case 15:
         {
-        PAINTSTRUCT v_26;
+        PAINTSTRUCT ps;
         
-        v_4 = BeginPaint(a_e, &v_26);
-        if (g_0d34 != NULL)
-            Dib_Show(v_4, g_0d34, 0, 0, 10, 20, 210, 55);
-        EndPaint(a_e, &v_26);
+        dc = BeginPaint(dlg, &ps);
+        if (g_splashDib != NULL)
+            Dib_Show(dc, g_splashDib, 0, 0, 10, 20, 210, 55);
+        EndPaint(dlg, &ps);
         return 0;
         }
     case 256:
@@ -262,14 +264,14 @@ BOOL DlgSplash(HWND a_e, UINT a_c, WPARAM a_a, LPARAM a_6)
     case 514:
     case 516:
     case 517:
-        KillTimer(a_e, 399);
-        EndDialog(a_e, 1);
+        KillTimer(dlg, 399);
+        EndDialog(dlg, 1);
         return 0;
     case 2:
-        DeleteObject(g_0d38);
-        if (g_0d30 != NULL)
-            Res_Free(g_0d30);
-        Dib_Free(g_0d34);
+        DeleteObject(g_splashBrush);
+        if (g_splashImage != NULL)
+            Res_Free(g_splashImage);
+        Dib_Free(g_splashDib);
         return 1;
     default:
         break;
@@ -278,16 +280,17 @@ BOOL DlgSplash(HWND a_e, UINT a_c, WPARAM a_a, LPARAM a_6)
 }
 
 /* 2:1eae */
-void sub_2_1eae(i16 a_6)
+void Dlg_Centre(i16 dlg)
 {
-    RECT v_a;
-    RECT v_12;
-    i16 v_14;
-    i16 v_16;
+    RECT rect;
+    RECT parent;
+    i16 w;
+    i16 h;
 
-    GetWindowRect(a_6, &v_a);
-    GetWindowRect(g_hwnd, &v_12);
-    v_14 = v_a.right - v_a.left;
-    v_16 = v_a.bottom - v_a.top;
-    MoveWindow(a_6, (v_12.right - v_12.left - v_14) / 2 + v_12.left, (v_12.bottom - v_12.top - v_16) / 2 + v_12.top, v_14, v_16, 0);
+    GetWindowRect(dlg, &rect);
+    GetWindowRect(g_hwnd, &parent);
+    w = rect.right - rect.left;
+    h = rect.bottom - rect.top;
+    MoveWindow(dlg, (parent.right - parent.left - w) / 2 + parent.left,
+        (parent.bottom - parent.top - h) / 2 + parent.top, w, h, 0);
 }

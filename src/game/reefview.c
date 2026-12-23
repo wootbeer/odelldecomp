@@ -25,7 +25,7 @@ static const struct { int w, h; } zooms[REEF_ZOOMS] = {
 };
 
 static u8 back[REEF_W * REEF_H];                /* the painting, with the sponges as they are */
-static int painted = -1;                        /* the g_0cc6 it is of */
+static int painted = -1;                        /* the g_extras it is of */
 static u8 pix[(REEF_W + 1) * (REEF_H + 1)];
 
 static int8_t tint[REEF_W * REEF_H][4];             /* how the painting's colours change near its seams */
@@ -59,7 +59,7 @@ static void Put(u8 *dst, int dw, int dh, Image *img, int frame, int x, int y, in
 
     if (x >= dw || x + f->w < 0)
         return;
-    for (r = 0; r < f->h; r++, row += f->f_04) {
+    for (r = 0; r < f->h; r++, row += f->pitch) {
         int first = ((i16 *)row)[0], last = ((i16 *)row)[1];
         u8 *d = dst + (y + r) * dw;
 
@@ -91,22 +91,23 @@ static void Load_Painting(void)
     int n, y;
     Image *img;
 
-    painted = g_0cc6;
+    painted = g_extras;
     for (n = 0; n < 9; n++) {
-        img = Res_Lock(g_0cae, MAKEINTRESOURCE(0x44c + n), "IMAGE");
+        img = Res_Lock(g_imgRes, MAKEINTRESOURCE(0x44c + n), "IMAGE");
         if (img == NULL)
             continue;
         for (y = 0; y < 320 && y < img->frame[0].h; y++)
             memcpy(back + (n / 3 * 320 + y) * REEF_W + n % 3 * 512,
-                   (u8 *)img + img->frame[0].bits + y * img->frame[0].f_04 + 4, img->frame[0].w < 512 ? img->frame[0].w : 512);
+                   (u8 *)img + img->frame[0].bits + y * img->frame[0].pitch + 4, img->frame[0].w < 512
+                       ? img->frame[0].w : 512);
         Res_Free(img);
     }
     /* what is only sometimes there, as in Screen_Enter */
-    if (g_0cc6 & 1 && (img = Res_Lock(g_0cae, MAKEINTRESOURCE(0x3ec), "IMAGE")) != NULL) {
+    if (g_extras & 1 && (img = Res_Lock(g_imgRes, MAKEINTRESOURCE(0x3ec), "IMAGE")) != NULL) {
         Put_InReef(img, 0, 0, 320 - Img_CellHeight(img, 0));
         Res_Free(img);
     }
-    if (g_0cc6 >= 2 && (img = Res_Lock(g_0cae, MAKEINTRESOURCE(g_0cc6 & 2 ? 0x3ed : 0x3ee), "IMAGE")) != NULL) {
+    if (g_extras >= 2 && (img = Res_Lock(g_imgRes, MAKEINTRESOURCE(g_extras & 2 ? 0x3ed : 0x3ee), "IMAGE")) != NULL) {
         Put_InReef(img, 0, REEF_W - Img_CellWidth(img, 0) - 1, 641);
         Res_Free(img);
     }
@@ -117,17 +118,17 @@ static void Load_Corals(void)
 {
     int n, i;
 
-    g_stage->f_1c = 0;
+    g_stage->corals = 0;
     for (n = 0; n < 9; n++) {
-        i16 res = LoadResource(g_0d04, FindResource(g_0d04, MAKEINTRESOURCE(n + 0x514), MAKEINTRESOURCE(10)));
+        i16 res = LoadResource(g_dataRes, FindResource(g_dataRes, MAKEINTRESOURCE(n + 0x514), MAKEINTRESOURCE(10)));
         i16 *p;
 
         if (res == 0)
             continue;
         p = LockResource(res);
-        for (i = *p++; i > 0 && g_stage->f_1c < CORALS; i--, p += 3) {
-            Image *img = Res_Lock(g_0cae, MAKEINTRESOURCE(p[0] + 0x4af), "IMAGE");
-            RECT *r = &g_stage->f_5a[g_stage->f_1c];
+        for (i = *p++; i > 0 && g_stage->corals < CORALS; i--, p += 3) {
+            Image *img = Res_Lock(g_imgRes, MAKEINTRESOURCE(p[0] + 0x4af), "IMAGE");
+            RECT *r = &g_stage->coralRect[g_stage->corals];
 
             if (img == NULL)
                 continue;
@@ -135,7 +136,7 @@ static void Load_Corals(void)
             r->top = p[2] + n / 3 * 320;
             r->right = r->left + Img_CellWidth(img, 0) - 1;
             r->bottom = r->top + Img_CellHeight(img, 0) - 1;
-            g_stage->f_1e[g_stage->f_1c++] = img;
+            g_stage->coral[g_stage->corals++] = img;
         }
         GlobalUnlock(res);
         FreeResource(res);
@@ -151,14 +152,15 @@ static void Load_Sponges(void)
     for (n = 0; n < 9; n++) {
         sponge[n].count = 0;
         sponge[n].res = 0;
-        sponge[n].image = Res_Lock(g_0cae, MAKEINTRESOURCE(n + 0xa8c), "IMAGE");
+        sponge[n].image = Res_Lock(g_imgRes, MAKEINTRESOURCE(n + 0xa8c), "IMAGE");
         if (sponge[n].image == NULL)
             continue;
-        i = LoadResource(g_0d04, FindResource(g_0d04, MAKEINTRESOURCE(n + 0x4ba), MAKEINTRESOURCE(10)));
+        i = LoadResource(g_dataRes, FindResource(g_dataRes, MAKEINTRESOURCE(n + 0x4ba), MAKEINTRESOURCE(10)));
         sponge[n].count = *(i16 *)LockResource(i);
         GlobalUnlock(i);
         FreeResource(i);
-        sponge[n].res = LoadResource(g_0d04, FindResource(g_0d04, MAKEINTRESOURCE(n + 0x4b0), MAKEINTRESOURCE(10)));
+        sponge[n].res = LoadResource(g_dataRes, FindResource(g_dataRes, MAKEINTRESOURCE(n + 0x4b0),
+            MAKEINTRESOURCE(10)));
         sponge[n].at = LockResource(sponge[n].res);
         if (sponge[n].at == NULL)
             sponge[n].count = 0;
@@ -217,7 +219,8 @@ static void Draw_Sponges(void)
                 continue;
             sponge[n].stage[i] = stage;
             if (i * 4 + stage < sponge[n].image->count)
-                Put_InReef(sponge[n].image, i * 4 + stage, sponge[n].at[i].left + n % 3 * 512, sponge[n].at[i].top + n / 3 * 320);
+                Put_InReef(sponge[n].image, i * 4 + stage, sponge[n].at[i].left + n % 3 * 512,
+                    sponge[n].at[i].top + n / 3 * 320);
         }
 }
 
@@ -311,7 +314,7 @@ static void Coral(Image *img, int w, int h, int x, int y, int ox, int oy, int bl
     if (!blend)
         return;
     for (r = y < 0 ? -y : 0; r < f->h && y + r < h; r++) {
-        u8 *row = (u8 *)img + f->bits + r * f->f_04 + 4;
+        u8 *row = (u8 *)img + f->bits + r * f->pitch + 4;
 
         for (i = x < 0 ? -x : 0; i < f->w && x + i < w; i++)
             if (row[i] != 0 && oy + y + r < REEF_H)
@@ -385,19 +388,19 @@ void Reef_Enter(void)
     RECT all = { 0, 0, REEF_W, REEF_H };
     i16 i;
 
-    g_4712 = 1;
+    g_needsPaint = 1;
     reef_wide = 1;
-    g_157a = g_fish->screen;
-    g_157c = GlobalAlloc(0, sizeof(Stage));
-    g_stage = GlobalLock(g_157c);
-    sub_9_0000(g_stage, &all);
-    g_4770 = g_476e = 0;                        /* the stage's origin is the reef's */
-    g_47a0 = NULL;                              /* the game's own sponges */
-    g_479c = NULL;
-    g_47a6 = 0;
-    g_4772 = 0;
+    g_screenShown = g_fish->screen;
+    g_stageMem = GlobalAlloc(0, sizeof(Stage));
+    g_stage = GlobalLock(g_stageMem);
+    Stage_Init(g_stage, &all);
+    g_gridY = g_gridX = 0;                        /* the stage's origin is the reef's */
+    g_spongeImage = NULL;                              /* the game's own sponges */
+    g_spongeRects = NULL;
+    g_spongeRectsRes = 0;
+    g_spongeCount = 0;
     for (i = 0; i < 10; i++)
-        g_4788[i] = g_4774[i] = -1;
+        g_spongeSlot[i] = g_spongeStage[i] = -1;
     memset(moved, 0, sizeof moved);
     tinted = 0;
     Load_Painting();
@@ -405,11 +408,11 @@ void Reef_Enter(void)
     Load_Sponges();
     Draw_Sponges();
     Reef_AddSprites();
-    sub_11_0681();
+    Stage_StartAnims();
     g_fish->state = 0x100000;
-    sub_7_04a8(g_fish->screen);
+    Painted_Load(g_fish->screen);
     Find_Hole();
-    memset(g_0cf0->bits, reef_hole, 512 * 342);
+    memset(g_screenDib->bits, reef_hole, 512 * 342);
     cam_set = 0;
     Reef_Draw(g_stage, 1);
     InvalidateRect(g_hwnd, NULL, 0);
@@ -426,17 +429,17 @@ void Reef_Leave(void)
 
 int Game_Running(void)
 {
-    return g_stage != NULL && (g_0cac == 2 || g_0cac == 3 || g_0cac == 4);
+    return g_stage != NULL && (g_mode == 2 || g_mode == 3 || g_mode == 4);
 }
 
 int Game_Ready(void)
 {
-    return g_fish != NULL && g_4714[2][2] != 0;         /* Grid_Init, the last before the title */
+    return g_fish != NULL && g_gridScreens[2][2] != 0;         /* Grid_Init, the last before the title */
 }
 
 int Game_Playing(void)
 {
-    return g_stage != NULL && g_0cac == 2;
+    return g_stage != NULL && g_mode == 2;
 }
 
 void Reef_SetView(int view)
@@ -446,8 +449,8 @@ void Reef_SetView(int view)
     if (view == reef_view)
         return;
     if (g_stage != NULL && wide != reef_wide) {
-        if (g_0cac == 4)
-            sub_7_0cba(g_hwnd);
+        if (g_mode == 4)
+            Info_Hide(g_hwnd);
         Screen_Leave();
         reef_view = view;
         Screen_Enter();
@@ -471,25 +474,25 @@ void Reef_Draw(Stage *stage, i16 step)
     Sprite *s, *next;
     DWORD now = GetTickCount();
 
-    g_4712 = 0;
+    g_needsPaint = 0;
     if (step) {
         step_ms = now - step_time < 25 ? 1 : now - step_time > 100 ? 100 : now - step_time;
         step_time = now;
     }
     for (s = stage->first; s != NULL; s = next) {
-        int i = s - g_1588;
+        int i = s - g_sprites;
 
         next = s->next;
-        if (s->f_74 != 0) {
+        if (s->deleted != 0) {
             moved[i].x1 = 0;
-            s->old.f_02 = 0;
-            sub_9_0b13(stage, s);
+            s->old.shown = 0;
+            Stage_Remove(stage, s);
             continue;
         }
-        if (step || s->old.f_02 == 0) {
+        if (step || s->old.shown == 0) {
             i16 x = s->cur.pos.x, y = s->cur.pos.y;
 
-            if (s->old.f_02 == 0 || !step) {
+            if (s->old.shown == 0 || !step) {
                 moved[i].x1 = x;
                 moved[i].y1 = y;
             }
@@ -507,7 +510,7 @@ void Reef_Draw(Stage *stage, i16 step)
             moved[i].y1 = y;
         }
         s->old = s->cur;
-        s->f_4e = 0;
+        s->redraw = 0;
     }
     if (step)
         Draw_Sponges();
@@ -516,12 +519,12 @@ void Reef_Draw(Stage *stage, i16 step)
 /* the window has a hole for the reef */
 void Reef_Paint(u16 dc)
 {
-    Dib_Show(dc, g_0cf0, 0, 0, 0, 0, 512, 320);
+    Dib_Show(dc, g_screenDib, 0, 0, 0, 0, 512, 320);
 }
 
 static void Sprite_At(Sprite *s, float part, int *x, int *y)
 {
-    int i = s - g_1588;
+    int i = s - g_sprites;
 
     *x = (int)floorf(moved[i].x0 + (moved[i].x1 - moved[i].x0) * part + 0.5f) + s->cur.rect.left - s->cur.pos.x;
     *y = (int)floorf(moved[i].y0 + (moved[i].y1 - moved[i].y0) * part + 0.5f) + s->cur.rect.top - s->cur.pos.y;
@@ -588,7 +591,7 @@ int Reef_Frame(const uint8_t **out, const int8_t **add, int *vw, int *vh, int *b
     float part;
     Sprite *s;
 
-    if (!reef_wide || g_stage == NULL || g_0cac == 0 || g_0cac == 1)
+    if (!reef_wide || g_stage == NULL || g_mode == 0 || g_mode == 1)
         return 0;
     part = Part();
     View_Size(&w, &h);
@@ -623,17 +626,17 @@ int Reef_Frame(const uint8_t **out, const int8_t **add, int *vw, int *vh, int *b
         }
     }
     for (s = g_stage->first; s != NULL; s = s->next) {
-        if (s->cur.f_02 == 0 || s->f_74 != 0 || s->f_3c == NULL)
+        if (s->cur.shown == 0 || s->deleted != 0 || s->image == NULL)
             continue;
         Sprite_At(s, part, &x, &y);
         for (i = -REEF_W; i <= REEF_W; i += REEF_W)
-            Put(pix, w, h, s->f_3c, s->cur.f_00, x - ox + i, y - oy, s->flip, blend ? shade : NULL);
+            Put(pix, w, h, s->image, s->cur.cell, x - ox + i, y - oy, s->flip, blend ? shade : NULL);
     }
-    for (i = 0; i < g_stage->f_1c; i++) {
-        Image *img = g_stage->f_1e[i];
+    for (i = 0; i < g_stage->corals; i++) {
+        Image *img = g_stage->coral[i];
 
-        x = g_stage->f_5a[i].left + img->frame[0].x - ox;
-        y = g_stage->f_5a[i].top + img->frame[0].y - oy;
+        x = g_stage->coralRect[i].left + img->frame[0].x - ox;
+        y = g_stage->coralRect[i].top + img->frame[0].y - oy;
         Coral(img, w, h, x, y, ox, oy, blend);
         if (x < 0)                              /* its other end, or all of it */
             Coral(img, w, h, x + REEF_W, y, ox, oy, blend);
@@ -657,11 +660,11 @@ int Game_Beside(int y, int right, uint8_t *out, int n, int *fade)
     if (!Game_Ready())
         return 0;
     if (Game_Running()) {                       /* the reef goes on there, but nobody swims in it */
-        int screen = g_157a, x;
+        int screen = g_screenShown, x;
 
         if (y >= 320 || screen < 0 || screen > 8 || reef_wide)
             return 0;
-        if (painted != g_0cc6)
+        if (painted != g_extras)
             Load_Painting();
         x = screen % 3 * 512 + (right ? 512 : REEF_W - 1);
         for (i = 0; i < n; i++)
@@ -669,12 +672,12 @@ int Game_Beside(int y, int right, uint8_t *out, int n, int *fade)
         *fade = 900;
         return 120;
     }
-    if (g_0cac > 1 || g_0ca6 == NULL)
+    if (g_mode > 1 || g_backdrop == NULL)
         return 0;
-    f = &g_0ca6->frame[0];
+    f = &g_backdrop->frame[0];
     if (y >= f->h)
         y = f->h - 1;
-    row = (u8 *)g_0ca6 + f->bits + y * f->f_04 + 4;
+    row = (u8 *)g_backdrop + f->bits + y * f->pitch + 4;
     for (i = 0; i < n; i++)                     /* the title: its painting's reflection, for a little way */
         out[i] = i < f->w - 4 ? row[right ? f->w - 3 - i : 2 + i] : 0;   /* not its edges, which have odd dots */
     *fade = 150;
@@ -776,8 +779,8 @@ POINT Reef_PaintAt(POINT p)
     i16 n = p.y / 320 * 3 + p.x / 512;
 
     if (n >= 0 && n < 9) {
-        sub_7_0615();
-        sub_7_04a8(n);
+        Painted_Free();
+        Painted_Load(n);
         loaded = n;
     }
     p.x -= loaded % 3 * 512;
@@ -810,5 +813,5 @@ void Game_BiteNearest(void)
         }
     }
     if (best != 0)
-        sub_8_0438(best);
+        Player_Attack(best);
 }

@@ -1,85 +1,85 @@
 #include "ODELL.H"
 
-unsigned g_0ef6;
-unsigned g_0ef8;
-char g_0efa[1312];
+unsigned g_fishMem;
+unsigned g_speciesMem;
+char g_unused_0efa[1312];
 
 /* 7:0000 */
 void far Data_Load(void)
 {
-    int v_4;
-    void far *v_8;
-    int v_a;
-    int v_c;
+    int res;
+    void far *data;
+    int species;
+    int i;
 
-    g_0ef8 = GlobalAlloc(66, 0xdf94);
-    g_0ef2 = GlobalLock(g_0ef8);
-    g_0ef6 = GlobalAlloc(66, 0x1650);
-    g_fish = GlobalLock(g_0ef6);
-    v_4 = LoadResource(g_0d06, FindResource(g_0d06, MAKEINTRESOURCE(141), MAKEINTRESOURCE(10)));
-    v_8 = LockResource(v_4);
-    for (v_a = 0; v_a < 82; v_a++) {
-        for (v_c = 0; v_c < 82; v_c++) {
-            g_0ef2[v_a].eats[v_c] = *(int far *)v_8;
-            LOWORD(v_8) += 2;
+    g_speciesMem = GlobalAlloc(66, 0xdf94);
+    g_species = GlobalLock(g_speciesMem);
+    g_fishMem = GlobalAlloc(66, 0x1650);
+    g_fish = GlobalLock(g_fishMem);
+    res = LoadResource(g_instance, FindResource(g_instance, MAKEINTRESOURCE(141), MAKEINTRESOURCE(10)));
+    data = LockResource(res);
+    for (species = 0; species < 82; species++) {
+        for (i = 0; i < 82; i++) {
+            g_species[species].eats[i] = *(int far *)data;
+            LOWORD(data) += 2;
         }
-        for (v_c = 0; v_c < 82; v_c++) {
-            g_0ef2[v_a].f_0a4[v_c] = *(int far *)v_8;
-            LOWORD(v_8) += 2;
+        for (i = 0; i < 82; i++) {
+            g_species[species].whenAttacked[i] = *(int far *)data;
+            LOWORD(data) += 2;
         }
-        for (v_c = 0; v_c < 82; v_c++) {
-            g_0ef2[v_a].f_148[v_c] = *(int far *)v_8;
-            LOWORD(v_8) += 2;
+        for (i = 0; i < 82; i++) {
+            g_species[species].whenNear[i] = *(int far *)data;
+            LOWORD(data) += 2;
         }
-        for (v_c = 0; v_c < 82; v_c++) {
-            g_0ef2[v_a].f_1ec[v_c] = *(int far *)v_8;
-            LOWORD(v_8) += 2;
+        for (i = 0; i < 82; i++) {
+            g_species[species].specialOn[i] = *(int far *)data;
+            LOWORD(data) += 2;
         }
-        g_0ef2[v_a].special = *(int far *)v_8;
-        LOWORD(v_8) += 2;
-        g_0ef2[v_a].region = *(int far *)v_8;
-        LOWORD(v_8) += 2;
-        g_0ef2[v_a].f_294 = *(int far *)v_8;
-        LOWORD(v_8) += 2;
-        g_0ef2[v_a].speed = *(int far *)v_8;
-        LOWORD(v_8) += 2;
-        g_0ef2[v_a].f_298 = *(int far *)v_8;
-        LOWORD(v_8) += 2;
-        g_0ef2[v_a].length = *(int far *)v_8;
-        LOWORD(v_8) += 2;
-        g_0ef2[v_a].f_29c = *(int far *)v_8;
-        LOWORD(v_8) += 2;
-        g_0ef2[v_a].f_29e = *(int far *)v_8;
-        LOWORD(v_8) += 2;
-        g_0ef2[v_a].f_2a0 = *(int far *)v_8;
-        LOWORD(v_8) += 2;
-        g_0ef2[v_a].active = *(int far *)v_8;
-        LOWORD(v_8) += 2;
-        g_0ef2[v_a].f_2a4 = *(int far *)v_8;
-        LOWORD(v_8) += 2;
-        g_0ef2[v_a].endurance = *(int far *)v_8;
-        LOWORD(v_8) += 2;
-        g_0ef2[v_a].f_2a8 = *(int far *)v_8;
-        LOWORD(v_8) += 2;
-        g_0ef2[v_a].f_2aa = *(int far *)v_8;
-        LOWORD(v_8) += 2;
-        g_0ef2[v_a].count = *(int far *)v_8;
-        LOWORD(v_8) += 2;
-        g_0ef2[v_a].f_2ae = *(int far *)v_8;
-        LOWORD(v_8) += 2;
-        g_0ef2[v_a].loaded = 0;
+        g_species[species].special = *(int far *)data;
+        LOWORD(data) += 2;
+        g_species[species].region = *(int far *)data;
+        LOWORD(data) += 2;
+        g_species[species].slowSpeed = *(int far *)data;
+        LOWORD(data) += 2;
+        g_species[species].speed = *(int far *)data;
+        LOWORD(data) += 2;
+        g_species[species].fastSpeed = *(int far *)data;
+        LOWORD(data) += 2;
+        g_species[species].length = *(int far *)data;
+        LOWORD(data) += 2;
+        g_species[species].schools = *(int far *)data;
+        LOWORD(data) += 2;
+        g_species[species].cleaner = *(int far *)data;
+        LOWORD(data) += 2;
+        g_species[species].needsCleaning = *(int far *)data;
+        LOWORD(data) += 2;
+        g_species[species].active = *(int far *)data;
+        LOWORD(data) += 2;
+        g_species[species].unused_2a4 = *(int far *)data;
+        LOWORD(data) += 2;
+        g_species[species].endurance = *(int far *)data;
+        LOWORD(data) += 2;
+        g_species[species].camouflaged = *(int far *)data;
+        LOWORD(data) += 2;
+        g_species[species].movement = *(int far *)data;
+        LOWORD(data) += 2;
+        g_species[species].count = *(int far *)data;
+        LOWORD(data) += 2;
+        g_species[species].unused_2ae = *(int far *)data;
+        LOWORD(data) += 2;
+        g_species[species].loaded = 0;
     }
-    GlobalUnlock(v_4);
-    FreeResource(v_4);
+    GlobalUnlock(res);
+    FreeResource(res);
 }
 
 /* 7:0365 */
-void far sub_7_0365(void)
+void far Data_Free(void)
 {
-    GlobalUnlock(g_0ef8);
-    GlobalUnlock(g_0ef6);
-    GlobalFree(g_0ef8);
-    GlobalFree(g_0ef6);
+    GlobalUnlock(g_speciesMem);
+    GlobalUnlock(g_fishMem);
+    GlobalFree(g_speciesMem);
+    GlobalFree(g_fishMem);
     g_fish = NULL;
-    g_0ef2 = NULL;
+    g_species = NULL;
 }

@@ -73,7 +73,10 @@ def addresses(path):
             continue
         m = re.match(r'; (\d+):([0-9a-f]{4})$', line)       # BLIT.ASM
         if m:
-            out.append((f'sub_{m.group(1)}_{m.group(2)}', int(m.group(1)), int(m.group(2), 16)))
+            want = (int(m.group(1)), int(m.group(2), 16))
+        elif want and re.match(r'_\w+ proc', line):
+            out.append((line.split()[0][1:], *want))
+            want = None
         elif want and line.strip():
             m = re.search(r'(\w+)\s*\(', line)
             if m:

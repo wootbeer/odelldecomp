@@ -2,232 +2,233 @@
 
 
 /* 8:1418 */
-void sub_8_1418(Stage *a_6, Sprite *a_a, i16 a_e)
+void Sprite_SetAnim(Stage *stage, Sprite *sprite, i16 anim)
 {
-    if (*a_a->image <= a_e)
-        a_e = 0;
-    a_a->anim = a_e;
-    a_a->f_56 = a_a->image[a_e];
-    a_a->f_58 = a_a->image[a_e + 1];
-    sub_8_175a(a_6, a_a, a_a->image[a_a->f_56]);
-    sub_8_153d(a_a);
+    if (*sprite->anims <= anim)
+        anim = 0;
+    sprite->anim = anim;
+    sprite->step = sprite->anims[anim];
+    sprite->endStep = sprite->anims[anim + 1];
+    Sprite_SetCell(stage, sprite, sprite->anims[sprite->step]);
+    Sprite_SetTime(sprite);
 }
 
 /* 8:149e */
-i16 sub_8_149e(Stage *a_6, Sprite *a_a)
+i16 Sprite_Animate(Stage *stage, Sprite *which)
 {
-    Sprite *v_6;
+    Sprite *sprite;
 
-    v_6 = a_a;
-    if (Time_Ticks60() < v_6->f_6c)
+    sprite = which;
+    if (Time_Ticks60() < sprite->nextStep)
         return 1;
-    v_6->f_56++;
-    if (v_6->f_56 < v_6->f_58) {
-        sub_8_175a(a_6, v_6, v_6->image[v_6->f_56]);
-        sub_8_153d(v_6);
+    sprite->step++;
+    if (sprite->step < sprite->endStep) {
+        Sprite_SetCell(stage, sprite, sprite->anims[sprite->step]);
+        Sprite_SetTime(sprite);
         return 1;
     }
-    if (v_6->f_70 != 0) {
-        sub_8_1837(a_6, v_6, 0);
-        v_6->f_74 = 1;
+    if (sprite->once != 0) {
+        Sprite_Delete(stage, sprite, 0);
+        sprite->deleted = 1;
         return 1;
     }
     return 0;
 }
 
 /* 8:153d */
-void sub_8_153d(Sprite *a_6)
+void Sprite_SetTime(Sprite *sprite)
 {
-    i16 v_4;
-    i16 v_6;
-    i16 *v_a;
-    i32 v_e;
-    i32 v_12;
-    i16 v_14;
-    i16 v_16;
+    i16 least;
+    i16 most;
+    i16 *times;
+    i32 range;
+    i32 extra;
+    i16 entry;
+    i16 species;
 
-    v_14 = a_6->anim << 1;
-    v_16 = a_6->species;
-    v_a = g_3c38 + v_16 * 18 + v_14;
-    v_4 = *v_a;
-    v_a++;
-    v_6 = *v_a;
-    if (v_14 == 2)
-        v_12 = v_16 == 20 ? (i32)((u16)(500 - g_0ce0) / 50) : (i32)((v_4 >> 1) * (-1));
+    entry = sprite->anim << 1;
+    species = sprite->species;
+    times = g_animTimes + species * 18 + entry;
+    least = *times;
+    times++;
+    most = *times;
+    if (entry == 2)
+        extra = species == 20 ? (i32)((u16)(500 - g_ownAgility) / 50) : (i32)((least >> 1) * (-1));
     else {
-        v_e = v_6 - v_4 + 1;
-        v_12 = (i32)rand() % v_e;
+        range = most - least + 1;
+        extra = (i32)rand() % range;
     }
-    a_6->f_6c = Time_Ticks60() + v_12 + (i32)v_4;
+    sprite->nextStep = Time_Ticks60() + extra + (i32)least;
 }
 
 /* 8:1605 */
-Sprite *sub_8_1605(Stage *a_6, i16 a_a, POINT a_c, i16 a_10, i16 a_12, i16 a_14)
+Sprite *Sprite_New(Stage *stage, i16 species, POINT at, i16 flip, i16 unused, i16 last)
 {
-    Sprite *v_6;
+    Sprite *sprite;
 
-    if (a_a < 0 || a_a > 95) {
+    if (species < 0 || species > 95) {
         L_161e:
         return 0;
     }
-    sub_8_1a32(a_a);
-    if (g_3c34[a_a].image == NULL)
+    SpriteRes_Load(species);
+    if (g_spriteRes[species].image == NULL)
         goto L_161e;
-    (g_3c34[a_a].used)++;
-    v_6 = sub_9_08b2(a_6, NULL, a_14);
-    if (v_6 != NULL) {
-        v_6->f_3c = g_3c34[a_a].image;
-        v_6->image = g_3c34[a_a].frames;
-        v_6->cur.f_02 = 1;
-        v_6->cur.pos = a_c;
-        SetRect(&v_6->cur.f_14, 0, 0, 0, 0);
-        v_6->flip = a_10;
-        v_6->species = a_a;
-        sub_8_175a(a_6, v_6, 0);
-        v_6->f_40 = g_1582[a_a].x;
-        v_6->f_42 = g_1582[a_a].y;
-        v_6->f_44 = Img_CellWidth(v_6->f_3c, 0);
-        sub_9_0cab(v_6);
+    (g_spriteRes[species].used)++;
+    sprite = Stage_Add(stage, NULL, last);
+    if (sprite != NULL) {
+        sprite->image = g_spriteRes[species].image;
+        sprite->anims = g_spriteRes[species].frames;
+        sprite->cur.shown = 1;
+        sprite->cur.pos = at;
+        SetRect(&sprite->cur.box, 0, 0, 0, 0);
+        sprite->flip = flip;
+        sprite->species = species;
+        Sprite_SetCell(stage, sprite, 0);
+        sprite->centreX = g_centres[species].x;
+        sprite->centreY = g_centres[species].y;
+        sprite->width = Img_CellWidth(sprite->image, 0);
+        Sprite_Show(sprite);
     }
-    return v_6;
+    return sprite;
 }
 
 /* 8:175a */
-void sub_8_175a(Stage *a_6, Sprite *a_a, i16 a_e)
+void Sprite_SetCell(Stage *stage, Sprite *which, i16 cell)
 {
-    Sprite *v_6;
-    i16 v_8;
+    Sprite *sprite;
+    i16 species;
 
-    v_6 = a_a;
-    v_8 = v_6->species;
-    if (a_e < 0) {
-        a_e &= 0x7fff;
-        v_6->flip = !v_6->flip;
+    sprite = which;
+    species = sprite->species;
+    if (cell < 0) {
+        cell &= 0x7fff;
+        sprite->flip = !sprite->flip;
     }
-    if (v_6->f_78 != 0) {
-        a_e += v_6->f_78;
-        if (Time_Ticks60() == (i32)v_6->f_7a)
-            v_6->f_78 = 0;
+    if (sprite->cellOffset != 0) {
+        cell += sprite->cellOffset;
+        if (Time_Ticks60() == (i32)sprite->offsetUntil)
+            sprite->cellOffset = 0;
     }
-    v_6->f_3c = g_3c34[v_8].image;
-    Img_GetRect(v_6->f_3c, a_e, &v_6->cur.f_14.left);
-    Img_GetOrigin(v_6->f_3c, a_e, &v_6->cur.f_08);
-    sub_9_0b44(v_6);
-    v_6->cur.f_00 = a_e;
-    v_6->f_4e = 1;
+    sprite->image = g_spriteRes[species].image;
+    Img_GetRect(sprite->image, cell, &sprite->cur.box.left);
+    Img_GetOrigin(sprite->image, cell, &sprite->cur.dx);
+    Sprite_UpdateRect(sprite);
+    sprite->cur.cell = cell;
+    sprite->redraw = 1;
 }
 
 /* 8:1837 */
-void sub_8_1837(Stage *a_6, Sprite *a_a, i16 a_e)
+void Sprite_Delete(Stage *stage, Sprite *sprite, i16 now)
 {
-    i16 v_4;
+    i16 species;
 
-    v_4 = a_a->species;
-    if (v_4 < 0 || v_4 > 95)
+    species = sprite->species;
+    if (species < 0 || species > 95)
         return;
-    if (g_3c34[a_a->species].used > 0 && a_a->f_74 == 0)
-        g_3c34[a_a->species].used--;
-    if (g_3c34[a_a->species].used == 0)
-        sub_8_1c19(a_a->species);
-    if (a_e != 0)
-        sub_9_0b13(a_6, a_a);
+    if (g_spriteRes[sprite->species].used > 0 && sprite->deleted == 0)
+        g_spriteRes[sprite->species].used--;
+    if (g_spriteRes[sprite->species].used == 0)
+        SpriteRes_Free(sprite->species);
+    if (now != 0)
+        Stage_Remove(stage, sprite);
     else {
-        a_a->cur.f_02 = 0;
-        a_a->f_74 = 1;
-        a_a->f_4e = 1;
+        sprite->cur.shown = 0;
+        sprite->deleted = 1;
+        sprite->redraw = 1;
     }
 }
 
 /* 8:18e5 */
 void Sprites_Init(void)
 {
-    i16 v_4;
-    i16 v_6;
+    i16 i;
+    i16 found;
 
-    for (v_4 = 0; v_4 < SPRITES; v_4++)
-        g_1588[v_4].f_76 = 0;
-    g_157e = GlobalAlloc(0, 95 * sizeof(SpriteRes));
-    g_3c34 = GlobalLock(g_157e);
-    v_6 = FindResource(g_0d04, MAKEINTRESOURCE(0x1b5a), MAKEINTRESOURCE(10));
-    g_1586 = LoadResource(g_0d04, v_6);
-    g_3c38 = LockResource(g_1586);
-    v_6 = FindResource(g_0d04, MAKEINTRESOURCE(128), MAKEINTRESOURCE(10));
-    g_1580 = LoadResource(g_0d04, v_6);
-    g_1582 = LockResource(g_1580);
-    for (v_4 = 0; v_4 < 95; v_4++) {
-        g_3c34[v_4].used = 0;
-        g_3c34[v_4].count = 0;
-        g_3c34[v_4].image = NULL;
-        g_3c34[v_4].f_0e = 0;
+    for (i = 0; i < SPRITES; i++)
+        g_sprites[i].used = 0;
+    g_spriteResMem = GlobalAlloc(0, 95 * sizeof(SpriteRes));
+    g_spriteRes = GlobalLock(g_spriteResMem);
+    found = FindResource(g_dataRes, MAKEINTRESOURCE(0x1b5a), MAKEINTRESOURCE(10));
+    g_animTimesRes = LoadResource(g_dataRes, found);
+    g_animTimes = LockResource(g_animTimesRes);
+    found = FindResource(g_dataRes, MAKEINTRESOURCE(128), MAKEINTRESOURCE(10));
+    g_centresRes = LoadResource(g_dataRes, found);
+    g_centres = LockResource(g_centresRes);
+    for (i = 0; i < 95; i++) {
+        g_spriteRes[i].used = 0;
+        g_spriteRes[i].count = 0;
+        g_spriteRes[i].image = NULL;
+        g_spriteRes[i].unused = 0;
     }
 }
 
 /* 8:19ee */
-void sub_8_19ee(void)
+void Sprites_Free(void)
 {
-    GlobalUnlock(g_157e);
-    GlobalFree(g_157e);
-    GlobalUnlock(g_1586);
-    GlobalUnlock(g_1580);
-    FreeResource(g_1586);
-    FreeResource(g_1580);
+    GlobalUnlock(g_spriteResMem);
+    GlobalFree(g_spriteResMem);
+    GlobalUnlock(g_animTimesRes);
+    GlobalUnlock(g_centresRes);
+    FreeResource(g_animTimesRes);
+    FreeResource(g_centresRes);
 }
 
 /* 8:1a32 */
-i16 sub_8_1a32(i16 a_6)
+i16 SpriteRes_Load(i16 species)
 {
-    i16 v_4;
+    i16 ok;
 
-    v_4 = 0;
-    if (a_6 == 20)
-        g_3c34[a_6].f_10 = 1;
+    ok = 0;
+    if (species == 20)
+        g_spriteRes[species].own = 1;
     else
-        g_3c34[a_6].f_10 = 0;
-    if (a_6 == 20) {
-        sub_8_1cd8();
-        if (g_3c34[a_6].image == NULL) {
-            g_3c34[a_6].image = g_0dcd;
-            g_3c34[a_6].frames = (i16 *)g_0dd1;
+        g_spriteRes[species].own = 0;
+    if (species == 20) {
+        SpriteRes_SetOwnCentre();
+        if (g_spriteRes[species].image == NULL) {
+            g_spriteRes[species].image = g_ownImage;
+            g_spriteRes[species].frames = (i16 *)g_ownFrames;
         }
         return 1;
     }
-    if (g_3c34[a_6].image != NULL)
-        v_4 = 1;
-    if (v_4 == 0) {
-        g_3c34[a_6].image = NULL;
-        g_3c34[a_6].res = LoadResource(g_0d04, FindResource(g_0d04, MAKEINTRESOURCE(a_6 + 0xbb8), MAKEINTRESOURCE(10)));
-        if (g_3c34[a_6].res != 0) {
-            g_3c34[a_6].frames = LockResource(g_3c34[a_6].res);
-            g_3c34[a_6].image = Res_Lock(g_0d02, MAKEINTRESOURCE(a_6 + 0x7d0), "IMAGE");
-            if (g_3c34[a_6].image == NULL) {
-                GlobalUnlock(g_3c34[a_6].res);
-                FreeResource(g_3c34[a_6].res);
+    if (g_spriteRes[species].image != NULL)
+        ok = 1;
+    if (ok == 0) {
+        g_spriteRes[species].image = NULL;
+        g_spriteRes[species].res = LoadResource(g_dataRes, FindResource(g_dataRes, MAKEINTRESOURCE(species + 0xbb8),
+            MAKEINTRESOURCE(10)));
+        if (g_spriteRes[species].res != 0) {
+            g_spriteRes[species].frames = LockResource(g_spriteRes[species].res);
+            g_spriteRes[species].image = Res_Lock(g_fishRes, MAKEINTRESOURCE(species + 0x7d0), "IMAGE");
+            if (g_spriteRes[species].image == NULL) {
+                GlobalUnlock(g_spriteRes[species].res);
+                FreeResource(g_spriteRes[species].res);
             } else {
-                g_3c34[a_6].count = g_3c34[a_6].image->count;
-                v_4 = 1;
+                g_spriteRes[species].count = g_spriteRes[species].image->count;
+                ok = 1;
             }
         }
     }
-    return v_4;
+    return ok;
 }
 
 /* 8:1c19 */
-void sub_8_1c19(u16 a_6)
+void SpriteRes_Free(u16 species)
 {
-    if (g_3c34[a_6].image != NULL) {
-        if (a_6 != 20) {
-            Res_Free(g_3c34[a_6].image);
-            GlobalUnlock(g_3c34[a_6].res);
-            FreeResource(g_3c34[a_6].res);
+    if (g_spriteRes[species].image != NULL) {
+        if (species != 20) {
+            Res_Free(g_spriteRes[species].image);
+            GlobalUnlock(g_spriteRes[species].res);
+            FreeResource(g_spriteRes[species].res);
         }
-        g_3c34[a_6].image = NULL;
-        g_3c34[a_6].frames = NULL;
+        g_spriteRes[species].image = NULL;
+        g_spriteRes[species].frames = NULL;
     }
 }
 
 /* 8:1cd8 */
-void sub_8_1cd8(void)
+void SpriteRes_SetOwnCentre(void)
 {
-    g_1582[20].x = (Img_CellWidth(g_0dcd, 0) >> 2) * 3;
-    g_1582[20].y = Img_CellHeight(g_0dcd, 0) >> 1;
+    g_centres[20].x = (Img_CellWidth(g_ownImage, 0) >> 2) * 3;
+    g_centres[20].y = Img_CellHeight(g_ownImage, 0) >> 1;
 }

@@ -1,39 +1,39 @@
 #include "ODELL.H"
 
 /* 10:0ed2 */
-void far sub_10_0ed2(HWND a_6, int a_a)
+void far About_ReadProduct(HWND dlg, int withOwner)
 {
-    int v_4;
-    int v_6;
-    char v_10[10];
-    Product v_16e;
-    char v_26e[256];
+    int file;
+    int got;
+    char digits[10];
+    Product product;
+    char text[256];
 
-    if ((v_4 = _lopen("PRODUCT.PF", 32)) != -1) {
-        v_6 = _lread(v_4, (LPSTR)&v_16e, sizeof v_16e);
-        _lclose(v_4);
-        if (v_6 == 0)
+    if ((file = _lopen("PRODUCT.PF", 32)) != -1) {
+        got = _lread(file, (LPSTR)&product, sizeof product);
+        _lclose(file);
+        if (got == 0)
             FatalAppExit(0, "Unable to read PRODUCT.PF.");
-        SetWindowText(GetDlgItem(a_6, 1003), v_16e.f_135);
-        lstrcpy(v_26e, "Version: ");
-        lstrcat(v_26e, itoa(v_16e.major, v_10, 10));
-        lstrcat(v_26e, ".");
-        lstrcat(v_26e, itoa(v_16e.minor, v_10, 10));
-        SetWindowText(GetDlgItem(a_6, 1001), v_26e);
-        SetWindowText(GetDlgItem(a_6, 1002), v_16e.f_16);
-        SetWindowText(GetDlgItem(a_6, 1006), v_16e.f_3f);
-        SetWindowText(GetDlgItem(a_6, 1007), v_16e.f_68);
-        SetWindowText(GetDlgItem(a_6, 1004), v_16e.f_91);
-        if (a_a == 0)
+        SetWindowText(GetDlgItem(dlg, 1003), product.product);
+        lstrcpy(text, "Version: ");
+        lstrcat(text, itoa(product.major, digits, 10));
+        lstrcat(text, ".");
+        lstrcat(text, itoa(product.minor, digits, 10));
+        SetWindowText(GetDlgItem(dlg, 1001), text);
+        SetWindowText(GetDlgItem(dlg, 1002), product.copyright);
+        SetWindowText(GetDlgItem(dlg, 1006), product.address);
+        SetWindowText(GetDlgItem(dlg, 1007), product.address2);
+        SetWindowText(GetDlgItem(dlg, 1004), product.phone);
+        if (withOwner == 0)
             return;
-        if (v_16e.f_04 == 0) {
-            SetWindowText(GetDlgItem(a_6, 1012), "");
-            SetWindowText(GetDlgItem(a_6, 1010), "");
+        if (product.labelled == 0) {
+            SetWindowText(GetDlgItem(dlg, 1012), "");
+            SetWindowText(GetDlgItem(dlg, 1010), "");
         } else {
-            if (lstrlen(v_16e.owner) == 0)
+            if (lstrlen(product.owner) == 0)
                 FatalAppExit(0, "This product needs to be idented with the MECC Copy/Label Utility.");
             else
-                SetWindowText(GetDlgItem(a_6, 1010), v_16e.owner);
+                SetWindowText(GetDlgItem(dlg, 1010), product.owner);
         }
     } else
         FatalAppExit(0, "Unable to open PRODUCT.PF.");

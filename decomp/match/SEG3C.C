@@ -1,52 +1,52 @@
 #include "ODELL.H"
 
 /* 3:0742 */
-int far sub_3_0742(int a_6, int a_8, int a_a, DWORD a_c, int a_10)
+int far Rulers_AddScore(int inst, int hwnd, int list, DWORD score, int how)
 {
-    int v_4;
-    FARPROC v_8;
+    int ok;
+    FARPROC proc;
 
-    v_4 = 0;
-    if (sub_3_025c() == 0)
+    ok = 0;
+    if (Rulers_Load() == 0)
         return 0;
-    if (sub_3_0450(a_c, a_a) != 0) {
-        if (g_0cb0 == 2 && a_10 != 3 && a_10 != 4) {
-            v_8 = MakeProcInstance((FARPROC)DlgCongratulations, a_6);
-            v_4 = DialogBox(a_6, MAKEINTRESOURCE(111), a_8, v_8);
-            FreeProcInstance(v_8);
+    if (Rulers_IsHighScore(score, list) != 0) {
+        if (g_gameKind == 2 && how != 3 && how != 4) {
+            proc = MakeProcInstance((FARPROC)DlgCongratulations, inst);
+            ok = DialogBox(inst, MAKEINTRESOURCE(111), hwnd, proc);
+            FreeProcInstance(proc);
         } else
-            v_4 = 1;
-        if (v_4 != 0) {
-            v_8 = MakeProcInstance((FARPROC)DlgEnterName, a_6);
-            v_4 = DialogBox(a_6, MAKEINTRESOURCE(109), a_8, v_8);
-            FreeProcInstance(v_8);
-            if (v_4 != 0)
-                sub_3_04de(a_c, a_a, g_0d42);
-            sub_3_0315();
+            ok = 1;
+        if (ok != 0) {
+            proc = MakeProcInstance((FARPROC)DlgEnterName, inst);
+            ok = DialogBox(inst, MAKEINTRESOURCE(109), hwnd, proc);
+            FreeProcInstance(proc);
+            if (ok != 0)
+                Rulers_SaveScore(score, list, g_rulerName);
+            Rulers_Unload();
             return 1;
         } else {
-            sub_3_0315();
+            Rulers_Unload();
             return 0;
         }
     }
-    sub_3_0315();
+    Rulers_Unload();
     return 0;
 }
 
 /* 3:082f */
-int FAR PASCAL DlgCongratulations(unsigned a_e, unsigned a_c, unsigned a_a, long a_6)
+int FAR PASCAL DlgCongratulations(unsigned dlg, unsigned msg, unsigned wParam, long lParam)
 {
-    switch (a_c) {
+    switch (msg) {
     case 272:
-        sub_2_1eae(a_e);
+        Dlg_Centre(dlg);
         return 0;
     case 273:
-        switch (a_a) {
+        switch (wParam) {
         case 0x405:
-            EndDialog(a_e, 0);
+            EndDialog(dlg, 0);
             break;
         case 0x404:
-            EndDialog(a_e, 1);
+            EndDialog(dlg, 1);
             break;
         default:
             break;
@@ -56,31 +56,31 @@ int FAR PASCAL DlgCongratulations(unsigned a_e, unsigned a_c, unsigned a_a, long
 }
 
 /* 3:0881 */
-int FAR PASCAL DlgEnterName(unsigned a_e, unsigned a_c, unsigned a_a, long a_6)
+int FAR PASCAL DlgEnterName(unsigned dlg, unsigned msg, unsigned wParam, long lParam)
 {
-    int v_4;
-    int v_6;
+    int len;
+    int edit;
 
-    switch (a_c) {
+    switch (msg) {
     case 272:
-        v_6 = GetDlgItem(a_e, 0x3f2);
-        SetFocus(v_6);
-        SendDlgItemMessage(a_e, 0x3f2, 0x415, 15, 0);
-        sub_2_1eae(a_e);
+        edit = GetDlgItem(dlg, 0x3f2);
+        SetFocus(edit);
+        SendDlgItemMessage(dlg, 0x3f2, 0x415, 15, 0);
+        Dlg_Centre(dlg);
         return 0;
     case 273:
-        switch (a_a) {
+        switch (wParam) {
         case 1:
-            *(int far *)g_0d42 = 15;
-            v_4 = (int)SendDlgItemMessage(a_e, 0x3f2, 0x414, 0, g_0d42);
-            if (v_4 == 0)
-                lstrcpy(g_0d42, "Unknown Fish");
+            *(int far *)g_rulerName = 15;
+            len = (int)SendDlgItemMessage(dlg, 0x3f2, 0x414, 0, g_rulerName);
+            if (len == 0)
+                lstrcpy(g_rulerName, "Unknown Fish");
             else
-                g_0d42[v_4] = 0;
-            EndDialog(a_e, 1);
+                g_rulerName[len] = 0;
+            EndDialog(dlg, 1);
             return 0;
         case 2:
-            EndDialog(a_e, 0);
+            EndDialog(dlg, 0);
         }
         break;
     }

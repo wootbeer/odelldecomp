@@ -1,64 +1,64 @@
 #include "ODELL.H"
 
-unsigned g_0094 = 0;
-unsigned g_0d08;
+unsigned g_palette = 0;
+unsigned g_oldPalette;
 
 /* 2:0acc */
-int far Pal_Load(int a_6, int a_8, int a_a)
+int far Pal_Load(int id, int unused, int dc)
 {
-    void far *v_6;
-    unsigned v_8;
-    int v_a;
-    int v_c;
-    int v_e;
-    void far *v_12;
-    int v_14;
+    void far *riff;
+    unsigned i;
+    int found;
+    int res;
+    int mem;
+    void far *log;
+    int palette;
 
-    v_a = FindResource(g_0d06, MAKEINTRESOURCE(133), "PALETTE");
-    if (v_a == 0) {
+    found = FindResource(g_instance, MAKEINTRESOURCE(133), "PALETTE");
+    if (found == 0) {
         L_0af5:
         return 0;
     }
-    v_c = LoadResource(g_0d06, v_a);
-    if (v_c == 0)
+    res = LoadResource(g_instance, found);
+    if (res == 0)
         goto L_0af5;
-    v_6 = LockResource(v_c);
-    v_e = GlobalAlloc(2, (long)(unsigned)((*(int far *)((char far *)v_6 + 22) + 1 << 2) + 8));
-    if (v_e == 0) {
-        FreeResource(v_c);
+    riff = LockResource(res);
+    mem = GlobalAlloc(2, (long)(unsigned)((*(int far *)((char far *)riff + 22) + 1 << 2) + 8));
+    if (mem == 0) {
+        FreeResource(res);
         return 0;
     }
-    v_12 = GlobalLock(v_e);
-    *(int far *)v_12 = 768;
-    *(int far *)((char far *)v_12 + 2) = *(int far *)((char far *)v_6 + 22);
-    for (v_8 = 0; *(int far *)((char far *)v_6 + 22) > v_8; v_8++) {
-        *(char far *)((char far *)v_12 + 4 + v_8 * 4) = *(char far *)((char far *)v_6 + 24 + v_8 * 4);
-        *(char far *)((char far *)v_12 + 5 + v_8 * 4) = *(char far *)((char far *)v_6 + 25 + v_8 * 4);
-        *(char far *)((char far *)v_12 + 6 + v_8 * 4) = *(char far *)((char far *)v_6 + 26 + v_8 * 4);
-        *(char far *)((char far *)v_12 + 7 + v_8 * 4) = 0;
+    log = GlobalLock(mem);
+    *(int far *)log = 768;
+    *(int far *)((char far *)log + 2) = *(int far *)((char far *)riff + 22);
+    for (i = 0; *(int far *)((char far *)riff + 22) > i; i++) {
+        *(char far *)((char far *)log + 4 + i * 4) = *(char far *)((char far *)riff + 24 + i * 4);
+        *(char far *)((char far *)log + 5 + i * 4) = *(char far *)((char far *)riff + 25 + i * 4);
+        *(char far *)((char far *)log + 6 + i * 4) = *(char far *)((char far *)riff + 26 + i * 4);
+        *(char far *)((char far *)log + 7 + i * 4) = 0;
     }
-    FreeResource(v_c);
-    v_14 = CreatePalette(v_12);
-    UnrealizeObject(v_14);
-    if (g_0094 != 0) {
-        SelectPalette(a_a, v_14, 0);
-        DeleteObject(g_0094);
+    FreeResource(res);
+    palette = CreatePalette(log);
+    UnrealizeObject(palette);
+    if (g_palette != 0) {
+        SelectPalette(dc, palette, 0);
+        DeleteObject(g_palette);
     } else
-        g_0d08 = SelectPalette(a_a, v_14, 0);
-    RealizePalette(a_a);
-    g_0094 = v_14;
-    GlobalUnlock(v_e);
-    GlobalFree(v_e);
+        g_oldPalette = SelectPalette(dc, palette, 0);
+    RealizePalette(dc);
+    g_palette = palette;
+    GlobalUnlock(mem);
+    GlobalFree(mem);
     return 1;
 }
 
 /* 2:0c5a */
-int far Pal_Free(int a_6)
+int far Pal_Free(int dc)
 {
-    if (g_0094 != 0) {
-        SelectPalette(a_6, g_0d08, 0);
-        DeleteObject(g_0094);
-        g_0094 = 0;
+    if (g_palette != 0) {
+        SelectPalette(dc, g_oldPalette, 0);
+        DeleteObject(g_palette);
+        g_palette = 0;
         return 1;
     }
     return 0;

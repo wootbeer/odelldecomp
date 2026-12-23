@@ -27,7 +27,7 @@ typedef struct {
 } StateHead;
 
 static i16 *const more[8] = {
-    (i16 *)&g_0560, &g_0562, &g_0564, &g_0566, &g_0568, &g_056a, &g_060c, &g_065a
+    (i16 *)&g_biteResult, &g_bitten, &g_deathCause, &g_killer, &g_ownFish, &g_ownSpecies, &g_healthWarned, &g_goalSet
 };
 
 static void Take(Snapshot *s)
@@ -36,12 +36,12 @@ static void Take(Snapshot *s)
 
     memset(s, 0, sizeof *s);
     Save_Head(s->head, 0);
-    Save_Fish(s->fish, sub_6_0082(), 0);
+    Save_Fish(s->fish, Reef_FishToSave(), 0);
     for (i = 0; i < 8; i++)
         s->more[i] = *more[i];
     s->seed = port_rand(0, 0);
-    memcpy(s->file, g_0e0e, sizeof s->file);
-    memcpy(s->title, g_0e00, sizeof s->title);
+    memcpy(s->file, g_saveFile, sizeof s->file);
+    memcpy(s->title, g_saveTitle, sizeof s->title);
 }
 
 /* a file may be damaged */
@@ -67,7 +67,7 @@ static int Sane(const Snapshot *s)
 
 static void Menu_Saving(void)
 {
-    UINT how = g_0cb0 == 0 ? 3 : 0;
+    UINT how = g_gameKind == 0 ? 3 : 0;
 
     EnableMenuItem(GetMenu(g_hwnd), 104, how);
     EnableMenuItem(GetMenu(g_hwnd), 120, how);
@@ -78,28 +78,28 @@ static void Put_Back(const Snapshot *s)
     int i, running = g_stage != NULL;
 
     if (running) {
-        if (g_0cac == 4)
-            sub_7_0cba(g_hwnd);
+        if (g_mode == 4)
+            Info_Hide(g_hwnd);
         Screen_Leave();
-        sub_6_0067();
-        g_0cac = 2;
-        SetWindowText(g_0dfe, "Info");
+        Reef_Close();
+        g_mode = 2;
+        SetWindowText(g_infoButton, "Info");
     }
-    if (g_0568 != 0) {          /* as when a game ends */
-        sub_4_1156();
-        g_0ef2[20].loaded = 0;
+    if (g_ownFish != 0) {          /* as when a game ends */
+        CreateFish_Free();
+        g_species[20].loaded = 0;
     }
     Save_Head((u8 *)s->head, 1);
     Save_Fish((u8 *)s->fish, g_fish, 1);
     for (i = 0; i < 8; i++)
         *more[i] = s->more[i];
     port_rand(1, s->seed);
-    memcpy(g_0e0e, s->file, sizeof s->file);
-    memcpy(g_0e00, s->title, sizeof s->title);
-    g_0e0e[sizeof s->file - 1] = g_0e00[sizeof s->title - 1] = 0;
+    memcpy(g_saveFile, s->file, sizeof s->file);
+    memcpy(g_saveTitle, s->title, sizeof s->title);
+    g_saveFile[sizeof s->file - 1] = g_saveTitle[sizeof s->title - 1] = 0;
     Reef_Attach(g_fish);
-    if (g_0568 != 0)
-        sub_4_0842();
+    if (g_ownFish != 0)
+        CreateFish_LoadForGame();
     if (running) {
         Menu_Saving();
         Screen_Enter();
@@ -123,8 +123,8 @@ int State_Save(int slot)
     memset(&h, 0, sizeof h);
     memcpy(h.magic, "ODS1", 4);
     h.size = sizeof s;
-    h.score = g_0cbe;
-    h.kind = g_0cb0;
+    h.score = g_score;
+    h.kind = g_gameKind;
     strftime(h.when, sizeof h.when, "%Y-%m-%d %H:%M", localtime(&now));
     if ((f = fopen(port_state_file(slot), "wb")) == NULL)
         return 0;
