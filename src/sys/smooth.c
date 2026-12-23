@@ -1,9 +1,9 @@
 /* smooth.c: text at the display's own resolution.
  *
- * The game's screen is 512 pixels wide, and its small letters are one pixel thick. Enlarged on a big or a fine display
- * they are thin and jagged. So each text is kept a second time, from the letters' outlines, SMOOTH times finer than the
- * screen: every pixel that text is on has a cell with the finer picture, the colour, and what is below. port_main.c
- * draws the cells over the enlarged screen. Whatever is drawn on a pixel later drops its cell (at() in w32_draw.c).
+ * The game's screen is 512 pixels wide, so its small letters look jagged when enlarged. Each text is therefore also
+ * drawn from the letters' outlines, SMOOTH times finer. Every screen pixel with text on it has a cell that holds the
+ * finer picture, its colour and what is below it, and display.c draws the cells over the enlarged screen. Drawing
+ * anything else on a pixel drops its cell (at() in w32_draw.c).
  */
 #include <stdlib.h>
 #include <string.h>

@@ -21,6 +21,10 @@ Changelog
 - No more coloured line at the right and bottom edges of the title and Reef Rulers screens
 - An icon for the program, the window and the Android app
 - The game starts without PRODUCT.PF
+- A fast double click on a button no longer counts twice when the first click opens a dialog or greys the button out
+  (it could crash the help)
+- The Menu button stays on the screen while the game is paused, the touch that brings the buttons back can't press one, and
+  unplugging a gamepad lets go of its buttons and sticks
 
 0.2.0
 -----

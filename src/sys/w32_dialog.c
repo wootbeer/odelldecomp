@@ -1,10 +1,9 @@
-/* w32_dialog.c: dialogs and the standard controls, drawn by the port.
+/* w32_dialog.c: dialogs and the standard controls.
  *
- * Dialogs are built from the DIALOG templates in ODELL.EXE (ne.c). Dialog units are
- * those of MS Sans Serif 8 bold (7 x 13 pixels for 4 x 8 units): Windows 3.1 made dialog fonts bold. The text is drawn
- * in the plain face, which is easier to read and always fits. IsDialogMessage gives the keyboard interface (Tab,
- * arrows, Enter, Escape), which is also how a gamepad drives them. Controls are drawn in the
- * Windows 95 style on Windows 3.1's white, in the colours the dialog gives through WM_CTLCOLOR*.
+ * Dialogs come from the DIALOG templates in ODELL.EXE (ne.c). Their units are those of Windows 3.1's bold dialog font
+ * (7 x 13 pixels for 4 x 8 units), but the text is drawn in the plain face, which is easier to read and always fits.
+ * Tab, arrows, Enter and Escape work, and a gamepad sends the same keys. The controls look like Windows 95's, in the
+ * colours the dialog gives with WM_CTLCOLOR.
  */
 #include <ctype.h>
 
@@ -327,6 +326,8 @@ static void click(HWND h)
 {
     int type = btype(h);
 
+    if (h->u.win.disabled)      /* since it was pressed */
+        return;
     if (type == BS_AUTOCHECKBOX)
         h->u.win.check = !h->u.win.check;
     else if (type == BS_AUTO3STATE)
@@ -1591,8 +1592,6 @@ void w32_paint_nc(HWND h)
 
 /* --- dialogs ------------------------------------------------------------------------------- */
 
-LONG w32_GetDialogBaseUnits(void) { return MAKELONG(8, 16); }
-
 static int du_x(int v) { return w32_MulDiv(v, 7, 4); }
 static int du_y(int v) { return w32_MulDiv(v, 13, 8); }
 
@@ -1759,13 +1758,6 @@ static HWND make_dialog(const BYTE *tpl, HWND parent, DLGPROC proc, LPARAM lp)
     if (w32_IsWindow(dlg) && (style & WS_VISIBLE))
         w32_ShowWindow(dlg, SW_SHOW);
     return w32_IsWindow(dlg) ? dlg : NULL;
-}
-
-HWND w32_CreateDialogIndirectParam(HINSTANCE inst, LPCDLGTEMPLATE tpl, HWND parent, DLGPROC proc,
-                                   LPARAM lp)
-{
-    (void)inst;
-    return make_dialog((const BYTE *)tpl, parent, proc, lp);
 }
 
 INT_PTR w32_DialogBoxParam(HINSTANCE inst, LPCSTR name, HWND parent, DLGPROC proc, LPARAM lp)
@@ -2100,8 +2092,6 @@ HWND w32_GetDlgItem(HWND dlg, int id)
     return NULL;
 }
 
-int w32_GetDlgCtrlID(HWND h) { return w32_IsWindow(h) ? h->u.win.id : 0; }
-
 LRESULT w32_SendDlgItemMessage(HWND dlg, int id, UINT msg, WPARAM wp, LPARAM lp)
 {
     return w32_SendMessage(w32_GetDlgItem(dlg, id), msg, wp, lp);
@@ -2202,7 +2192,7 @@ static void text_size(HWND dlg, const char *text, UINT fmt, RECT *r)
     w32_ReleaseDC(dlg, dc);
 }
 
-static INT_PTR CALLBACK msgbox_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
+static INT_PTR msgbox_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
 {
     (void)lp;
     if (msg == WM_INITDIALOG)
@@ -2260,7 +2250,7 @@ static const char *const about_url[] = {"https://github.com/wootbeer", "https://
 #define PORT_VERSION "?"
 #endif
 
-static INT_PTR CALLBACK about_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
+static INT_PTR about_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
 {
     (void)lp;
     if (msg == WM_INITDIALOG)
@@ -2331,7 +2321,7 @@ static void controls_label(HWND h, int i)
                       port_action_listening() == i ? "Press a key or a button..." : port_action_text(i, text, sizeof text));
 }
 
-static INT_PTR CALLBACK controls_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
+static INT_PTR controls_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
 {
     int i, id = LOWORD(wp);
 

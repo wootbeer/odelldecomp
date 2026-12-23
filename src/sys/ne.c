@@ -195,8 +195,6 @@ int ne_string(int m, unsigned id, char *buf, int n)
     return len;
 }
 
-int exe_string(unsigned id, char *buf, int n) { return ne_string(0, id, buf, n); }
-
 /* --- to Win32's formats -------------------------------------------------------------------- */
 
 typedef struct {

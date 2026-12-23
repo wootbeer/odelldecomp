@@ -9,15 +9,26 @@ gamefiles/
 *.[Ii][Mm][Aa]
 *.[Ii][Nn][Ii]
 *.[Ww][Aa][Vv]
-*.zip
-*.iso
+*.[Hh][Ll][Pp]
+*.[Pp][Dd][Ff]
+*.[Zz][Ii][Pp]
+*.[Ii][Ss][Oo]
+*.[Ii][Mm][Gg]
+*.7z
+*.rar
+*.sf2
+
+# screenshots of the game
+*.[Bb][Mm][Pp]
 
 # the original compiler: never committed either
 bc31/
 borlandc/
 
-# saves and logs
-*.st[0-9]
+# save states, crash dumps and logs
+*.ods
+*.dmp
+core
 *.log
 
 # build output
@@ -34,13 +45,18 @@ __pycache__/
 *.keystore
 *.p12
 *.pem
+*.pfx
+keystore.properties
 local.properties
 .env
+.env.*
 
 # editors
+.claude/
 .vs/
 .vscode/
 .idea/
 *.swp
+*~
 .DS_Store
 Thumbs.db

@@ -1,10 +1,8 @@
-/* win16.h: the part of Windows 3.1 that Odell Down Under uses, as the game sees it.
+/* win16.h: the part of Windows 3.1 that the game uses.
  *
- * int is 16 bits in the game, so its types are i16, u16 and i32, and handles are 16-bit numbers as they were on
- * Windows 3.1. Only pointers, and an LPARAM that can carry one, are as wide as the machine's.
- *
- * The names are macros for w16_ functions (w16.c), so they never clash with a real Windows SDK. Those pass the calls
- * on to the port's window system (w32_*.c), which keeps its objects behind pointers and has 32-bit coordinates.
+ * int was 16 bits, so the game's types are i16, u16 and i32, and handles are 16-bit numbers. Only pointers, and
+ * LPARAM, which can carry one, have the machine's width. The names are macros for the w16_ functions in w16.c, so they
+ * can't clash with a real Windows SDK.
  */
 #ifndef WIN16_H
 #define WIN16_H

@@ -57,7 +57,9 @@ screen at a time you see the painting next to it, darker. Port > Picture > Wides
 gives the reef that room too while you play: F10, Alt, or Start on a gamepad opens the menu.
 
 **On a touch screen** the fish follows your finger: tap a creature to bite it, spread or pinch two fingers to move
-the camera, and use the round buttons at the sides for the rest. Android's Back opens the menu.
+the camera. The round buttons are Reef (the whole reef), Faster, Rewind, Special (your fish's ability), Bite (the nearest
+creature) and, while the menu bar is hidden, Menu. Android's Back opens the menu too. The buttons go away while you use a
+gamepad; Port > Touch buttons turns them off.
 
 **On Android** the game is saved when you leave it: Port > Load state > Automatic.
 

@@ -1,10 +1,7 @@
-/* w32_filedlg.c: GetOpenFileName and GetSaveFileName for the port.
+/* w32_filedlg.c: the Open and Save dialogs.
  *
- * Windows shows its common dialogs, with folders to browse. The port keeps the saved games in
- * one folder, SAVES in the user's folder (W:\SAVES), and shows a dialog of its own: the saved
- * games in a list, the name in a field, OK and Cancel. It works from the keyboard and a
- * gamepad alone: the arrows choose in the list, Enter (A) is OK, Escape (B) Cancel, and Save
- * fills in a new name, so a game can be saved without typing.
+ * All saved games are in SAVES in the user's folder (W:\SAVES), so instead of Windows' file dialogs these show a list
+ * of the games and a name. Save fills in a new name, so that a gamepad is enough.
  */
 #include <ctype.h>
 
@@ -126,7 +123,7 @@ static int file_exists(const char *win)
 static void fill_list(HWND dlg, FileDialog *fd)
 {
     char pattern[64], **names, name[MAX_PATH], *dot;
-    HWND list = GetDlgItem(dlg, ID_LIST);
+    HWND list = w32_GetDlgItem(dlg, ID_LIST);
     int i, n;
 
     snprintf(pattern, sizeof pattern, "%s\\*%s", SAVE_DIR, fd->ext);
@@ -136,12 +133,12 @@ static void fill_list(HWND dlg, FileDialog *fd)
         dot = strrchr(name, '.');
         if (dot)
             *dot = 0;
-        SendMessage(list, LB_ADDSTRING, 0, (LPARAM)name);
+        w32_SendMessage(list, LB_ADDSTRING, 0, (LPARAM)name);
         free(names[i]);
     }
     free(names);
     if (n)
-        SendMessage(list, LB_SETCURSEL, 0, 0);
+        w32_SendMessage(list, LB_SETCURSEL, 0, 0);
 }
 
 /* Save: the first of SAVE1, SAVE2, ... not taken */
@@ -162,21 +159,21 @@ static int finish(HWND dlg, FileDialog *fd)
 {
     char typed[MAX_PATH], name[MAX_PATH], full[MAX_PATH];
 
-    GetDlgItemText(dlg, ID_NAME, typed, sizeof typed);
+    w32_GetDlgItemText(dlg, ID_NAME, typed, sizeof typed);
     clean_name(typed, name, sizeof name);
     if (!name[0]) {
-        MessageBeep(0);
+        w32_MessageBeep(0);
         return 0;
     }
     full_name(fd, name, full, sizeof full);
     if (!fd->save && (fd->ofn->Flags & OFN_FILEMUSTEXIST) && !file_exists(full)) {
-        MessageBox(dlg, "There is no saved game of that name.", "Play Saved Game", MB_OK);
+        w32_MessageBox(dlg, "There is no saved game of that name.", "Play Saved Game", MB_OK);
         return 0;
     }
     if (fd->save && (fd->ofn->Flags & OFN_OVERWRITEPROMPT) && file_exists(full)) {
         char q[MAX_PATH + 64];
         snprintf(q, sizeof q, "%s already exists. Replace it?", name);
-        if (MessageBox(dlg, q, "Save Game As", MB_YESNO) != IDYES)
+        if (w32_MessageBox(dlg, q, "Save Game As", MB_YESNO) != IDYES)
             return 0;
     }
     if (strlen(full) >= fd->ofn->nMaxFile)
@@ -185,58 +182,58 @@ static int finish(HWND dlg, FileDialog *fd)
     return 1;
 }
 
-static INT_PTR CALLBACK file_dialog_proc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp)
+static INT_PTR file_dialog_proc(HWND dlg, UINT msg, WPARAM wp, LPARAM lp)
 {
-    FileDialog *fd = (FileDialog *)GetProp(dlg, "file_dialog");
+    FileDialog *fd = (FileDialog *)w32_GetProp(dlg, "file_dialog");
     char text[MAX_PATH];
     int i;
 
     switch (msg) {
     case WM_INITDIALOG:
         fd = (FileDialog *)lp;
-        SetProp(dlg, "file_dialog", (HANDLE)fd);
+        w32_SetProp(dlg, "file_dialog", (HANDLE)fd);
         fill_list(dlg, fd);
-        SendDlgItemMessage(dlg, ID_NAME, EM_LIMITTEXT, 40, 0);
+        w32_SendDlgItemMessage(dlg, ID_NAME, EM_LIMITTEXT, 40, 0);
         if (fd->save) {
             new_name(fd, text, sizeof text);
-            SetDlgItemText(dlg, ID_NAME, text);
-            SendDlgItemMessage(dlg, ID_LIST, LB_SETCURSEL, (WPARAM)-1, 0);
-            SetFocus(GetDlgItem(dlg, ID_NAME));
-            SendDlgItemMessage(dlg, ID_NAME, EM_SETSEL, 0, -1);
+            w32_SetDlgItemText(dlg, ID_NAME, text);
+            w32_SendDlgItemMessage(dlg, ID_LIST, LB_SETCURSEL, (WPARAM)-1, 0);
+            w32_SetFocus(w32_GetDlgItem(dlg, ID_NAME));
+            w32_SendDlgItemMessage(dlg, ID_NAME, EM_SETSEL, 0, -1);
         } else {
-            i = (int)SendDlgItemMessage(dlg, ID_LIST, LB_GETCURSEL, 0, 0);
+            i = (int)w32_SendDlgItemMessage(dlg, ID_LIST, LB_GETCURSEL, 0, 0);
             if (i >= 0) {
-                SendDlgItemMessage(dlg, ID_LIST, LB_GETTEXT, (WPARAM)i, (LPARAM)text);
-                SetDlgItemText(dlg, ID_NAME, text);
+                w32_SendDlgItemMessage(dlg, ID_LIST, LB_GETTEXT, (WPARAM)i, (LPARAM)text);
+                w32_SetDlgItemText(dlg, ID_NAME, text);
             } else
-                SetDlgItemText(dlg, ID_LABEL, "No saved games yet.");
-            SetFocus(GetDlgItem(dlg, ID_LIST));
+                w32_SetDlgItemText(dlg, ID_LABEL, "No saved games yet.");
+            w32_SetFocus(w32_GetDlgItem(dlg, ID_LIST));
         }
         return FALSE;
     case WM_COMMAND:
         switch (LOWORD(wp)) {
         case IDOK:
             if (finish(dlg, fd))
-                EndDialog(dlg, IDOK);
+                w32_EndDialog(dlg, IDOK);
             return TRUE;
         case IDCANCEL:
-            EndDialog(dlg, IDCANCEL);
+            w32_EndDialog(dlg, IDCANCEL);
             return TRUE;
         case ID_LIST:
-            i = (int)SendDlgItemMessage(dlg, ID_LIST, LB_GETCURSEL, 0, 0);
+            i = (int)w32_SendDlgItemMessage(dlg, ID_LIST, LB_GETCURSEL, 0, 0);
             if (i < 0)
                 break;
             if (HIWORD(wp) == LBN_SELCHANGE || HIWORD(wp) == LBN_DBLCLK) {
-                SendDlgItemMessage(dlg, ID_LIST, LB_GETTEXT, (WPARAM)i, (LPARAM)text);
-                SetDlgItemText(dlg, ID_NAME, text);
+                w32_SendDlgItemMessage(dlg, ID_LIST, LB_GETTEXT, (WPARAM)i, (LPARAM)text);
+                w32_SetDlgItemText(dlg, ID_NAME, text);
             }
             if (HIWORD(wp) == LBN_DBLCLK && finish(dlg, fd))
-                EndDialog(dlg, IDOK);
+                w32_EndDialog(dlg, IDOK);
             return TRUE;
         }
         break;
     case WM_DESTROY:
-        RemoveProp(dlg, "file_dialog");
+        w32_RemoveProp(dlg, "file_dialog");
         break;
     }
     return FALSE;

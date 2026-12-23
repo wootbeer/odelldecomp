@@ -1,8 +1,7 @@
-/* w16.c: the Windows 3.1 the game sees (win16.h), on the port's window system (w32_*.c).
+/* w16.c: the Windows 3.1 functions the game calls (win16.h), done with the port's window system (w32_*.c).
  *
- * The two differ in the sizes of things: handles are 16-bit numbers here and pointers there, coordinates 16 and 32
- * bits, and messages carry their arguments in other places. Memory, resources, timers and the pictures' DCs are done
- * here too.
+ * It converts between the two: 16-bit handles and pointers, 16-bit and 32-bit coordinates, and messages, which carry
+ * their arguments differently. Memory, resources, timers and the DCs of the game's pictures are here too.
  */
 #define W16_IMPL
 /* the types of win16.h that win32.h has too */

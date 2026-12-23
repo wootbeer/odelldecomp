@@ -1,8 +1,7 @@
-/* w32_kernel.c: files, settings, memory, strings and time for the port's Win32 layer.
+/* w32_kernel.c: files, time and random numbers.
  *
- * The game sees two drives: C: is the game's folder (the CD or a copy), W: the user's folder,
- * where odell.ini goes. Names are found in any letter case. Files the game writes under C:
- * go to the user's folder instead, and are read from there afterwards.
+ * The game sees two drives: C: is the game's folder, W: the user's folder. Names match in any letter case.
+ * Files the game writes to C: go to the user's folder, and are read from there afterwards.
  */
 #include <ctype.h>
 #ifdef _MSC_VER
@@ -174,7 +173,7 @@ static int cmpstr(const void *a, const void *b)
     return strcmp(*(char *const *)a, *(char *const *)b);
 }
 
-/* the files matching a pattern like C:\ELVRL\*.elv, upper case and sorted */
+/* the files matching a pattern like W:\\SAVES\\*.gam, upper case and sorted */
 int w32_list_dir(const char *winpattern, char ***names)
 {
     char dirwin[1024], dir[1024];
@@ -205,37 +204,6 @@ int w32_list_dir(const char *winpattern, char ***names)
     closedir(d);
     qsort(*names, n, sizeof(char *), cmpstr);
     return n;
-}
-
-DWORD w32_GetFileAttributes(LPCSTR name)
-{
-    struct stat st;
-
-    if (stat(w32_path(name, 0), &st) != 0)
-        return (DWORD)-1;
-    return S_ISDIR(st.st_mode) ? 0x10 : 0x20;
-}
-
-DWORD w32_GetModuleFileName(HINSTANCE inst, LPSTR buf, DWORD n)
-{
-    (void)inst;
-    snprintf(buf, n, "C:\\ODELL.EXE");
-    return (DWORD)strlen(buf);
-}
-
-UINT w32_GetWindowsDirectory(LPSTR buf, UINT n)
-{
-    snprintf(buf, n, "W:");
-    return (UINT)strlen(buf);
-}
-
-HMODULE w32_GetModuleHandle(LPCSTR name)
-{
-    static HMODULE inst;
-    (void)name;
-    if (!inst)
-        inst = w32_new(OBJ_INSTANCE);
-    return inst;
 }
 
 /* --- files --------------------------------------------------------------------------------- */
@@ -339,9 +307,6 @@ UINT w32__lwrite(HFILE h, const void *buf, UINT n)
     return f ? (UINT)fwrite(buf, 1, n, f) : (UINT)HFILE_ERROR;
 }
 
-LONG w32__hread(HFILE h, void *buf, LONG n) { return (LONG)w32__lread(h, buf, (UINT)n); }
-LONG w32__hwrite(HFILE h, const void *buf, LONG n) { return (LONG)w32__lwrite(h, buf, (UINT)n); }
-
 LONG w32__llseek(HFILE h, LONG off, int origin)
 {
     FILE *f = get_file(h);
@@ -364,232 +329,12 @@ HFILE w32_OpenFile(LPCSTR name, OFSTRUCT *of, UINT mode)
     return w32__lopen(name, (int)mode);
 }
 
-/* --- INI files ----------------------------------------------------------------------------- */
-
-static char *read_all(const char *path)
-{
-    FILE *f = fopen(path, "rb");
-    long n;
-    char *s;
-
-    if (!f)
-        return NULL;
-    fseek(f, 0, SEEK_END);
-    n = ftell(f);
-    fseek(f, 0, SEEK_SET);
-    s = n >= 0 ? (char *)malloc((size_t)n + 1) : NULL;
-    if (!s) {
-        fclose(f);
-        return NULL;
-    }
-    n = (long)fread(s, 1, (size_t)n, f);
-    s[n] = 0;
-    fclose(f);
-    return s;
-}
-
-/* finds key in section; the value's start and end, or 0 */
-static int ini_find(const char *text, const char *sect, const char *key, const char **vs,
-                    const char **ve, const char **sect_end)
-{
-    const char *p = text;
-    int in = 0;
-
-    *sect_end = NULL;
-    while (p && *p) {
-        const char *eol = strchr(p, '\n'), *q = p;
-        size_t len = eol ? (size_t)(eol - p) : strlen(p);
-        while (q < p + len && (*q == ' ' || *q == '\t'))
-            q++;
-        if (*q == '[') {
-            if (in && !*sect_end)
-                *sect_end = p;
-            in = strncasecmp(q + 1, sect, strlen(sect)) == 0 && q[1 + strlen(sect)] == ']';
-        } else if (in && key) {
-            size_t kl = strlen(key);
-            if (strncasecmp(q, key, kl) == 0) {
-                const char *r = q + kl;
-                while (*r == ' ' || *r == '\t')
-                    r++;
-                if (*r == '=') {
-                    r++;
-                    *vs = r;
-                    *ve = p + len;
-                    while (*ve > r && ((*ve)[-1] == '\r' || (*ve)[-1] == ' '))
-                        (*ve)--;
-                    return 1;
-                }
-            }
-        }
-        p = eol ? eol + 1 : NULL;
-    }
-    if (in && !*sect_end)
-        *sect_end = text + strlen(text);
-    return 0;
-}
-
-DWORD w32_GetPrivateProfileString(LPCSTR sect, LPCSTR key, LPCSTR def, LPSTR out, DWORD n,
-                                  LPCSTR file)
-{
-    char *text = read_all(w32_path(file, 0));
-    const char *vs, *ve, *se;
-
-    if (text && ini_find(text, sect, key, &vs, &ve, &se))
-        snprintf(out, n, "%.*s", (int)(ve - vs), vs);
-    else if (sect && key && !strcasecmp(sect, "Options") && !strcasecmp(key, "Install Directory"))
-        /* set by the CD's installer; the game keeps High Scores and Best Times there, and
-         * none without it. The port uses the user's folder. */
-        snprintf(out, n, "W:");
-    else
-        snprintf(out, n, "%s", def ? def : "");
-    free(text);
-    return (DWORD)strlen(out);
-}
-
-UINT w32_GetPrivateProfileInt(LPCSTR sect, LPCSTR key, int def, LPCSTR file)
-{
-    char buf[32];
-
-    w32_GetPrivateProfileString(sect, key, "", buf, sizeof buf, file);
-    return buf[0] ? (UINT)atoi(buf) : (UINT)def;
-}
-
-BOOL w32_WritePrivateProfileString(LPCSTR sect, LPCSTR key, LPCSTR value, LPCSTR file)
-{
-    const char *path = w32_path(file, 1);
-    char *text = read_all(path), *out;
-    const char *vs, *ve, *se;
-    FILE *f;
-
-    if (!sect || !key || !value)
-        return FALSE;
-    if (!text)
-        text = strdup("");
-    out = (char *)malloc(strlen(text) + strlen(sect) + strlen(key) + strlen(value) + 16);
-    if (!text || !out) {
-        free(text);
-        free(out);
-        return FALSE;
-    }
-    if (ini_find(text, sect, key, &vs, &ve, &se))
-        sprintf(out, "%.*s%s%s", (int)(vs - text), text, value, ve);
-    else if (se)
-        sprintf(out, "%.*s%s=%s\r\n%s", (int)(se - text), text, key, value, se);
-    else
-        sprintf(out, "%s[%s]\r\n%s=%s\r\n", text, sect, key, value);
-    f = fopen(path, "wb");
-    if (f) {
-        fputs(out, f);
-        fclose(f);
-    }
-    free(text);
-    free(out);
-    return f != NULL;
-}
-
-/* --- memory: a handle is the block's address; its size is kept in the 16 bytes before it --- */
-#define ROOM(n) ((size_t)(n) + 16)
-
-HGLOBAL w32_GlobalAlloc(UINT flags, DWORD n)
-{
-    size_t *p = (size_t *)calloc(1, ROOM(n));
-    (void)flags;
-    if (!p)
-        return NULL;
-    p[0] = n;
-    return (HGLOBAL)((char *)p + 16);
-}
-
-HGLOBAL w32_GlobalFree(HGLOBAL h)
-{
-    if (h)
-        free((char *)h - 16);
-    return NULL;
-}
-
-HGLOBAL w32_GlobalReAlloc(HGLOBAL h, DWORD n, UINT flags)
-{
-    size_t *p;
-
-    (void)flags;
-    if (!h)
-        return w32_GlobalAlloc(flags, n);
-    p = (size_t *)realloc((char *)h - 16, ROOM(n));
-    if (!p)
-        return NULL;
-    p[0] = n;
-    return (HGLOBAL)((char *)p + 16);
-}
-
-void *w32_GlobalLock(HGLOBAL h) { return (void *)h; }
-BOOL w32_GlobalUnlock(HGLOBAL h) { (void)h; return TRUE; }
-HGLOBAL w32_GlobalHandle(const void *p) { return (HGLOBAL)p; }
-HANDLE w32_LocalAlloc(UINT flags, UINT n) { return w32_GlobalAlloc(flags, n); }
-HANDLE w32_LocalFree(HANDLE h) { return w32_GlobalFree(h); }
-
-/* --- resources ----------------------------------------------------------------------------- */
-
-HRSRC w32_FindResource(HMODULE mod, LPCSTR name, LPCSTR type)
-{
-    uint32_t size;
-    const void *p = exe_resource(type, name, &size);
-    HRSRC r;
-
-    (void)mod;
-    if (!p)
-        return NULL;
-    r = w32_new(OBJ_RSRC);
-    r->u.rsrc.data = p;
-    r->u.rsrc.size = size;
-    return r;
-}
-
-HGLOBAL w32_LoadResource(HMODULE mod, HRSRC r)
-{
-    (void)mod;
-    return r ? (HGLOBAL)r->u.rsrc.data : NULL;
-}
-
-void *w32_LockResource(HGLOBAL h) { return (void *)h; }
-
-int w32_LoadString(HINSTANCE inst, UINT id, LPSTR buf, int n)
-{
-    (void)inst;
-    return exe_string(id, buf, n);
-}
-
-/* --- strings and time ---------------------------------------------------------------------- */
-
-LPSTR w32_lstrcpy(LPSTR d, LPCSTR s) { return strcpy(d, s); }
-int w32_lstrlen(LPCSTR s) { return s ? (int)strlen(s) : 0; }
-int w32_lstrcmpi(LPCSTR a, LPCSTR b) { return strcasecmp(a, b); }
-
-int w32_wsprintf(LPSTR buf, LPCSTR fmt, ...)
-{
-    va_list ap;
-    int n;
-
-    va_start(ap, fmt);
-    n = vsprintf(buf, fmt, ap);
-    va_end(ap);
-    return n;
-}
-
-char *w32_itoa(int v, char *buf, int radix)
-{
-    if (radix == 16)
-        sprintf(buf, "%x", (unsigned)v);
-    else
-        sprintf(buf, "%d", v);
-    return buf;
-}
+/* --- time and numbers ---------------------------------------------------------------------- */
 
 DWORD w32_timeGetTime(void)
 {
     return SDL_GetTicks();
 }
-
-LPSTR w32_lstrcat(LPSTR d, LPCSTR s) { return strcat(d, s); }
 
 int w32_MulDiv(int a, int b, int c)
 {
@@ -603,19 +348,5 @@ int w32_MulDiv(int a, int b, int c)
     return (int)v;
 }
 
-DWORD w32_SizeofResource(HMODULE mod, HRSRC r)
-{
-    (void)mod;
-    return r ? r->u.rsrc.size : 0;
-}
-
 /* Microsoft C's rand: the game scales it by 32768 */
 static unsigned long rand_state = 1;
-
-void w32_srand(unsigned seed) { rand_state = seed; }
-
-int w32_rand(void)
-{
-    rand_state = rand_state * 214013UL + 2531011UL;
-    return (int)((rand_state >> 16) & 0x7fff);
-}

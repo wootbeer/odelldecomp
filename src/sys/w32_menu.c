@@ -1,6 +1,5 @@
-/* w32_menu.c: menus from ODELL.EXE's MENU resource (ne.c): the menu bar at the top of the window
- * and its drop-down menus, for the mouse, the keyboard (Alt or F10, arrows, Enter, Escape, Alt
- * and a letter) or a gamepad (which sends those keys).
+/* w32_menu.c: the menu bar and its menus, from ODELL.EXE's MENU resource (ne.c). They work with the mouse, the
+ * keyboard (Alt or F10, arrows, Enter, Escape, letters) and a gamepad, which sends those keys.
  */
 #include <SDL.h>
 
@@ -104,22 +103,6 @@ HMENU w32_LoadMenu(HINSTANCE inst, LPCSTR name)
     return m;
 }
 
-BOOL w32_DestroyMenu(HMENU m)
-{
-    int i;
-
-    if (!m || m->type != OBJ_MENU)
-        return FALSE;
-    for (i = 0; i < m->u.menu.n; i++) {
-        free(m->u.menu.items[i].text);
-        if (m->u.menu.items[i].sub)
-            w32_DestroyMenu(m->u.menu.items[i].sub);
-    }
-    free(m->u.menu.items);
-    free(m);
-    return TRUE;
-}
-
 static MenuItem *find_item(HMENU m, UINT id, UINT flags)
 {
     int i;
@@ -178,17 +161,6 @@ BOOL w32_EnableMenuItem(HMENU m, UINT id, UINT flags)
     old = (BOOL)(it->flags & (MF_GRAYED | MF_DISABLED));
     it->flags = (it->flags & ~(MF_GRAYED | MF_DISABLED)) | (flags & (MF_GRAYED | MF_DISABLED));
     return old;
-}
-
-UINT w32_GetMenuState(HMENU m, UINT id, UINT flags)
-{
-    MenuItem *it = find_item(m, id, flags);
-
-    if (!it)
-        return (UINT)-1;
-    if (it->sub)
-        return (it->flags & 0xff) | (UINT)it->sub->u.menu.n << 8;
-    return it->flags;
 }
 
 /* --- drawing ------------------------------------------------------------------------------- */
