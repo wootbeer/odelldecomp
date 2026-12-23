@@ -651,8 +651,10 @@ int Reef_Frame(const uint8_t **out, const int8_t **add, int *vw, int *vh, int *b
 int Game_Beside(int y, int right, uint8_t *out, int n, int *fade)
 {
     int i;
+    ImgFrame *f;
+    u8 *row;
 
-    if (!Game_Ready() || g_0cf0 == NULL)
+    if (!Game_Ready())
         return 0;
     if (Game_Running()) {                       /* the reef goes on there, but nobody swims in it */
         int screen = g_157a, x;
@@ -667,10 +669,14 @@ int Game_Beside(int y, int right, uint8_t *out, int n, int *fade)
         *fade = 900;
         return 120;
     }
-    if (g_0cac > 1 || y >= 342)
+    if (g_0cac > 1 || g_0ca6 == NULL)
         return 0;
-    for (i = 0; i < n; i++)                     /* the title: its reflection, for a little way */
-        out[i] = i < 512 ? g_0cf0->bits[(341 - y) * 512 + (right ? 511 - i : i)] : 0;
+    f = &g_0ca6->frame[0];
+    if (y >= f->h)
+        y = f->h - 1;
+    row = (u8 *)g_0ca6 + f->bits + y * f->f_04 + 4;
+    for (i = 0; i < n; i++)                     /* the title: its painting's reflection, for a little way */
+        out[i] = i < f->w - 4 ? row[right ? f->w - 3 - i : 2 + i] : 0;   /* not its edges, which have odd dots */
     *fade = 150;
     return 170;
 }
