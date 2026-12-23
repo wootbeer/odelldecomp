@@ -5,7 +5,7 @@
  *   odell [--game DIR] [--fullscreen] [--headless] [--scale N] [--screenshot FILE.bmp] [--after MS]
  *            [--press KEY@MS] [--hold KEY@MS] [--release KEY@MS] [--shot FILE.bmp@MS]
  *            [--click X,Y@MS] [--rclick X,Y@MS] [--down X,Y@MS] [--move X,Y@MS] [--type TEXT@MS]
- *            [--menu ID@MS] [--size WxH@MS] [--focus in|out@MS] [--close MS] [--quit MS]
+ *            [--menu ID@MS] [--pad N@MS] [--size WxH@MS] [--focus in|out@MS] [--close MS] [--quit MS]
  *
  * DIR holds the game's files; without --game, ODELL_DIR, then the
  * current folder and the program's folder, or a gamefiles folder in them.
@@ -16,7 +16,8 @@
  * --speed N runs the game's clock N times as fast. --random SEED plays by itself, clicking anywhere, for tests.
  * The rest script a test, MS milliseconds after the start: keys are F1-F12, LEFT, RIGHT, UP,
  * DOWN, RETURN, ESCAPE, SPACE, TAB, BACK, DELETE, ALT, or a letter or digit. --shot saves the
- * window's inside and goes on, X,Y are pixels of the game's window, menu bar included, --menu sends a menu command (its IDM_ number), --focus makes the window
+ * window's inside and goes on, X,Y are pixels of the game's window, menu bar included, --menu sends a menu command (its IDM_ number),
+ * --pad presses a gamepad's button (its SDL number), --focus makes the window
  * lose or regain the focus, --close presses the window's close button.
  */
 #include <ctype.h>
