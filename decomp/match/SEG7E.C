@@ -1,27 +1,27 @@
 #include "ODELL.H"
 
 /* 7:1c1c */
-int far sub_7_1c1c(int a_6)
+int far Species_LoadPictures(int species)
 {
-    int v_4;
-    int v_6;
+    int ok;
+    int res;
 
-    v_4 = 0;
-    v_6 = LoadResource(g_0d04, FindResource(g_0d04, (LPSTR)(unsigned)(a_6 + 0xbb8), MAKEINTRESOURCE(10)));
-    if (v_6 != 0) {
-        g_0ef2[a_6].frames = LockResource(v_6);
-        g_0ef2[a_6].image = Res_Lock(g_0d02, (LPSTR)(unsigned)(a_6 + 0x7d0), "IMAGE");
-        if (g_0ef2[a_6].frames != NULL && g_0ef2[a_6].image != NULL)
-            v_4 = 1;
+    ok = 0;
+    res = LoadResource(g_dataRes, FindResource(g_dataRes, (LPSTR)(unsigned)(species + 0xbb8), MAKEINTRESOURCE(10)));
+    if (res != 0) {
+        g_species[species].frames = LockResource(res);
+        g_species[species].image = Res_Lock(g_fishRes, (LPSTR)(unsigned)(species + 0x7d0), "IMAGE");
+        if (g_species[species].frames != NULL && g_species[species].image != NULL)
+            ok = 1;
     }
-    return v_4;
+    return ok;
 }
 
 /* 7:1cea */
-void far sub_7_1cea(int a_6)
+void far Species_FreePictures(int species)
 {
-    GlobalUnlock(HIWORD(g_0ef2[a_6].frames) - 1);
-    FreeResource(HIWORD(g_0ef2[a_6].frames) - 1);
-    if (g_0ef2[a_6].image != NULL)
-        Res_Free(g_0ef2[a_6].image);
+    GlobalUnlock(HIWORD(g_species[species].frames) - 1);
+    FreeResource(HIWORD(g_species[species].frames) - 1);
+    if (g_species[species].image != NULL)
+        Res_Free(g_species[species].image);
 }

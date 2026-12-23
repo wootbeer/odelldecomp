@@ -2,49 +2,49 @@
 
 
 /* 4:150a */
-BOOL DlgFieldGuide(HWND a_e, UINT a_c, WPARAM a_a, LPARAM a_6)
+BOOL DlgFieldGuide(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam)
 {
-    i16 v_4;
-    i16 v_6;
-    FARPROC v_a;
+    i16 button;
+    i16 page;
+    FARPROC proc;
     /* the compiler's temporary for a switch is at switch_temp_c */
 
-    switch (a_c) {
+    switch (msg) {
     case 272:
-        SendDlgItemMessage(a_e, 0x414, 0x401, 1, 0);
-        sub_2_1eae(a_e);
+        SendDlgItemMessage(dlg, 0x414, 0x401, 1, 0);
+        Dlg_Centre(dlg);
         return 1;
     case 273:
-        switch (a_a) {
+        switch (wParam) {
         case 1:
-            v_4 = 0x414;
-            while (v_4 <= 0x417 && SendDlgItemMessage(a_e, v_4, 0x400, 0, 0) != 1)
-                v_4++;
-            switch (v_4) {
+            button = 0x414;
+            while (button <= 0x417 && SendDlgItemMessage(dlg, button, 0x400, 0, 0) != 1)
+                button++;
+            switch (button) {
             case 0x414:
-                v_6 = 131;
+                page = 131;
                 break;
             case 0x415:
-                v_6 = 128;
+                page = 128;
                 break;
             case 0x416:
-                v_6 = 130;
+                page = 130;
                 break;
             default:
                 break;
             }
-            EndDialog(a_e, v_6);
+            EndDialog(dlg, page);
             return 1;
         case 2:
-            EndDialog(a_e, -1);
+            EndDialog(dlg, -1);
             return 1;
         case 3:
-            EndDialog(a_e, 124);
+            EndDialog(dlg, 124);
             return 1;
         case 0x413:
-            v_a = MakeProcInstance((FARPROC)DlgGlossary, g_0d06);
-            DialogBox(g_0d06, MAKEINTRESOURCE(144), a_e, v_a);
-            FreeProcInstance(v_a);
+            proc = MakeProcInstance((FARPROC)DlgGlossary, g_instance);
+            DialogBox(g_instance, MAKEINTRESOURCE(144), dlg, proc);
+            FreeProcInstance(proc);
             return 1;
         }
     }
@@ -52,175 +52,178 @@ BOOL DlgFieldGuide(HWND a_e, UINT a_c, WPARAM a_a, LPARAM a_6)
 }
 
 /* 4:1631 */
-BOOL DlgFieldGuidePage(HWND a_e, UINT a_c, WPARAM a_a, LPARAM a_6)
+BOOL DlgFieldGuidePage(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam)
 {
-    u16 v_4;
-    u16 v_6;
-    i16 v_8;
+    u16 count;
+    u16 i;
+    i16 pick;
     /* the compiler's temporary for a switch is at switch_temp_a */
 
-    switch (a_c) {
+    switch (msg) {
     case 272:
-        g_0dfc = sub_7_11ac(a_e);
-        g_0dd6 = LoadResource(g_0d06, FindResource(g_0d06, MAKEINTRESOURCE(LOWORD(a_6)), MAKEINTRESOURCE(10)));
-        g_0dd8 = LockResource(g_0dd6);
-        v_4 = *g_0dd8;
-        for (v_6 = 1; v_6 <= v_4; v_6++) {
-            char v_2e[36];
+        g_pageNames = GuideFish_Open(dlg);
+        g_pageListRes = LoadResource(g_instance, FindResource(g_instance, MAKEINTRESOURCE(LOWORD(lParam)),
+            MAKEINTRESOURCE(10)));
+        g_pageList = LockResource(g_pageListRes);
+        count = *g_pageList;
+        for (i = 1; i <= count; i++) {
+            char name[36];
             
-            LoadString(g_0dfc, g_0dd8[v_6] + 64, v_2e, 35);
-            SendDlgItemMessage(a_e, 0x415, 0x403, 0, v_2e);
+            LoadString(g_pageNames, g_pageList[i] + 64, name, 35);
+            SendDlgItemMessage(dlg, 0x415, 0x403, 0, name);
         }
-        SendDlgItemMessage(a_e, 0x415, 0x40e, HIWORD(a_6), 0);
-        v_8 = (i16)SendDlgItemMessage(a_e, 0x415, 0x407, 0, 0);
-        v_8 = g_0dd8[v_8 + 1];
-        sub_7_14bb(a_e, v_8);
-        sub_2_1eae(a_e);
+        SendDlgItemMessage(dlg, 0x415, 0x40e, HIWORD(lParam), 0);
+        pick = (i16)SendDlgItemMessage(dlg, 0x415, 0x407, 0, 0);
+        pick = g_pageList[pick + 1];
+        GuideFish_Pick(dlg, pick);
+        Dlg_Centre(dlg);
         return 1;
     case 25:
-        return sub_7_12d2(a_a, a_6);
+        return GuideFish_Colours(wParam, lParam);
     case 8:
         Music_Stop();
         break;
     case 275:
-        return sub_7_1318(a_e, a_a);
+        return GuideFish_Timer(dlg, wParam);
     case 15:
-        sub_7_136d(a_e);
+        GuideFish_Paint(dlg);
         break;
     case 273:
-        switch (a_a) {
+        switch (wParam) {
         case 1:
-            EndDialog(a_e, 0);
+            EndDialog(dlg, 0);
             return 1;
         case 2:
-            EndDialog(a_e, -1);
+            EndDialog(dlg, -1);
             return 1;
         case 0x415:
-            if (HIWORD(a_6) == 1) {
-                v_8 = (i16)SendDlgItemMessage(a_e, 0x415, 0x407, 0, 0);
-                v_8 = g_0dd8[v_8 + 1];
-                sub_7_14bb(a_e, v_8);
+            if (HIWORD(lParam) == 1) {
+                pick = (i16)SendDlgItemMessage(dlg, 0x415, 0x407, 0, 0);
+                pick = g_pageList[pick + 1];
+                GuideFish_Pick(dlg, pick);
                 return 1;
             }
             break;
         }
         break;
     case 2:
-        GlobalUnlock(g_0dd6);
-        FreeResource(g_0dd6);
-        sub_7_1426(a_e);
+        GlobalUnlock(g_pageListRes);
+        FreeResource(g_pageListRes);
+        GuideFish_Close(dlg);
         return 1;
     }
     return 0;
 }
 
 /* 4:182a */
-BOOL DlgGlossary(HWND a_e, UINT a_c, WPARAM a_a, LPARAM a_6)
+BOOL DlgGlossary(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam)
 {
-    i16 v_4;
-    i16 v_6;
-    i16 v_8;
-    void *v_c;
-    i32 v_10;
-    u16 v_12;
-    u16 v_14;
+    i16 dc;
+    i16 i;
+    i16 n;
+    void *text;
+    i32 units;
+    u16 unitX;
+    u16 unitY;
     /* the compiler's temporary for a switch is at switch_temp_18 */
     /* the compiler's temporary for a switch is at switch_temp_16 */
 
-    v_8 = 0;
-    v_12 = (i16)GetDialogBaseUnits();
-    v_14 = HIWORD(GetDialogBaseUnits());
-    switch (a_c) {
+    n = 0;
+    unitX = (i16)GetDialogBaseUnits();
+    unitY = HIWORD(GetDialogBaseUnits());
+    switch (msg) {
     case 272:
-        g_0ddc = LoadLibrary("INFORES.DLL");
-        for (v_6 = 0; v_6 < 5; v_6++) {
-            g_0dee[v_8] = LoadResource(g_0ddc, FindResource(g_0ddc, MAKEINTRESOURCE(v_6 + 700), MAKEINTRESOURCE(10)));
-            v_8++;
+        g_glossaryLib = LoadLibrary("INFORES.DLL");
+        for (i = 0; i < 5; i++) {
+            g_glossaryText[n] = LoadResource(g_glossaryLib, FindResource(g_glossaryLib, MAKEINTRESOURCE(i + 700),
+                MAKEINTRESOURCE(10)));
+            n++;
         }
-        SetFocus(GetDlgItem(a_e, 0x3f7));
-        g_0dfa = 0;
-        v_c = LockResource(g_0dee[g_0dfa]);
-        SetWindowText(GetDlgItem(a_e, 0x3e8), v_c);
-        ShowWindow(GetDlgItem(a_e, 0x406), 0);
-        GlobalUnlock(g_0dee[g_0dfa]);
-        g_0de2 = Dib_Create(400, 200);
-        g_0dde = Res_Lock(g_0cae, MAKEINTRESOURCE(0x3e9), "IMAGE");
-        if (g_0dde != NULL)
-            sub_2_0e19(g_0de2, g_0dde, 0, 0, 0, 0, 0, 0, 0, -1, 0);
-        v_10 = (i32)v_14 * 10;
-        g_0de6.top = (i16)(v_10 / 8);
-        v_10 = (i32)v_14 * 120;
-        g_0de6.top = g_0de6.top + (i16)((v_10 / 8 - (i32)Img_CellHeight(g_0dde, 0)) / 2);
-        g_0de6.bottom = g_0de6.top + Img_CellHeight(g_0dde, 0);
-        v_10 = (i32)v_12;
-        g_0de6.left = (i16)(v_10 / 4);
-        v_10 = (i32)v_12 * 220;
-        g_0de6.left = g_0de6.left + (i16)((v_10 / 4 - (i32)Img_CellWidth(g_0dde, 0)) / 2);
-        g_0de6.right = g_0de6.left + Img_CellWidth(g_0dde, 0);
-        sub_2_1eae(a_e);
+        SetFocus(GetDlgItem(dlg, 0x3f7));
+        g_glossaryPage = 0;
+        text = LockResource(g_glossaryText[g_glossaryPage]);
+        SetWindowText(GetDlgItem(dlg, 0x3e8), text);
+        ShowWindow(GetDlgItem(dlg, 0x406), 0);
+        GlobalUnlock(g_glossaryText[g_glossaryPage]);
+        g_glossaryDib = Dib_Create(400, 200);
+        g_glossaryImage = Res_Lock(g_imgRes, MAKEINTRESOURCE(0x3e9), "IMAGE");
+        if (g_glossaryImage != NULL)
+            Img_Draw(g_glossaryDib, g_glossaryImage, 0, 0, 0, 0, 0, 0, 0, -1, 0);
+        units = (i32)unitY * 10;
+        g_glossaryRect.top = (i16)(units / 8);
+        units = (i32)unitY * 120;
+        g_glossaryRect.top = g_glossaryRect.top + (i16)((units / 8 - (i32)Img_CellHeight(g_glossaryImage, 0)) / 2);
+        g_glossaryRect.bottom = g_glossaryRect.top + Img_CellHeight(g_glossaryImage, 0);
+        units = (i32)unitX;
+        g_glossaryRect.left = (i16)(units / 4);
+        units = (i32)unitX * 220;
+        g_glossaryRect.left = g_glossaryRect.left + (i16)((units / 4 - (i32)Img_CellWidth(g_glossaryImage, 0)) / 2);
+        g_glossaryRect.right = g_glossaryRect.left + Img_CellWidth(g_glossaryImage, 0);
+        Dlg_Centre(dlg);
         return 1;
     case 15:
         {
-        PAINTSTRUCT v_38;
+        PAINTSTRUCT ps;
         
-        v_4 = BeginPaint(a_e, &v_38);
-        if (g_0dfa == 5) {
-            if (g_0de2 != NULL)
-                Dib_Show(v_4, g_0de2, 0, 0, g_0de6.left, g_0de6.top, g_0de6.right - g_0de6.left, g_0de6.bottom - g_0de6.top);
+        dc = BeginPaint(dlg, &ps);
+        if (g_glossaryPage == 5) {
+            if (g_glossaryDib != NULL)
+                Dib_Show(dc, g_glossaryDib, 0, 0, g_glossaryRect.left, g_glossaryRect.top,
+                    g_glossaryRect.right - g_glossaryRect.left, g_glossaryRect.bottom - g_glossaryRect.top);
         } else
-            FillRect(v_4, &g_0de6, GetStockObject(0));
-        EndPaint(a_e, &v_38);
+            FillRect(dc, &g_glossaryRect, GetStockObject(0));
+        EndPaint(dlg, &ps);
         break;
         }
     case 273:
-        switch (a_a) {
+        switch (wParam) {
         case 2:
         case 0x3f8:
-            EndDialog(a_e, 1);
+            EndDialog(dlg, 1);
             return 1;
         case 0x3f6:
-            g_0dfa--;
-            EnableWindow(GetDlgItem(a_e, 0x3f7), 1);
-            if (g_0dfa == 0) {
-                EnableWindow(GetDlgItem(a_e, 0x3f6), 0);
-                SetFocus(GetDlgItem(a_e, 0x3f7));
+            g_glossaryPage--;
+            EnableWindow(GetDlgItem(dlg, 0x3f7), 1);
+            if (g_glossaryPage == 0) {
+                EnableWindow(GetDlgItem(dlg, 0x3f6), 0);
+                SetFocus(GetDlgItem(dlg, 0x3f7));
             }
-            ShowWindow(GetDlgItem(a_e, 0x406), 0);
-            ShowWindow(GetDlgItem(a_e, 0x3e8), 5);
-            v_c = LockResource(g_0dee[g_0dfa]);
-            SetWindowText(GetDlgItem(a_e, 0x3e8), v_c);
-            GlobalUnlock(g_0dee[g_0dfa]);
-            InvalidateRect(a_e, &g_0de6, 0);
+            ShowWindow(GetDlgItem(dlg, 0x406), 0);
+            ShowWindow(GetDlgItem(dlg, 0x3e8), 5);
+            text = LockResource(g_glossaryText[g_glossaryPage]);
+            SetWindowText(GetDlgItem(dlg, 0x3e8), text);
+            GlobalUnlock(g_glossaryText[g_glossaryPage]);
+            InvalidateRect(dlg, &g_glossaryRect, 0);
             break;
         case 0x3f7:
-            g_0dfa++;
-            EnableWindow(GetDlgItem(a_e, 0x3f6), 1);
-            if (g_0dfa > 4) {
-                EnableWindow(GetDlgItem(a_e, 0x3f7), 0);
-                SetFocus(GetDlgItem(a_e, 0x3f8));
+            g_glossaryPage++;
+            EnableWindow(GetDlgItem(dlg, 0x3f6), 1);
+            if (g_glossaryPage > 4) {
+                EnableWindow(GetDlgItem(dlg, 0x3f7), 0);
+                SetFocus(GetDlgItem(dlg, 0x3f8));
             }
-            if (g_0dfa == 5) {
-                ShowWindow(GetDlgItem(a_e, 0x3e8), 0);
-                ShowWindow(GetDlgItem(a_e, 0x406), 5);
-                SetWindowText(GetDlgItem(a_e, 0x3e8), "The Basic Fish Parts:");
-                InvalidateRect(a_e, NULL, 1);
+            if (g_glossaryPage == 5) {
+                ShowWindow(GetDlgItem(dlg, 0x3e8), 0);
+                ShowWindow(GetDlgItem(dlg, 0x406), 5);
+                SetWindowText(GetDlgItem(dlg, 0x3e8), "The Basic Fish Parts:");
+                InvalidateRect(dlg, NULL, 1);
             } else {
-                ShowWindow(GetDlgItem(a_e, 0x3e8), 5);
-                v_c = LockResource(g_0dee[g_0dfa]);
-                SetWindowText(GetDlgItem(a_e, 0x3e8), v_c);
-                GlobalUnlock(g_0dee[g_0dfa]);
+                ShowWindow(GetDlgItem(dlg, 0x3e8), 5);
+                text = LockResource(g_glossaryText[g_glossaryPage]);
+                SetWindowText(GetDlgItem(dlg, 0x3e8), text);
+                GlobalUnlock(g_glossaryText[g_glossaryPage]);
             }
             break;
         }
         break;
     case 2:
-        for (v_6 = 0; v_6 < 5; v_6++)
-            FreeResource(g_0dee[v_6]);
-        if (g_0dde != NULL)
-            Res_Free(g_0dde);
-        Dib_Free(g_0de2);
-        if (g_0ddc > 32) {
-            FreeLibrary(g_0ddc);
+        for (i = 0; i < 5; i++)
+            FreeResource(g_glossaryText[i]);
+        if (g_glossaryImage != NULL)
+            Res_Free(g_glossaryImage);
+        Dib_Free(g_glossaryDib);
+        if (g_glossaryLib > 32) {
+            FreeLibrary(g_glossaryLib);
             return 1;
         }
         return 1;

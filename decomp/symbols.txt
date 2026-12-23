@@ -1,79 +1,278 @@
-# Names for ODELL.EXE's functions: SEG:OFF NAME. Only functions whose purpose has been read in
-# the code are named; the rest are sub_SEG_OFF. The original's own names are not known, except
-# MAINWNDPROC (exported).
+# Names for ODELL.EXE's functions: SEG:OFF NAME. They are ours, from reading the code; the original's
+# own names are not known, except MAINWNDPROC (exported). The globals' names are in match/ODELL.H.
 2:0000 WinMain
 2:025e MainWndProc
 2:0795 App_Cleanup
-2:0890 Time_Ticks60          # GetTickCount() * 6 / 100
+2:0890 Time_Ticks60              # GetTickCount() * 6 / 100
+2:08bd Mem_Lock
+2:08f5 Mem_LockResource
+2:092d Cursor_Show
 2:0944 App_RegisterClass
 2:09ae App_CreateWindow
-2:0acc Pal_Load              # PALETTE resource -> g_palette
+2:0acc Pal_Load                  # PALETTE resource -> g_palette
 2:0c5a Pal_Free
-2:0c96 Res_Lock              # FindResource + LoadResource + LockResource
+2:0c96 Res_Lock                  # FindResource + LoadResource + LockResource
 2:0ce2 Res_Free
 2:0d0e Img_CellHeight
 2:0d40 Img_CellWidth
 2:0d73 Img_GetOrigin
 2:0db8 Img_GetRect
-2:12a3 Dib_Show              # StretchDIBits from an off-screen DIB to the window
+2:0e19 Img_Draw                  # onto an off-screen DIB; clear < 0 copies every pixel
+2:10cd Img_DrawOnImage           # sponges and extras, onto the backdrop
+2:12a3 Dib_Show                  # StretchDIBits from an off-screen DIB to the window
+2:14b8 Dib_CreateDC              # draws text on a DIB, through DIB.DRV
 2:14e1 Dib_Create
 2:15e2 Dib_Free
-2:1989 DlgIntroduction       # 112
-2:1a2d DlgHelp               # 114
-2:1ce8 DlgSplash             # 143
-3:0000 DlgReefRulers         # dialog 108
-3:082f DlgCongratulations    # 111
-3:0881 DlgEnterName          # 109
-3:093e DlgPickRulerList      # 110
-3:0cdc DlgPickAFish          # 116 and 2116
-4:0000 DlgCreateAFish        # 122
-4:150a DlgFieldGuide         # 123
-4:1631 DlgFieldGuidePage     # 125
-4:182a DlgGlossary           # 144
-5:0000 Game_StartFish        # sets the player's species and fills the reef
-5:0060 Game_New              # New Game / Load Game commands
-5:03f2 Game_End              # 0 close, 1 died, 2 next fish, 3 quit, 4 won
+2:160e Help_Command              # Introduction, Instructions and About
+2:16b1 DlgAbout                  # 107
+2:1989 DlgIntroduction           # 112
+2:1a2d DlgHelp                   # 114
+2:1ce8 DlgSplash                 # 143
+2:1eae Dlg_Centre                # over the game's window
+3:0000 DlgReefRulers             # dialog 108
+3:0191 Rulers_SelectLine
+3:01fd Rulers_ShowList
+3:025c Rulers_Load               # RULE.LST -> g_rulers
+3:02e7 Rulers_Clear
+3:0315 Rulers_Unload
+3:0342 Rulers_FillListbox
+3:03b1 Rulers_ReadListbox
+3:0450 Rulers_IsHighScore
+3:04de Rulers_SaveScore
+3:0597 Rulers_Save
+3:060a Rulers_GetList
+3:062e Rulers_Insert
+3:0742 Rulers_AddScore           # asks for a name if the score is high enough
+3:082f DlgCongratulations        # 111
+3:0881 DlgEnterName              # 109
+3:093e DlgPickRulerList          # 110
+3:09c7 Rulers_DrawList
+3:0c88 Rulers_Rank               # 0-9, for the title beside a score
+3:0cdc DlgPickAFish              # 116 and 2116
+3:105e PickFish_Done
+3:10d0 PickFish_DrawItem
+4:0000 DlgCreateAFish            # 122
+4:0842 CreateFish_LoadForGame    # a loaded game's own fish
+4:0909 CreateFish_DrawItem
+4:0b10 CreateFish_CountPoints
+4:0cc5 CreateFish_Show
+4:0cf4 CreateFish_Paint
+4:0d32 CreateFish_ChangeShape
+4:0de1 CreateFish_Animate
+4:0f54 CreateFish_Shape          # 0-6, by which of speed, endurance and agility is highest
+4:0ffb CreateFish_Layout
+4:1156 CreateFish_Free
+4:11b1 CreateFish_DrawColour
+4:134c CreateFish_Recolour
+4:150a DlgFieldGuide             # 123
+4:1631 DlgFieldGuidePage         # 125
+4:182a DlgGlossary               # 144
+5:0000 Game_StartFish            # sets the player's species and fills the reef
+5:0060 Game_New                  # New Game / Load Game commands
+5:030a Game_PickFish             # Pick a Fish or Create-A-Fish; -1 cancelled
+5:03f2 Game_End                  # 0 close, 1 died, 2 next fish, 3 quit, 4 won
 5:07bd Game_Save
 5:0842 Game_Load
-5:0b60 DlgChooseGame         # 117
-5:0c7b Sound_Play            # SOUND resource id
+5:08c1 File_Message
+5:0912 File_InitDialog
+5:096e File_AskOpen
+5:09aa File_AskSave
+5:09e0 File_Size
+5:0a37 File_Read                 # 64 bytes from g_gameKind on, then the Fish slots
+5:0ab7 File_Write
+5:0b60 DlgChooseGame             # 117
+5:0c44 Sound_Stop
+5:0c7b Sound_Play                # SOUND resource id
 5:0cfa Music_Pump
 5:0d2d Music_Init
 5:0d5b Music_Stop
 5:0db0 Music_Start
-5:0de2 Music_Select          # 0-7, or -1 for a random one
+5:0de2 Music_Select              # 0-7, or -1 for a random one
+5:0e1a Music_Open
+5:0f2c Music_Repeat
+5:0f90 Music_Close
+5:0fde Blit_Copy                 # assembly, as the next three
+5:105c Blit_Draw                 # leaves out the clear colour
+5:110b Blit_DrawFlipped
+5:11bd Blit_DrawDown             # top row first
+6:0000 Reef_Nothing              # empty
 6:000e Reef_Init
-6:00b7 Reef_Attach           # rebuilds the per-screen lists (loaded game)
-6:01d5 Reef_Tick             # every creature on all nine screens, once a tick
+6:0067 Reef_Close
+6:0082 Reef_FishToSave
+6:00b7 Reef_Attach               # rebuilds the per-screen lists (loaded game)
+6:01d5 Reef_Tick                 # every creature on all nine screens, once a tick
 6:0241 Fish_Update
-6:0ed4 Fish_Bite             # eater, eaten: applies Species.eats
+6:0c53 Fish_Notice               # applies Species.whenNear
+6:0d08 Fish_ReactToAttack        # applies Species.whenAttacked
+6:0e1c Fish_Attack
+6:0e6f Fish_Die                  # on the screen shown it swims off first
+6:0ed4 Fish_Bite                 # eater, eaten: applies Species.eats
+6:1486 Fish_Swallow              # killed by a special ability
 6:153f Fish_Remove
+6:15f5 Fish_MakeRoom             # when more than 10 come to the screen at once
+6:16a9 Fish_StartCleaning
+6:1729 Fish_Scare
+6:1771 Fish_Flee
+6:1839 Fish_UseSpecial           # applies Species.specialOn
+6:1d6b Fish_UpdateSpecial
+6:1e8d Fish_Hunt
+6:1ed7 Fish_SeekCleaner
+6:1f21 Fish_GoToClean
+6:1f6b Fish_FollowLure
+6:1fb5 Fish_SeekHiding
+6:2059 Fish_Wander
 6:21c7 Fish_SetIdle
-6:2207 Fish_UpdateScreen     # clamp, wrap, move to the right screen's list
-6:2440 Reef_WrapPoint        # x wraps at 1535, y is kept in 0-944
+6:2207 Fish_UpdateScreen         # clamp, wrap, move to the right screen's list
+6:2440 Reef_WrapPoint            # x wraps at 1535, y is kept in 0-944
+6:2494 Fish_MoveTo               # a negative step is towards it
+6:25d3 Fish_Chase                # pace over 100: not exactly to it
+6:268b Fish_BackAway
+6:26f9 Fish_Speed                # pace 1 slow, 2 normal, 3 fast
+6:27a8 Fish_SwimTo
+6:27e5 Fish_SwimToScreen
+6:286f Species_ForSpecial        # whose ability a Create-A-Fish has
 6:28ba Species_Get
 6:28f0 Fish_Get
+6:2911 Fish_SpendEnergy
 6:29d2 Reef_Distance
+6:2a3c Region_Contains
+6:2ad9 Region_RandomPoint
+6:2b80 Fish_CanCatch
+6:2bf9 Fish_CanSee
+6:2c88 Fish_LookAround           # fills in the g_near globals
 6:2f1c Reef_Populate
+6:3028 Reef_PlaceFixed           # sponges, plants, coral
+6:3161 Reef_AddCleaners
+6:319b Reef_RandomSpecies
+6:3217 Species_IsActive
+6:322d Reef_HasSpecies
+6:327a Reef_AddWithPrey
+6:33a4 Reef_AddPreyOf
+6:348e Reef_AddPredatorOf
 6:3540 Reef_Restock
+6:36e8 Reef_RestockPredatorOf
+6:3799 Reef_FreeSlot
+6:37e9 Reef_RandomRestockSpecies
+6:3863 Reef_RestockWithPrey
+6:3996 Reef_RestockPreyOf
 6:3a76 Fish_Spawn
-7:0000 Data_Load             # Species table and the Fish slots
+6:3cec Fish_PlaceFixed
+7:0000 Data_Load                 # Species table and the Fish slots
+7:0365 Data_Free
+7:03aa Info_ShowAt
+7:0458 Info_ShowSponge
+7:04a8 Painted_Load              # PNTRES: what is painted where on a screen
+7:0615 Painted_Free
+7:067e Painted_Name
+7:06c6 Info_Describe
+7:09bd Info_AddText
+7:0a03 Info_Draw
+7:0cba Info_Hide
+7:0cea Stage_SlotAt
+7:0d86 Painted_At
+7:0e41 Painted_Kind
+7:0e60 Mouse_Button
+7:0f2b Info_HideOutside
 7:0fab Key_Down
 7:102b Cursor_Set
+7:110b Mouse_ToWindow
+7:115e Mouse_ToReef
+7:11ac GuideFish_Open            # the swimming fish and its text, in Pick a Fish and the Field Guide
+7:12d2 GuideFish_Colours
+7:1318 GuideFish_Timer
+7:134f GuideFish_Species
+7:136d GuideFish_Paint
+7:13ce GuideFish_Show
+7:1426 GuideFish_Close
+7:14bb GuideFish_Pick
+7:15c5 GuideFish_Layout
+7:165e GuideFish_Start
+7:1797 GuideFish_Animate
+7:1aa7 GuideFish_DrawStill
+7:1bc1 GuideFish_Unload
+7:1c1c Species_LoadPictures
+7:1cea Species_FreePictures
 7:1d68 Screen_LoadBackdrop
 8:0000 Player_Move
+8:0438 Player_Attack
+8:04a4 Player_AttackPainted
+8:0544 Player_UseSpecial
+8:05a7 Fish_InInk
+8:0688 Player_CheckHiding        # hidden when half of it is behind a coral and it keeps still
 8:0780 Game_Tick
 8:0d2b Screen_Enter
 8:109e Screen_Leave
-8:1223 DlgBonus              # 105
+8:1125 Bonus_SetText
+8:1223 DlgBonus                  # 105
+8:1418 Sprite_SetAnim
+8:149e Sprite_Animate            # 0 when the animation is over
+8:153d Sprite_SetTime
+8:1605 Sprite_New
+8:175a Sprite_SetCell
+8:1837 Sprite_Delete
 8:18e5 Sprites_Init
-9:00c2 Stage_Draw            # dirty rectangles: erase, draw the sprites, show
-9:1032 Status_Draw           # the 22-pixel bar under the reef
+8:19ee Sprites_Free
+8:1a32 SpriteRes_Load
+8:1c19 SpriteRes_Free
+8:1cd8 SpriteRes_SetOwnCentre    # of the Create-A-Fish picture
+9:0000 Stage_Init
+9:00a1 Stage_ReturnOne           # not used
+9:00b4 Stage_Nothing             # empty
+9:00c2 Stage_Draw                # dirty rectangles: erase, draw the sprites, show
+9:065b Stage_Empty
+9:0695 Sprite_Alloc
+9:07c6 Stage_MoveFirst           # the first is drawn first, behind the others
+9:08b2 Stage_Add
+9:0988 Stage_Insert
+9:0a60 Stage_Unlink
+9:0b13 Stage_Remove
+9:0b44 Sprite_UpdateRect
+9:0bdf Sprite_MoveBy
+9:0c1b Sprite_MouthTouches
+9:0cab Sprite_Show
+9:0cc8 Sprite_Hide
+9:0ce6 Dirty_Reset
+9:0d00 Dirty_Restore
+9:0ddc Dirty_RestoreNew
+9:0eb2 Dirty_Add
+9:0eec Dirty_Merge
+9:0fb0 Dirty_Show
+9:1032 Status_Draw               # the 22-pixel bar under the reef
+9:19c3 Text_Fill                 # puts texts in the place of ^0 and ^1
+9:1a90 Text_Points               # with commas
+10:0000 Title_Start
+10:0101 Title_Stop
+10:0141 Title_ShowRulers
 10:01a3 Title_Tick
-10:07fa Title_ScrollRulers
-11:0228 Sponge_Load          # the sponges painted on this screen
-11:04a2 Sponge_Draw          # one of 4 pictures, by how much is eaten
-11:11d2 Grid_Init            # the nine screens' rectangles in the reef
+10:04a9 Title_Load
+10:06f0 Title_Free
+10:07e6 Title_Restart
+10:07fa Title_DrawFigures        # one step of the creatures swimming round the logo
+10:0b91 Title_DrawImage
+10:0e5a Title_DrawRulers
+10:0ed2 About_ReadProduct        # PRODUCT.PF
+11:0000 Rect_IsHidden            # always 0
+11:0012 Stage_Click
+11:0228 Sponge_Load              # the sponges painted on this screen
+11:0441 Sponge_Free
+11:04a2 Sponge_Draw              # one of 4 pictures, by how much is eaten
+11:0612 Stage_DropSprites
+11:0681 Stage_StartAnims
+11:06ef Stage_AddFish            # sprites for the creatures that have come to the screen
+11:097b Sprite_Update
+11:0e30 Sprite_MustTurn
+11:0ee3 Sprite_SquirtInk
+11:0f80 Sprite_StartSpecial
+11:10bd Sprite_EndSpecial
+11:1118 Sprite_NextSpecial
+11:117d Sprite_ShiftTurned
+11:11d2 Grid_Init                # the nine screens' rectangles in the reef
+11:1267 Grid_HasFish
+11:12be Fish_Touches
+11:1411 Grid_ToScreen
+11:1466 Sponge_At
+11:1500 Sprite_Draw
+# Borland's run-time
 1:022c F_SCOPY@
 1:0326 F_SPUSH@
 1:048c srand

@@ -1,181 +1,181 @@
 #include "odell.h"
 
-i32 g_0608 = 0;
-i16 g_060c = 0;
-i16 g_060e = 0;
-i16 g_0610 = 0;
-char g_1566[8];
+i32 g_drainedAt = 0;
+i16 g_healthWarned = 0;
+i16 g_moveX = 0;
+i16 g_moveY = 0;
+char g_unused_1566[8];
 
 /* 8:0000 */
-void Player_Move(Fish *a_6, Sprite *a_a)
+void Player_Move(Fish *fish, Sprite *sprite)
 {
-    Species *v_6;
-    RECT v_e;
-    i16 v_10;
-    i16 v_12;
-    RECT v_1a;
-    RECT v_22 = { 0, 0, 0, 0 };
-    i32 v_26;
-    i16 v_28;
-    i16 v_2a;
-    char v_f2[200];
+    Species *sp;
+    RECT window;
+    i16 signY;
+    i16 signX;
+    RECT body;
+    RECT view = { 0, 0, 0, 0 };
+    i32 energy;
+    i16 speed;
+    i16 energyLeft;
+    char text[200];
     float steer_x, steer_y;
-    int steered;                /* g_155e is a place in the reef already */
+    int steered;                /* g_mouse is a place in the reef already */
 
-    v_6 = Species_Get(g_fish->species);
-    if (g_476e < 3 && g_4770 < 3)
-        v_22 = g_4726[g_476e][g_4770];
-    GetWindowRect(g_hwnd, &v_e);
-    GetCursorPos(&g_155e);
-    g_155e.x -= v_e.left;
-    g_155e.y += -v_e.top - GetSystemMetrics(4) - GetSystemMetrics(6) - GetSystemMetrics(15);
+    sp = Species_Get(g_fish->species);
+    if (g_gridX < 3 && g_gridY < 3)
+        view = g_gridRects[g_gridX][g_gridY];
+    GetWindowRect(g_hwnd, &window);
+    GetCursorPos(&g_mouse);
+    g_mouse.x -= window.left;
+    g_mouse.y += -window.top - GetSystemMetrics(4) - GetSystemMetrics(6) - GetSystemMetrics(15);
     steered = port_steer(&steer_x, &steer_y);
     if (steered) {
-        g_155e.x = a_6->pos.x + (i16)(steer_x * 300);
-        g_155e.y = a_6->pos.y + (i16)(steer_y * 300);
+        g_mouse.x = fish->pos.x + (i16)(steer_x * 300);
+        g_mouse.y = fish->pos.y + (i16)(steer_y * 300);
     } else if (reef_wide) {
-        Reef_Pointer(&g_155e);
+        Reef_Pointer(&g_mouse);
         steered = 1;
     }
-    if (a_6->state & 32)
+    if (fish->state & 32)
         Sound_Play(310);
-    if (a_a != NULL && a_6->state & 0x100000) {
-        v_26 = a_6->energy;
-        if (v_26 < 0x7d0)
-            v_26 = 0x7d0;
-        if (a_6->energy > 0x2710)
-            v_26 = a_6->energy = 0x2710;
+    if (sprite != NULL && fish->state & 0x100000) {
+        energy = fish->energy;
+        if (energy < 0x7d0)
+            energy = 0x7d0;
+        if (fish->energy > 0x2710)
+            energy = fish->energy = 0x2710;
         if (!steered) {
-            if (g_155e.x < 5)
-                g_155e.x -= 100;
-            else if (g_155e.x > 507)
-                g_155e.x += 100;
-            if (g_155e.y < 5)
-                g_155e.y -= 100;
-            else if (g_155e.y > 315)
-                g_155e.y += 100;
-            g_155e.x += v_22.left;
-            g_155e.y += v_22.top;
+            if (g_mouse.x < 5)
+                g_mouse.x -= 100;
+            else if (g_mouse.x > 507)
+                g_mouse.x += 100;
+            if (g_mouse.y < 5)
+                g_mouse.y -= 100;
+            else if (g_mouse.y > 315)
+                g_mouse.y += 100;
+            g_mouse.x += view.left;
+            g_mouse.y += view.top;
         }
-        v_1a = a_a->cur.f_14;
-        OffsetRect(&v_1a, a_a->cur.pos.x, a_a->cur.pos.y);
-        v_1a.right = v_1a.left + a_a->f_44;
-        OffsetRect(&v_1a, v_22.left, v_22.top);
-        InflateRect(&v_1a, 5, 5);
-        if (PtInRect(&v_1a, g_155e) == 0) {
-            if (g_155e.x > v_1a.left && g_155e.x < v_1a.right) {
-                a_6->target.y = g_155e.y;
-                g_155e.x = a_6->pos.x;
+        body = sprite->cur.box;
+        OffsetRect(&body, sprite->cur.pos.x, sprite->cur.pos.y);
+        body.right = body.left + sprite->width;
+        OffsetRect(&body, view.left, view.top);
+        InflateRect(&body, 5, 5);
+        if (PtInRect(&body, g_mouse) == 0) {
+            if (g_mouse.x > body.left && g_mouse.x < body.right) {
+                fish->target.y = g_mouse.y;
+                g_mouse.x = fish->pos.x;
             } else {
-                a_6->target.x = g_155e.x;
-                a_6->target.y = g_155e.y;
+                fish->target.x = g_mouse.x;
+                fish->target.y = g_mouse.y;
             }
             Fish_UpdateScreen(0);
-            g_060e = g_155e.x - a_6->pos.x;
-            g_0610 = g_155e.y - a_6->pos.y;
-            v_12 = g_060e < 0 ? -1 : 1;
-            v_10 = g_0610 < 0 ? -1 : 1;
-            if (g_0568 != 0) {
-                v_28 = g_0cdc / 15 + 15;
-                if (v_26 < 0xbb8)
-                    v_28 = (v_28 << 1) / 3;
+            g_moveX = g_mouse.x - fish->pos.x;
+            g_moveY = g_mouse.y - fish->pos.y;
+            signX = g_moveX < 0 ? -1 : 1;
+            signY = g_moveY < 0 ? -1 : 1;
+            if (g_ownFish != 0) {
+                speed = g_ownSpeed / 15 + 15;
+                if (energy < 0xbb8)
+                    speed = (speed << 1) / 3;
             } else {
-                v_28 = (u16)v_6->speed >> 1;
-                if (v_26 < 0xbb8)
-                    v_28 = (u16)v_6->speed / 3;
+                speed = (u16)sp->speed >> 1;
+                if (energy < 0xbb8)
+                    speed = (u16)sp->speed / 3;
             }
-            g_060e = g_060e < 0 ? -g_060e : g_060e;
-            g_060e = g_060e / 4;
-            if (g_060e > v_28)
-                g_060e = v_28;
-            g_0610 = g_0610 < 0 ? -g_0610 : g_0610;
-            g_0610 = g_0610 / 4;
-            if (g_0610 > v_28)
-                g_0610 = v_28;
-            v_12 *= g_060e;
-            v_10 *= g_0610;
-            if (a_a->anim != 1) {
-                a_6->pos.y += v_10;
-                a_6->pos.x += v_12;
+            g_moveX = g_moveX < 0 ? -g_moveX : g_moveX;
+            g_moveX = g_moveX / 4;
+            if (g_moveX > speed)
+                g_moveX = speed;
+            g_moveY = g_moveY < 0 ? -g_moveY : g_moveY;
+            g_moveY = g_moveY / 4;
+            if (g_moveY > speed)
+                g_moveY = speed;
+            signX *= g_moveX;
+            signY *= g_moveY;
+            if (sprite->anim != 1) {
+                fish->pos.y += signY;
+                fish->pos.x += signX;
                 Fish_UpdateScreen(0);
             }
         }
-        if (Time_Ticks60() - g_0608 > 5) {
-            v_26 = (g_060e / 2 + g_0610 / 3) * 3;
-            if (g_0568 != 0) {
-                v_28 = (u16)(500 - g_0cde) / 25;
-                if (v_28 < 1)
-                    v_28 = 1;
+        if (Time_Ticks60() - g_drainedAt > 5) {
+            energy = (g_moveX / 2 + g_moveY / 3) * 3;
+            if (g_ownFish != 0) {
+                speed = (u16)(500 - g_ownEndurance) / 25;
+                if (speed < 1)
+                    speed = 1;
             } else
-                v_28 = v_6->endurance << 1;
-            if ((i32)v_28 > v_26)
-                v_26 = v_28;
-            a_6->energy -= v_26 + 5;
-            if (a_6->health > 0x1edc)
-                g_060c = 0;
-            else if (a_6->health < 0xa6a && g_060c == 0) {
-                g_060c = 1;
-                lstrcpy(v_f2, "Your health is getting low! Better find a cleaner fish!");
-                MessageBox(g_hwnd, v_f2, "Alert!", 0);
+                speed = sp->endurance << 1;
+            if ((i32)speed > energy)
+                energy = speed;
+            fish->energy -= energy + 5;
+            if (fish->health > 0x1edc)
+                g_healthWarned = 0;
+            else if (fish->health < 0xa6a && g_healthWarned == 0) {
+                g_healthWarned = 1;
+                lstrcpy(text, "Your health is getting low! Better find a cleaner fish!");
+                MessageBox(g_hwnd, text, "Alert!", 0);
             }
-            v_2a = LOWORD(a_6->energy);
-            if (v_2a > 0x2328)
-                a_6->health -= 10;
-            else if (v_2a > 0x1770)
-                v_2a -= 15;
-            else if (v_2a > 0xbb8)
-                a_6->health -= 20;
+            energyLeft = LOWORD(fish->energy);
+            if (energyLeft > 0x2328)
+                fish->health -= 10;
+            else if (energyLeft > 0x1770)
+                energyLeft -= 15;
+            else if (energyLeft > 0xbb8)
+                fish->health -= 20;
             else
-                a_6->health -= 25;
-            g_0608 = Time_Ticks60();
+                fish->health -= 25;
+            g_drainedAt = Time_Ticks60();
         }
     }
 }
 
 /* 8:0438 */
-void sub_8_0438(i16 a_6)
+void Player_Attack(i16 slot)
 {
     if (!(g_fish->state & 0x100000))
         return;
-    if (g_fish[a_6].state & 0x400)
+    if (g_fish[slot].state & 0x400)
         return;
     g_fish->state = 4;
-    g_fish->other = a_6;
-    if (sub_6_2b80(0, a_6) != 0)
-        g_fish[a_6].state = 0x200000;
+    g_fish->other = slot;
+    if (Fish_CanCatch(0, slot) != 0)
+        g_fish[slot].state = 0x200000;
 }
 
 /* 8:04a4 */
-void sub_8_04a4(POINT *a_6, i16 a_a)
+void Player_AttackPainted(POINT *at, i16 kind)
 {
-    Fish *v_6;
+    Fish *fish;
 
-    v_6 = g_fish;
-    if (a_a == 22)
+    fish = g_fish;
+    if (kind == 22)
         return;
     {
-        v_6->target.x = a_6->x;
-        v_6->target.y = a_6->y;
-        v_6->state = 12;
-        if (a_a <= 18) {
-        v_6->other = 108;
+        fish->target.x = at->x;
+        fish->target.y = at->y;
+        fish->state = 12;
+        if (kind <= 18) {
+        fish->other = 108;
         return;
     }
     {
-            switch (a_a) {
+            switch (kind) {
             case 19:
-                v_6->other = 97;
+                fish->other = 97;
                 return;
             case 20:
-                v_6->other = 103;
+                fish->other = 103;
                 return;
             case 21:
-                v_6->other = 70;
+                fish->other = 70;
                 return;
             case 24:
             case 25:
             case 26:
-                v_6->other = 108;
+                fish->other = 108;
                 return;
             }
         }
@@ -183,70 +183,72 @@ void sub_8_04a4(POINT *a_6, i16 a_a)
 }
 
 /* 8:0544 */
-void sub_8_0544(void)
+void Player_UseSpecial(void)
 {
-    Fish *v_6;
+    Fish *fish;
 
-    v_6 = g_fish;
-    if (v_6->state & 0x60010)
+    fish = g_fish;
+    if (fish->state & 0x60010)
         return;
     {
-        if (v_6->state & 128)
-            v_6->state = 0x100000;
+        if (fish->state & 128)
+            fish->state = 0x100000;
         else {
-            v_6->state = 0x100080;
-            if (g_0568 != 0 && g_0ce8 == 11)
+            fish->state = 0x100080;
+            if (g_ownFish != 0 && g_ownSpecial == 11)
                 Sound_Play(318);
         }
     }
 }
 
 /* 8:05a7 */
-i16 sub_8_05a7(i16 a_6, i16 a_8)
+i16 Fish_InInk(i16 slot, i16 other)
 {
-    Sprite *v_6;
-    Sprite *v_a;
+    Sprite *sprite;
+    Sprite *ink;
 
-    v_6 = g_fish[a_8].sprite;
-    if (v_6 == (Sprite *)0xffff)
+    sprite = g_fish[other].sprite;
+    if (sprite == (Sprite *)0xffff)
         return 0;
-    if (v_6 != NULL) {
-        v_a = g_stage->first;
-        while (v_a != NULL) {
-            if (v_a->species == 87 && v_a->cur.rect.left <= v_6->cur.rect.right && v_6->cur.rect.left <= v_a->cur.rect.right && v_a->cur.rect.top <= v_6->cur.rect.bottom && v_6->cur.rect.top <= v_a->cur.rect.bottom)
+    if (sprite != NULL) {
+        ink = g_stage->first;
+        while (ink != NULL) {
+            if (ink->species == 87 && ink->cur.rect.left <= sprite->cur.rect.right &&
+                sprite->cur.rect.left <= ink->cur.rect.right && ink->cur.rect.top <= sprite->cur.rect.bottom &&
+                sprite->cur.rect.top <= ink->cur.rect.bottom)
                 return 1;
-            v_a = v_a->next;
+            ink = ink->next;
         }
     } else
-        return Reef_Distance(g_fish[a_6].pos, g_fish[a_8].pos) <= 100;
+        return Reef_Distance(g_fish[slot].pos, g_fish[other].pos) <= 100;
     return 0;                           /* the original has none: AX is the end of the list, 0 */
 }
 
 /* 8:0688 */
-void sub_8_0688(Stage *a_6, Sprite *a_a)
+void Player_CheckHiding(Stage *stage, Sprite *sprite)
 {
-    i16 v_4;
-    i16 v_6;
-    RECT v_e;
-    RECT v_16;
-    RECT v_1e;
-    i16 v_20;
-    i16 v_22;
+    i16 count;
+    i16 i;
+    RECT coral;
+    RECT common;
+    RECT body;
+    i16 covered;
+    i16 size;
 
-    v_1e = a_a->cur.rect;
+    body = sprite->cur.rect;
     g_fish->state &= -257;
-    v_4 = a_6->f_1c;
-    for (v_6 = 0; v_6 < v_4; v_6++) {
-        v_e.top = a_6[0].f_5a[v_6].top;
-        v_e.left = a_6[0].f_5a[v_6].left;
-        v_e.bottom = a_6[0].f_5a[v_6].bottom;
-        v_e.right = a_6[0].f_5a[v_6].right;
-        IntersectRect(&v_16, &a_a->cur.rect, &v_e);
-        if ((v_20 = (v_16.right - v_16.left) * (v_16.bottom - v_16.top)) != 0) {
-            if (a_a->cur.rect.bottom > v_e.bottom)
+    count = stage->corals;
+    for (i = 0; i < count; i++) {
+        coral.top = stage[0].coralRect[i].top;
+        coral.left = stage[0].coralRect[i].left;
+        coral.bottom = stage[0].coralRect[i].bottom;
+        coral.right = stage[0].coralRect[i].right;
+        IntersectRect(&common, &sprite->cur.rect, &coral);
+        if ((covered = (common.right - common.left) * (common.bottom - common.top)) != 0) {
+            if (sprite->cur.rect.bottom > coral.bottom)
                 break;
-            v_22 = (v_1e.right - v_1e.left) * (v_1e.bottom - v_1e.top);
-            if (v_22 / 2 < v_20 && g_fish->last.x == g_fish->pos.x && g_fish->last.y == g_fish->pos.y) {
+            size = (body.right - body.left) * (body.bottom - body.top);
+            if (size / 2 < covered && g_fish->last.x == g_fish->pos.x && g_fish->last.y == g_fish->pos.y) {
                 g_fish->state |= 256;
                 return;
             }

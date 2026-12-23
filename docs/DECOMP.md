@@ -5,8 +5,12 @@ Decomp
 |---|---|
 | Analysis tools (NE reader, disassembler, resources) | `decomp/tools/` |
 | Function map, 339 functions | `decomp/functions.txt` |
-| Names | `decomp/symbols.txt` |
+| Functions' names by address, all 272 of the game's | `decomp/symbols.txt` |
+| Globals' names and addresses, the structures | `decomp/match/ODELL.H` |
 | The matching C and assembly | `decomp/match/` |
+
+The names are ours, chosen from what the code does; the original's are lost. The matching C and the port use the same
+ones.
 
 More: [NOTES.md](NOTES.md) (how the original works), [MATCHING.md](MATCHING.md), [PLAN.md](PLAN.md).
 

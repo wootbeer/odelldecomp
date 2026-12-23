@@ -1,72 +1,72 @@
 #include "ODELL.H"
 
 /* 7:0e60 */
-int far sub_7_0e60(int a_6, int a_8, long a_a, int a_e)
+int far Mouse_Button(int hwnd, int msg, long lParam, int buttons)
 {
-    POINT v_6;
-    int v_8;
+    POINT at;
+    int result;
 
-    v_8 = 1;
-    v_6.x = LOWORD(a_a);
-    v_6.y = HIWORD(a_a);
-    switch (g_0cac) {
+    result = 1;
+    at.x = LOWORD(lParam);
+    at.y = HIWORD(lParam);
+    switch (g_mode) {
     case 0:
     case 1:
-        if (a_8 == 513 || a_8 == 519 || a_8 == 516) {
-            Game_New(a_6, 108);
-            v_8 = 0;
+        if (msg == 513 || msg == 519 || msg == 516) {
+            Game_New(hwnd, 108);
+            result = 0;
         }
         break;
     case 2:
     case 3:
-        if (a_8 == 513 || a_8 == 519 || a_8 == 516)
-            sub_11_0012(&v_6);
+        if (msg == 513 || msg == 519 || msg == 516)
+            Stage_Click(&at);
         break;
     case 4:
-        if ((a_8 == 514 || a_8 == 520 || a_8 == 517) && !(a_e & 19)) {
-            sub_7_0cba(a_6);
-            SetCursor(g_0c9a);
+        if ((msg == 514 || msg == 520 || msg == 517) && !(buttons & 19)) {
+            Info_Hide(hwnd);
+            SetCursor(g_cursor);
         }
         break;
     default:
         break;
     }
-    return v_8;
+    return result;
 }
 
 /* 7:0f2b */
-int far sub_7_0f2b(int a_6)
+int far Info_HideOutside(int hwnd)
 {
-    POINT v_6;
-    RECT v_e;
-    int v_10;
+    POINT mouse;
+    RECT rect;
+    int top;
 
-    GetCursorPos(&v_6);
-    GetWindowRect(a_6, &v_e);
-    v_10 = v_e.top + GetSystemMetrics(4) + GetSystemMetrics(6) + GetSystemMetrics(15);
-    if (PtInRect(&v_e, v_6) == 0 || v_6.y < v_10 || v_6.y - v_10 > 320)
-        sub_7_0cba(a_6);
+    GetCursorPos(&mouse);
+    GetWindowRect(hwnd, &rect);
+    top = rect.top + GetSystemMetrics(4) + GetSystemMetrics(6) + GetSystemMetrics(15);
+    if (PtInRect(&rect, mouse) == 0 || mouse.y < top || mouse.y - top > 320)
+        Info_Hide(hwnd);
     return 1;
 }
 
 /* 7:0fab */
-int far Key_Down(long a_6, int a_a)
+int far Key_Down(long lParam, int key)
 {
-    char far *v_a[2] = { "Info", "Continue" };
+    char far *labels[2] = { "Info", "Continue" };
 
-    switch (a_a) {
+    switch (key) {
     case 27:
-        if (g_0cac == 2) {
-            g_0cac = 3;
-            SetWindowText(g_0dfe, v_a[1]);
-        } else if (g_0cac == 3) {
-            g_0cac = 2;
-            SetWindowText(g_0dfe, v_a[0]);
+        if (g_mode == 2) {
+            g_mode = 3;
+            SetWindowText(g_infoButton, labels[1]);
+        } else if (g_mode == 3) {
+            g_mode = 2;
+            SetWindowText(g_infoButton, labels[0]);
         }
         return 0;
     case 32:
-        if (g_0cac == 2) {
-            sub_8_0544();
+        if (g_mode == 2) {
+            Player_UseSpecial();
             return 0;
         }
         return 0;
@@ -77,27 +77,27 @@ int far Key_Down(long a_6, int a_a)
 }
 
 /* 7:102b */
-int far Cursor_Set(long a_6, int a_a)
+int far Cursor_Set(long lParam, int buttons)
 {
-    POINT v_6;
-    int v_8;
+    POINT at;
+    int slot;
 
-    switch (g_0cac) {
+    switch (g_mode) {
     case 3:
-        v_6.x = LOWORD(a_6);
-        v_6.y = HIWORD(a_6);
-        if (sub_7_0cea(&v_6) >= 0) {
-            SetCursor(g_0c9e);
-            g_0c9a = g_0c9e;
-        } else if (sub_7_0d86(&v_6) >= 0) {
-            SetCursor(g_0c9e);
-            g_0c9a = g_0c9e;
-        } else if (sub_11_1466(&v_6, &v_8) != 0) {
-            SetCursor(g_0c9e);
-            g_0c9a = g_0c9e;
+        at.x = LOWORD(lParam);
+        at.y = HIWORD(lParam);
+        if (Stage_SlotAt(&at) >= 0) {
+            SetCursor(g_cursorInfo);
+            g_cursor = g_cursorInfo;
+        } else if (Painted_At(&at) >= 0) {
+            SetCursor(g_cursorInfo);
+            g_cursor = g_cursorInfo;
+        } else if (Sponge_At(&at, &slot) != 0) {
+            SetCursor(g_cursorInfo);
+            g_cursor = g_cursorInfo;
         } else {
-            SetCursor(g_0ca2);
-            g_0c9a = g_0ca2;
+            SetCursor(g_cursorArrow);
+            g_cursor = g_cursorArrow;
         }
         return 0;
     case 4:
@@ -105,31 +105,31 @@ int far Cursor_Set(long a_6, int a_a)
         return 0;
     case 2:
         if (g_fish->state & 256) {
-            SetCursor(g_0ca0);
-            g_0c9a = g_0ca0;
+            SetCursor(g_cursorHidden);
+            g_cursor = g_cursorHidden;
         } else {
-            SetCursor(g_0c9c);
-            g_0c9a = g_0c9c;
+            SetCursor(g_cursorPlay);
+            g_cursor = g_cursorPlay;
         }
         return 0;
     }
-    SetCursor(g_0ca2);
+    SetCursor(g_cursorArrow);
     return 1;
 }
 
 /* 7:110b */
-void far sub_7_110b(int a_6, void far *a_8)
+void far Mouse_ToWindow(int hwnd, void far *at)
 {
-    RECT v_a;
+    RECT rect;
 
-    GetWindowRect(a_6, &v_a);
-    *(int far *)a_8 -= v_a.left;
-    *(int far *)((char far *)a_8 + 2) -= v_a.top + GetSystemMetrics(4) + GetSystemMetrics(6) + GetSystemMetrics(15);
+    GetWindowRect(hwnd, &rect);
+    *(int far *)at -= rect.left;
+    *(int far *)((char far *)at + 2) -= rect.top + GetSystemMetrics(4) + GetSystemMetrics(6) + GetSystemMetrics(15);
 }
 
 /* 7:115e */
-void far sub_7_115e(void far *a_6)
+void far Mouse_ToReef(void far *at)
 {
-    *(int far *)a_6 = *(int far *)a_6 + ((unsigned)g_fish->screen % 3 << 9);
-    *(int far *)((char far *)a_6 + 2) = *(int far *)((char far *)a_6 + 2) + (unsigned)g_fish->screen / 3 * 320;
+    *(int far *)at = *(int far *)at + ((unsigned)g_fish->screen % 3 << 9);
+    *(int far *)((char far *)at + 2) = *(int far *)((char far *)at + 2) + (unsigned)g_fish->screen / 3 * 320;
 }

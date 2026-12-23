@@ -1,84 +1,84 @@
 #include "odell.h"
 
-i16 g_0172[3] = {
+i16 g_sizeCost[3] = {
     100, 400, 800
 };
-i16 g_0178[5] = {
+i16 g_abilityCost[5] = {
     0, 200, 400, 600, 800
 };
-char g_0dae[2];
+char g_unused_0dae[2];
 
 /* 4:0000 */
-BOOL DlgCreateAFish(HWND a_e, UINT a_c, WPARAM a_a, LPARAM a_6)
+BOOL DlgCreateAFish(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam)
 {
-    i16 v_4;
-    i16 v_6;
-    i16 v_8;
-    i16 v_a;
-    i16 v_c;
-    i16 v_e;
-    i16 v_10;
-    i16 v_12;
-    void *v_16;
-    POINT v_1a;
+    i16 i;
+    i16 pos;
+    i16 bar;
+    i16 dc;
+    i16 old;
+    i16 refused;
+    i16 len;
+    i16 res;
+    void *models;
+    POINT at;
     /* the compiler's temporary for a switch is at switch_temp_1e */
     /* the compiler's temporary for a switch is at switch_temp_1c */
 
-    switch (a_c) {
+    switch (msg) {
     case 272:
-        g_0d90 = 1;
-        g_0d9e = Dib_Create(310, 275);
-        g_0da2 = Res_Lock(g_0d02, MAKEINTRESOURCE(0xbb8), "IMAGE");
-        if (g_0da2 != NULL)
-            sub_2_0e19(g_0d9e, g_0da2, 0, 0, 0, 0, 0, 0, 0, -1, 0);
-        g_0d62 = Res_Lock(g_0cae, MAKEINTRESOURCE(0x3eb), "IMAGE");
-        sub_4_0ffb();
-        g_0cdc = 0;
-        g_0cde = 0;
-        g_0ce0 = 0;
-        g_0cec = 1;
-        g_0ce4 = 0;
-        g_0ce6 = 0;
-        g_0ce2 = sub_4_0f54();
-        lstrcpy(g_0cc8, "My Fish");
-        g_0d60 = 0x5dc;
-        g_0cee = 0;
-        for (v_4 = 0; v_4 < 3; v_4++)
-            SendDlgItemMessage(a_e, 0x40d, 0x403, 0, 0);
-        SendDlgItemMessage(a_e, 0x40d, 0x40e, 0, 0);
-        for (v_4 = 0; v_4 < 5; v_4++)
-            SendDlgItemMessage(a_e, 0x40e, 0x403, 0, 0);
-        SendDlgItemMessage(a_e, 0x40e, 0x40e, 0, 0);
-        SendDlgItemMessage(a_e, 0x40f, 0x401, 1, 0);
-        v_8 = GetDlgItem(a_e, 0x40c);
-        SetScrollRange(v_8, 2, 1, 11, 1);
-        SetScrollPos(v_8, 2, 0, 1);
-        SetWindowText(GetDlgItem(a_e, 0x3f7), itoa(g_0cdc, g_0db4, 10));
-        v_8 = GetDlgItem(a_e, 0x413);
-        SetScrollRange(v_8, 2, 1, 11, 1);
-        SetScrollPos(v_8, 2, 0, 1);
-        SetWindowText(GetDlgItem(a_e, 0x3f8), itoa(g_0cde, g_0db4, 10));
-        v_8 = GetDlgItem(a_e, 0x415);
-        SetScrollRange(v_8, 2, 1, 11, 1);
-        SetScrollPos(v_8, 2, 0, 1);
-        SetWindowText(GetDlgItem(a_e, 0x3f9), itoa(g_0ce0, g_0db4, 10));
-        SendDlgItemMessage(a_e, 0x40f, 0x401, 1, 0);
-        g_0d5e = sub_4_0b10(a_e, g_0d60);
-        SendDlgItemMessage(a_e, 0x3fa, 12, 0, g_0cc8);
-        SendDlgItemMessage(a_e, 0x3fa, 0x415, 20, 0);
-        SetTimer(a_e, 900, 100, 0);
-        g_0d98.x = 9;
-        g_0d98.y = 30;
-        g_0d96 = 0;
-        g_0d94 = 0;
-        g_0d9c = -1;
-        g_0d92 = 6;
-        sub_4_0d32(a_e, g_0d62);
-        g_0d8e = 0;
-        SetFocus(GetDlgItem(a_e, 0x3fa));
+        g_unread_0d90 = 1;
+        g_ownDib = Dib_Create(310, 275);
+        g_ownBackdrop = Res_Lock(g_fishRes, MAKEINTRESOURCE(0xbb8), "IMAGE");
+        if (g_ownBackdrop != NULL)
+            Img_Draw(g_ownDib, g_ownBackdrop, 0, 0, 0, 0, 0, 0, 0, -1, 0);
+        g_colours = Res_Lock(g_imgRes, MAKEINTRESOURCE(0x3eb), "IMAGE");
+        CreateFish_Layout();
+        g_ownSpeed = 0;
+        g_ownEndurance = 0;
+        g_ownAgility = 0;
+        g_ownDayNight = 1;
+        g_ownSize = 0;
+        g_ownAbility = 0;
+        g_ownShape = CreateFish_Shape();
+        lstrcpy(g_ownName, "My Fish");
+        g_pointsTotal = 0x5dc;
+        g_ownColour = 0;
+        for (i = 0; i < 3; i++)
+            SendDlgItemMessage(dlg, 0x40d, 0x403, 0, 0);
+        SendDlgItemMessage(dlg, 0x40d, 0x40e, 0, 0);
+        for (i = 0; i < 5; i++)
+            SendDlgItemMessage(dlg, 0x40e, 0x403, 0, 0);
+        SendDlgItemMessage(dlg, 0x40e, 0x40e, 0, 0);
+        SendDlgItemMessage(dlg, 0x40f, 0x401, 1, 0);
+        bar = GetDlgItem(dlg, 0x40c);
+        SetScrollRange(bar, 2, 1, 11, 1);
+        SetScrollPos(bar, 2, 0, 1);
+        SetWindowText(GetDlgItem(dlg, 0x3f7), itoa(g_ownSpeed, g_numberText, 10));
+        bar = GetDlgItem(dlg, 0x413);
+        SetScrollRange(bar, 2, 1, 11, 1);
+        SetScrollPos(bar, 2, 0, 1);
+        SetWindowText(GetDlgItem(dlg, 0x3f8), itoa(g_ownEndurance, g_numberText, 10));
+        bar = GetDlgItem(dlg, 0x415);
+        SetScrollRange(bar, 2, 1, 11, 1);
+        SetScrollPos(bar, 2, 0, 1);
+        SetWindowText(GetDlgItem(dlg, 0x3f9), itoa(g_ownAgility, g_numberText, 10));
+        SendDlgItemMessage(dlg, 0x40f, 0x401, 1, 0);
+        g_pointsUsed = CreateFish_CountPoints(dlg, g_pointsTotal);
+        SendDlgItemMessage(dlg, 0x3fa, 12, 0, g_ownName);
+        SendDlgItemMessage(dlg, 0x3fa, 0x415, 20, 0);
+        SetTimer(dlg, 900, 100, 0);
+        g_ownPos.x = 9;
+        g_ownPos.y = 30;
+        g_ownFlip = 0;
+        g_ownTurning = 0;
+        g_ownLoaded = -1;
+        g_ownStep = 6;
+        CreateFish_ChangeShape(dlg, g_colours);
+        g_colourPicked = 0;
+        SetFocus(GetDlgItem(dlg, 0x3fa));
         Music_Select(2);
         Music_Start();
-        sub_2_1eae(a_e);
+        Dlg_Centre(dlg);
         return 0;
     case 8:
         Music_Stop();
@@ -86,126 +86,126 @@ BOOL DlgCreateAFish(HWND a_e, UINT a_c, WPARAM a_a, LPARAM a_6)
     case 513:
     case 516:
     case 519:
-        if (GetActiveWindow() != a_e || g_0cac != 5) {
-            v_1a.x = LOWORD(a_6);
-            v_1a.y = HIWORD(a_6);
-            v_6 = -1;
-            v_4 = 0;
+        if (GetActiveWindow() != dlg || g_mode != 5) {
+            at.x = LOWORD(lParam);
+            at.y = HIWORD(lParam);
+            pos = -1;
+            i = 0;
             do {
-                if (PtInRect(&g_0d66[v_4], v_1a) != 0)
-                    v_6 = v_4;
+                if (PtInRect(&g_colourRects[i], at) != 0)
+                    pos = i;
                 
-            } while (++v_4 < 5 && v_6 < 0);
-            if (v_6 >= 0 && v_6 != g_0d8e) {
-                v_c = g_0d8e;
-                g_0d8e = v_6;
-                v_a = GetDC(a_e);
-                sub_4_11b1(v_c, v_a, g_0d62);
-                sub_4_11b1(v_6, v_a, g_0d62);
-                ReleaseDC(a_e, v_a);
-                sub_4_134c(g_0dcd, g_0d62, v_6);
+            } while (++i < 5 && pos < 0);
+            if (pos >= 0 && pos != g_colourPicked) {
+                old = g_colourPicked;
+                g_colourPicked = pos;
+                dc = GetDC(dlg);
+                CreateFish_DrawColour(old, dc, g_colours);
+                CreateFish_DrawColour(pos, dc, g_colours);
+                ReleaseDC(dlg, dc);
+                CreateFish_Recolour(g_ownImage, g_colours, pos);
                 break;
             }
         } else
             return 1;
     case 275:
-        if (a_a == 900) {
-            if (g_0cac != 5 && g_0d9c >= 0)
-                sub_4_0de1(a_e);
+        if (wParam == 900) {
+            if (g_mode != 5 && g_ownLoaded >= 0)
+                CreateFish_Animate(dlg);
             break;
         } else
             return 1;
     case 15:
         {
-        PAINTSTRUCT v_3e;
+        PAINTSTRUCT ps;
         
-        v_a = BeginPaint(a_e, &v_3e);
-        for (v_4 = 0; v_4 < 5; v_4++)
-            sub_4_11b1(v_4, v_a, g_0d62);
-        sub_4_0cf4(v_a);
-        EndPaint(a_e, &v_3e);
+        dc = BeginPaint(dlg, &ps);
+        for (i = 0; i < 5; i++)
+            CreateFish_DrawColour(i, dc, g_colours);
+        CreateFish_Paint(dc);
+        EndPaint(dlg, &ps);
         break;
         }
     case 43:
-        if (a_a == 0x40e || a_a == 0x40d) {
-            sub_4_0909((DRAWITEMSTRUCT *)a_6);
+        if (wParam == 0x40e || wParam == 0x40d) {
+            CreateFish_DrawItem((DRAWITEMSTRUCT *)lParam);
             return 1;
         } else
             break;
     case 273:
-        switch (a_a) {
+        switch (wParam) {
         case 1:
-            EndDialog(a_e, 1);
-            v_10 = (i16)SendDlgItemMessage(a_e, 0x3fa, 0x414, 0, g_0cc8);
-            if (v_10 == 0)
-                lstrcpy(g_0cc8, "Unknown Fish");
+            EndDialog(dlg, 1);
+            len = (i16)SendDlgItemMessage(dlg, 0x3fa, 0x414, 0, g_ownName);
+            if (len == 0)
+                lstrcpy(g_ownName, "Unknown Fish");
             else
-                g_0cc8[v_10] = 0;
-            v_4 = (i16)SendDlgItemMessage(a_e, 0x411, 0x400, 0, 0);
-            g_0cec = v_4 + 1;
-            switch (g_0ce6) {
+                g_ownName[len] = 0;
+            i = (i16)SendDlgItemMessage(dlg, 0x411, 0x400, 0, 0);
+            g_ownDayNight = i + 1;
+            switch (g_ownAbility) {
             case 0:
-                g_0ce8 = 0;
+                g_ownSpecial = 0;
                 break;
             case 1:
-                g_0ce8 = 11;
+                g_ownSpecial = 11;
                 break;
             case 2:
-                g_0ce8 = 2;
+                g_ownSpecial = 2;
                 break;
             case 3:
-                g_0ce8 = 6;
+                g_ownSpecial = 6;
                 break;
             case 4:
-                g_0ce6 = 0;
+                g_ownAbility = 0;
                 break;
             }
-            v_12 = LoadResource(g_0d06, FindResource(g_0d06, MAKEINTRESOURCE(146), MAKEINTRESOURCE(10)));
-            if (v_12 != 0) {
-                v_16 = LockResource(v_12);
-                v_4 = g_0ce4 + (g_0ce2 + (g_0ce6 == 4)) * 3 + (g_0cec - 1 << 3) * 3;
-                g_0cea = *(i16 *)((char *)v_16 + v_4 * 2);
-                GlobalUnlock(v_12);
-                FreeResource(v_12);
+            res = LoadResource(g_instance, FindResource(g_instance, MAKEINTRESOURCE(146), MAKEINTRESOURCE(10)));
+            if (res != 0) {
+                models = LockResource(res);
+                i = g_ownSize + (g_ownShape + (g_ownAbility == 4)) * 3 + (g_ownDayNight - 1 << 3) * 3;
+                g_ownModel = *(i16 *)((char *)models + i * 2);
+                GlobalUnlock(res);
+                FreeResource(res);
             }
             return 0;
         case 2:
-            if (g_0dcd != NULL)         /* the original tests a variable it never set here */
-                sub_4_134c(g_0dcd, g_0d62, 0);
-            EndDialog(a_e, 0);
-            if (g_0d9c >= 0)
-                sub_4_1156();
+            if (g_ownImage != NULL)         /* the original tests a variable it never set here */
+                CreateFish_Recolour(g_ownImage, g_colours, 0);
+            EndDialog(dlg, 0);
+            if (g_ownLoaded >= 0)
+                CreateFish_Free();
             return 0;
         case 0x40d:
         case 0x40e:
-            if (HIWORD(a_6) == 1) {
-                v_6 = (i16)SendMessage(LOWORD(a_6), 0x407, 0, 0);
-                v_e = 0;
-                switch (a_a) {
+            if (HIWORD(lParam) == 1) {
+                pos = (i16)SendMessage(LOWORD(lParam), 0x407, 0, 0);
+                refused = 0;
+                switch (wParam) {
                 case 0x40d:
-                    if (v_6 >= g_0db2) {
-                        v_6 = g_0ce4;
-                        v_e = 1;
+                    if (pos >= g_sizesLeft) {
+                        pos = g_ownSize;
+                        refused = 1;
                     } else
-                        g_0ce4 = v_6;
+                        g_ownSize = pos;
                     break;
                 case 0x40e:
-                    if (v_6 >= g_0db0) {
-                        v_6 = g_0ce6;
-                        v_e = 1;
+                    if (pos >= g_abilitiesLeft) {
+                        pos = g_ownAbility;
+                        refused = 1;
                     } else
-                        g_0ce6 = v_6;
+                        g_ownAbility = pos;
                     break;
                 default:
                     break;
                 }
-                if (v_e != 0)
-                    SendMessage(LOWORD(a_6), 0x40e, v_6, 0);
+                if (refused != 0)
+                    SendMessage(LOWORD(lParam), 0x40e, pos, 0);
                 else {
-                    g_0d5e = sub_4_0b10(a_e, g_0d60);
-                    if (a_a == 0x40d) {
-                        g_0ce2 = sub_4_0f54();
-                        sub_4_0d32(a_e, g_0d62);
+                    g_pointsUsed = CreateFish_CountPoints(dlg, g_pointsTotal);
+                    if (wParam == 0x40d) {
+                        g_ownShape = CreateFish_Shape();
+                        CreateFish_ChangeShape(dlg, g_colours);
                     }
                 }
             }
@@ -213,369 +213,372 @@ BOOL DlgCreateAFish(HWND a_e, UINT a_c, WPARAM a_a, LPARAM a_6)
         }
         break;
     case 276:
-        v_6 = GetScrollPos(HIWORD(a_6), 2);
-        v_c = v_6;
-        switch (a_a) {
+        pos = GetScrollPos(HIWORD(lParam), 2);
+        old = pos;
+        switch (wParam) {
         case 0:
-            v_6--;
+            pos--;
             break;
         case 1:
-            v_6++;
+            pos++;
             break;
         case 2:
-            v_6 -= 3;
+            pos -= 3;
             break;
         case 3:
-            v_6 += 3;
+            pos += 3;
             break;
         case 6:
-            v_6 = 1;
+            pos = 1;
             break;
         case 7:
-            v_6 = 11;
+            pos = 11;
             break;
         case 4:
-            v_6 = LOWORD(a_6);
+            pos = LOWORD(lParam);
             break;
         }
-        if (v_6 < 1)
-            v_6 = 1;
-        if (v_6 > 11)
-            v_6 = 11;
-        if (v_6 > v_c) {
-            while (g_0d5e + (v_6 - v_c) * 50 > g_0d60)
-                v_6--;
+        if (pos < 1)
+            pos = 1;
+        if (pos > 11)
+            pos = 11;
+        if (pos > old) {
+            while (g_pointsUsed + (pos - old) * 50 > g_pointsTotal)
+                pos--;
         }
-        if (v_6 != v_c) {
-            SetScrollPos(HIWORD(a_6), 2, v_6, 1);
-            g_0d5e = sub_4_0b10(a_e, g_0d60);
-            g_0ce2 = sub_4_0f54();
-            sub_4_0d32(a_e, g_0d62);
+        if (pos != old) {
+            SetScrollPos(HIWORD(lParam), 2, pos, 1);
+            g_pointsUsed = CreateFish_CountPoints(dlg, g_pointsTotal);
+            g_ownShape = CreateFish_Shape();
+            CreateFish_ChangeShape(dlg, g_colours);
         }
         break;
     case 2:
-        KillTimer(a_e, 900);
-        if (g_0da2 != NULL)
-            Res_Free(g_0da2);
-        if (g_0d62 != NULL)
-            Res_Free(g_0d62);
-        Dib_Free(g_0d9e);
+        KillTimer(dlg, 900);
+        if (g_ownBackdrop != NULL)
+            Res_Free(g_ownBackdrop);
+        if (g_colours != NULL)
+            Res_Free(g_colours);
+        Dib_Free(g_ownDib);
         break;
     }
     return 0;
 }
 
 /* 4:0842 */
-void sub_4_0842(void)
+void CreateFish_LoadForGame(void)
 {
-    i16 v_4;
-    i16 v_6;
-    void *v_a;
+    i16 res;
+    i16 colour;
+    void *colours;
 
-    v_a = Res_Lock(g_0cae, MAKEINTRESOURCE(0x3eb), "IMAGE");
-    v_4 = LoadResource(g_0d04, FindResource(g_0d04, MAKEINTRESOURCE(g_0ce2 + 0xc1c), MAKEINTRESOURCE(10)));
-    if (v_4 != 0) {
-        g_0dd1 = LockResource(v_4);
-        g_0dcd = Res_Lock(g_0d02, MAKEINTRESOURCE(g_0ce2 + g_0ce4 * 7 + 0x898), "IMAGE");
-        if (g_0cee != 0) {
-            v_6 = g_0cee;
-            g_0cee = 0;
-            sub_4_134c(g_0dcd, v_a, v_6);
+    colours = Res_Lock(g_imgRes, MAKEINTRESOURCE(0x3eb), "IMAGE");
+    res = LoadResource(g_dataRes, FindResource(g_dataRes, MAKEINTRESOURCE(g_ownShape + 0xc1c), MAKEINTRESOURCE(10)));
+    if (res != 0) {
+        g_ownFrames = LockResource(res);
+        g_ownImage = Res_Lock(g_fishRes, MAKEINTRESOURCE(g_ownShape + g_ownSize * 7 + 0x898), "IMAGE");
+        if (g_ownColour != 0) {
+            colour = g_ownColour;
+            g_ownColour = 0;
+            CreateFish_Recolour(g_ownImage, colours, colour);
         }
     }
-    if (v_a != NULL)
-        Res_Free(v_a);
+    if (colours != NULL)
+        Res_Free(colours);
 }
 
 /* 4:0909 */
-void sub_4_0909(DRAWITEMSTRUCT *a_6)
+void CreateFish_DrawItem(DRAWITEMSTRUCT *item)
 {
-    i16 v_4;
-    i32 v_8;
-    i32 v_c;
-    i32 v_10;
-    char v_1a[10];
-    i16 v_1c;
-    char *v_28[3] = { "Small", "Medium", "Large" };
-    char *v_3c[5] = { "None", "Sonic Blast", "Electric Shock", "Squirt Ink", "Poisonous" };
-    char v_5a[30];
+    i16 brush;
+    i32 oldText;
+    i32 oldBack;
+    i32 back;
+    char cost[10];
+    i16 grey;
+    char *sizes[3] = { "Small", "Medium", "Large" };
+    char *abilities[5] = { "None", "Sonic Blast", "Electric Shock", "Squirt Ink", "Poisonous" };
+    char name[30];
 
-    v_8 = GetTextColor(a_6->hDC);
-    v_10 = GetBkColor(a_6->hDC);
-    v_c = v_10;
-    if (a_6->itemState & 1) {
-        SetTextColor(a_6->hDC, GetSysColor(14));
-        v_10 = GetSysColor(13);
-        SetBkColor(a_6->hDC, v_10);
+    oldText = GetTextColor(item->hDC);
+    back = GetBkColor(item->hDC);
+    oldBack = back;
+    if (item->itemState & 1) {
+        SetTextColor(item->hDC, GetSysColor(14));
+        back = GetSysColor(13);
+        SetBkColor(item->hDC, back);
     }
-    v_4 = CreateSolidBrush(v_10);
-    FillRect(a_6->hDC, &a_6->rcItem, v_4);
-    DeleteObject(v_4);
-    v_1c = 0;
-    switch (a_6->CtlID) {
+    brush = CreateSolidBrush(back);
+    FillRect(item->hDC, &item->rcItem, brush);
+    DeleteObject(brush);
+    grey = 0;
+    switch (item->CtlID) {
     case 0x40d:
-        strcpy(v_5a, v_28[a_6->itemID]);
-        itoa(g_0172[a_6->itemID], v_1a, 10);
-        if (a_6->itemID >= g_0db2)
-            v_1c = 1;
+        strcpy(name, sizes[item->itemID]);
+        itoa(g_sizeCost[item->itemID], cost, 10);
+        if (item->itemID >= g_sizesLeft)
+            grey = 1;
         break;
     case 0x40e:
-        strcpy(v_5a, v_3c[a_6->itemID]);
-        itoa(g_0178[a_6->itemID], v_1a, 10);
-        if (a_6->itemID >= g_0db0)
-            v_1c = 1;
+        strcpy(name, abilities[item->itemID]);
+        itoa(g_abilityCost[item->itemID], cost, 10);
+        if (item->itemID >= g_abilitiesLeft)
+            grey = 1;
         break;
     }
-    if (v_1c != 0)
-        SetTextColor(a_6->hDC, GetSysColor(17));
-    DrawText(a_6->hDC, v_5a, lstrlen(v_5a), &a_6->rcItem, 0);
-    DrawText(a_6->hDC, v_1a, lstrlen(v_1a), &a_6->rcItem, 2);
-    SetTextColor(a_6->hDC, v_8);
-    SetBkColor(a_6->hDC, v_c);
+    if (grey != 0)
+        SetTextColor(item->hDC, GetSysColor(17));
+    DrawText(item->hDC, name, lstrlen(name), &item->rcItem, 0);
+    DrawText(item->hDC, cost, lstrlen(cost), &item->rcItem, 2);
+    SetTextColor(item->hDC, oldText);
+    SetBkColor(item->hDC, oldBack);
 }
 
 /* 4:0b10 */
-i16 sub_4_0b10(i16 a_6, i16 a_8)
+i16 CreateFish_CountPoints(i16 dlg, i16 total)
 {
-    i16 v_4;
-    i16 v_6;
-    i16 v_8;
+    i16 used;
+    i16 size;
+    i16 ability;
 
-    g_0cdc = (GetScrollPos(GetDlgItem(a_6, 0x40c), 2) - 1) * 50;
-    v_4 = g_0cdc;
-    SetWindowText(GetDlgItem(a_6, 0x3f7), itoa(g_0cdc, g_0db4, 10));
-    g_0cde = (GetScrollPos(GetDlgItem(a_6, 0x413), 2) - 1) * 50;
-    v_4 = v_4 + g_0cde;
-    SetWindowText(GetDlgItem(a_6, 0x3f8), itoa(g_0cde, g_0db4, 10));
-    g_0ce0 = (GetScrollPos(GetDlgItem(a_6, 0x415), 2) - 1) * 50;
-    v_4 = v_4 + g_0ce0;
-    SetWindowText(GetDlgItem(a_6, 0x3f9), itoa(g_0ce0, g_0db4, 10));
-    v_6 = (i16)SendDlgItemMessage(a_6, 0x40d, 0x407, 0, 0);
-    v_4 += g_0172[v_6];
-    v_8 = (i16)SendDlgItemMessage(a_6, 0x40e, 0x407, 0, 0);
-    v_4 += g_0178[v_8];
-    g_0db2 = v_6;
-    while (g_0db2 < 3 && v_4 - g_0172[v_6] + g_0172[g_0db2] <= a_8)
-        g_0db2++;
-    g_0db0 = v_8;
-    while (g_0db0 < 5 && v_4 - g_0178[v_8] + g_0178[g_0db0] <= a_8)
-        g_0db0++;
-    SetWindowText(GetDlgItem(a_6, 0x3fb), itoa(a_8 - v_4, g_0db4, 10));
-    return v_4;
+    g_ownSpeed = (GetScrollPos(GetDlgItem(dlg, 0x40c), 2) - 1) * 50;
+    used = g_ownSpeed;
+    SetWindowText(GetDlgItem(dlg, 0x3f7), itoa(g_ownSpeed, g_numberText, 10));
+    g_ownEndurance = (GetScrollPos(GetDlgItem(dlg, 0x413), 2) - 1) * 50;
+    used = used + g_ownEndurance;
+    SetWindowText(GetDlgItem(dlg, 0x3f8), itoa(g_ownEndurance, g_numberText, 10));
+    g_ownAgility = (GetScrollPos(GetDlgItem(dlg, 0x415), 2) - 1) * 50;
+    used = used + g_ownAgility;
+    SetWindowText(GetDlgItem(dlg, 0x3f9), itoa(g_ownAgility, g_numberText, 10));
+    size = (i16)SendDlgItemMessage(dlg, 0x40d, 0x407, 0, 0);
+    used += g_sizeCost[size];
+    ability = (i16)SendDlgItemMessage(dlg, 0x40e, 0x407, 0, 0);
+    used += g_abilityCost[ability];
+    g_sizesLeft = size;
+    while (g_sizesLeft < 3 && used - g_sizeCost[size] + g_sizeCost[g_sizesLeft] <= total)
+        g_sizesLeft++;
+    g_abilitiesLeft = ability;
+    while (g_abilitiesLeft < 5 && used - g_abilityCost[ability] + g_abilityCost[g_abilitiesLeft] <= total)
+        g_abilitiesLeft++;
+    SetWindowText(GetDlgItem(dlg, 0x3fb), itoa(total - used, g_numberText, 10));
+    return used;
 }
 
 /* 4:0cc5 */
-void sub_4_0cc5(i16 a_6)
+void CreateFish_Show(i16 dlg)
 {
-    i16 v_4;
+    i16 dc;
 
-    v_4 = GetDC(a_6);
-    sub_4_0cf4(v_4);
-    ReleaseDC(a_6, v_4);
+    dc = GetDC(dlg);
+    CreateFish_Paint(dc);
+    ReleaseDC(dlg, dc);
 }
 
 /* 4:0cf4 */
-void sub_4_0cf4(i16 a_6)
+void CreateFish_Paint(i16 dc)
 {
-    if (g_0d9e != NULL)
-        Dib_Show(a_6, g_0d9e, 0, 0, g_0da6.left, g_0da6.top, g_0da6.right - g_0da6.left, g_0da6.bottom - g_0da6.top);
+    if (g_ownDib != NULL)
+        Dib_Show(dc, g_ownDib, 0, 0, g_ownRect.left, g_ownRect.top, g_ownRect.right - g_ownRect.left,
+            g_ownRect.bottom - g_ownRect.top);
 }
 
 /* 4:0d32 */
-void sub_4_0d32(i16 a_6, void *a_8)
+void CreateFish_ChangeShape(i16 dlg, void *colours)
 {
-    i16 v_4;
-    i16 v_6;
+    i16 res;
+    i16 colour;
 
-    if (g_0d9c >= 0)
-        sub_4_1156();
-    g_0d9c = g_0ce2;
-    v_4 = LoadResource(g_0d04, FindResource(g_0d04, MAKEINTRESOURCE(g_0d9c + 0xc1c), MAKEINTRESOURCE(10)));
-    if (v_4 != 0) {
-        g_0dd1 = LockResource(v_4);
-        g_0dcd = Res_Lock(g_0d02, MAKEINTRESOURCE(g_0d9c + g_0ce4 * 7 + 0x898), "IMAGE");
-        if (g_0cee != 0) {
-            v_6 = g_0cee;
-            g_0cee = 0;
-            sub_4_134c(g_0dcd, a_8, v_6);
+    if (g_ownLoaded >= 0)
+        CreateFish_Free();
+    g_ownLoaded = g_ownShape;
+    res = LoadResource(g_dataRes, FindResource(g_dataRes, MAKEINTRESOURCE(g_ownLoaded + 0xc1c), MAKEINTRESOURCE(10)));
+    if (res != 0) {
+        g_ownFrames = LockResource(res);
+        g_ownImage = Res_Lock(g_fishRes, MAKEINTRESOURCE(g_ownLoaded + g_ownSize * 7 + 0x898), "IMAGE");
+        if (g_ownColour != 0) {
+            colour = g_ownColour;
+            g_ownColour = 0;
+            CreateFish_Recolour(g_ownImage, colours, colour);
         }
     }
-    sub_4_0de1(a_6);
+    CreateFish_Animate(dlg);
 }
 
 /* 4:0de1 */
-void sub_4_0de1(i16 a_6)
+void CreateFish_Animate(i16 dlg)
 {
-    if (g_0da2 != NULL)
-        sub_2_0e19(g_0d9e, g_0da2, 0, 0, 0, 0, 0, 0, 0, -1, 0);
-    if (g_0d94 != 0) {
-        if (g_0dd1[2] <= g_0d92) {
-            g_0d92 = *g_0dd1;
-            g_0d94 = 0;
+    if (g_ownBackdrop != NULL)
+        Img_Draw(g_ownDib, g_ownBackdrop, 0, 0, 0, 0, 0, 0, 0, -1, 0);
+    if (g_ownTurning != 0) {
+        if (g_ownFrames[2] <= g_ownStep) {
+            g_ownStep = *g_ownFrames;
+            g_ownTurning = 0;
         }
     } else {
-        g_0d98.x += 3 - g_0d96 * 6;
-        if (g_0d96 == 0 && g_0da6.right - Img_CellWidth(g_0dcd, g_0d92) - g_0da6.left <= g_0d98.x) {
-            if (*g_0dd1 == 2)
-                g_0d96 = !g_0d96;
+        g_ownPos.x += 3 - g_ownFlip * 6;
+        if (g_ownFlip == 0 && g_ownRect.right - Img_CellWidth(g_ownImage, g_ownStep) - g_ownRect.left <= g_ownPos.x) {
+            if (*g_ownFrames == 2)
+                g_ownFlip = !g_ownFlip;
             else {
-                g_0d94 = 1;
-                g_0d92 = g_0dd1[1];
+                g_ownTurning = 1;
+                g_ownStep = g_ownFrames[1];
             }
         }
-        if (g_0d96 != 0 && g_0d98.x <= 9) {
-            if (*g_0dd1 == 2)
-                g_0d96 = !g_0d96;
+        if (g_ownFlip != 0 && g_ownPos.x <= 9) {
+            if (*g_ownFrames == 2)
+                g_ownFlip = !g_ownFlip;
             else {
-                g_0d94 = 1;
-                g_0d92 = g_0dd1[1];
+                g_ownTurning = 1;
+                g_ownStep = g_ownFrames[1];
             }
         }
-        if (g_0d94 == 0 && g_0dd1[1] <= g_0d92)
-            g_0d92 = *g_0dd1;
+        if (g_ownTurning == 0 && g_ownFrames[1] <= g_ownStep)
+            g_ownStep = *g_ownFrames;
     }
-    if (g_0dcd != NULL) {
-        if (g_0dd1[g_0d92] & -0x8000)
-            g_0d96 = !g_0d96;
-        sub_2_0e19(g_0d9e, g_0dcd, g_0dd1[g_0d92] & 0x7fff, 0, 0, 0, 0, g_0d98.x, g_0d98.y, 0, g_0d96);
-        g_0d92++;
+    if (g_ownImage != NULL) {
+        if (g_ownFrames[g_ownStep] & -0x8000)
+            g_ownFlip = !g_ownFlip;
+        Img_Draw(g_ownDib, g_ownImage, g_ownFrames[g_ownStep] & 0x7fff, 0, 0, 0, 0, g_ownPos.x, g_ownPos.y, 0,
+            g_ownFlip);
+        g_ownStep++;
     }
-    sub_4_0cc5(a_6);
+    CreateFish_Show(dlg);
 }
 
 /* 4:0f54 */
-i16 sub_4_0f54(void)
+i16 CreateFish_Shape(void)
 {
-    i16 v_4;
+    i16 shape;
 
-    v_4 = 3;
-    if (g_0ce0 == g_0cde && g_0cde > g_0cdc)
-        v_4 = 4;
-    else if (g_0cdc == g_0cde && g_0cde > g_0ce0)
-        v_4 = 5;
-    else if (g_0ce0 == g_0cdc && g_0cdc > g_0cde)
-        v_4 = 6;
-    else if (g_0cdc > g_0ce0 && g_0cdc > g_0cde)
-        v_4 = 1;
-    else if (g_0ce0 > g_0cdc && g_0ce0 > g_0cde)
-        v_4 = 0;
-    else if (g_0cde > g_0cdc && g_0cde > g_0ce0)
-        v_4 = 2;
-    return v_4;
+    shape = 3;
+    if (g_ownAgility == g_ownEndurance && g_ownEndurance > g_ownSpeed)
+        shape = 4;
+    else if (g_ownSpeed == g_ownEndurance && g_ownEndurance > g_ownAgility)
+        shape = 5;
+    else if (g_ownAgility == g_ownSpeed && g_ownSpeed > g_ownEndurance)
+        shape = 6;
+    else if (g_ownSpeed > g_ownAgility && g_ownSpeed > g_ownEndurance)
+        shape = 1;
+    else if (g_ownAgility > g_ownSpeed && g_ownAgility > g_ownEndurance)
+        shape = 0;
+    else if (g_ownEndurance > g_ownSpeed && g_ownEndurance > g_ownAgility)
+        shape = 2;
+    return shape;
 }
 
 /* 4:0ffb */
-void sub_4_0ffb(void)
+void CreateFish_Layout(void)
 {
-    i16 v_4;
-    i32 v_8;
-    u16 v_a;
-    u16 v_c;
+    i16 i;
+    i32 units;
+    u16 unitX;
+    u16 unitY;
 
-    v_a = (i16)GetDialogBaseUnits();
-    v_c = HIWORD(GetDialogBaseUnits());
-    v_8 = (i32)v_c * 56;
-    g_0da6.top = (i16)(v_8 / 8);
-    v_8 = (i32)v_c * 100;
-    g_0da6.bottom = g_0da6.top + (i16)(v_8 / 8);
-    v_8 = (i32)v_a * 52;
-    g_0da6.left = (i16)(v_8 / 4);
-    v_8 = (i32)v_a * 100;
-    g_0da6.right = g_0da6.left + (i16)(v_8 / 4);
-    for (v_4 = 0; v_4 < 5; v_4++) {
-        v_8 = ((i32)v_4 * 14 + 55) * ((i32)v_c);
-        g_0d66[v_4].top = (i16)(v_8 / 8);
-        v_8 = (i32)v_c * 10;
-        g_0d66[v_4].bottom = g_0d66[v_4].top + (i16)(v_8 / 8);
-        v_8 = (i32)v_a * 7;
-        g_0d66[v_4].left = (i16)(v_8 / 4);
-        v_8 = (i32)v_a * 35;
-        g_0d66[v_4].right = g_0d66[v_4].left + (i16)(v_8 / 4);
+    unitX = (i16)GetDialogBaseUnits();
+    unitY = HIWORD(GetDialogBaseUnits());
+    units = (i32)unitY * 56;
+    g_ownRect.top = (i16)(units / 8);
+    units = (i32)unitY * 100;
+    g_ownRect.bottom = g_ownRect.top + (i16)(units / 8);
+    units = (i32)unitX * 52;
+    g_ownRect.left = (i16)(units / 4);
+    units = (i32)unitX * 100;
+    g_ownRect.right = g_ownRect.left + (i16)(units / 4);
+    for (i = 0; i < 5; i++) {
+        units = ((i32)i * 14 + 55) * ((i32)unitY);
+        g_colourRects[i].top = (i16)(units / 8);
+        units = (i32)unitY * 10;
+        g_colourRects[i].bottom = g_colourRects[i].top + (i16)(units / 8);
+        units = (i32)unitX * 7;
+        g_colourRects[i].left = (i16)(units / 4);
+        units = (i32)unitX * 35;
+        g_colourRects[i].right = g_colourRects[i].left + (i16)(units / 4);
     }
 }
 
 /* 4:1156 */
-void sub_4_1156(void)
+void CreateFish_Free(void)
 {
-    if (g_0dd1 != NULL) {
-        GlobalUnlock(GlobalHandle(g_0dd1));
-        FreeResource(GlobalHandle(g_0dd1));
-        g_0dd1 = NULL;
+    if (g_ownFrames != NULL) {
+        GlobalUnlock(GlobalHandle(g_ownFrames));
+        FreeResource(GlobalHandle(g_ownFrames));
+        g_ownFrames = NULL;
     }
-    if (g_0dcd != NULL) {
-        Res_Free(g_0dcd);
-        g_0dcd = NULL;
+    if (g_ownImage != NULL) {
+        Res_Free(g_ownImage);
+        g_ownImage = NULL;
     }
 }
 
 /* 4:11b1 */
-void sub_4_11b1(i16 a_6, i16 a_8, Image *a_a)
+void CreateFish_DrawColour(i16 n, i16 dc, Image *colours)
 {
-    ImgFrame *v_6;
-    u8 *v_a;
-    i16 v_c;
-    i16 v_e;
-    i16 v_10;
-    i16 v_12;
-    i32 v_16;
-    i32 v_1a;
+    ImgFrame *f;
+    u8 *row;
+    i16 brush;
+    i16 oldBrush;
+    i16 pen;
+    i16 oldPen;
+    i32 colour;
+    i32 face;
 
-    v_6 = &a_a->frame[0];
-    v_a = (u8 *)a_a + v_6->bits + 4;
-    v_a += a_6 * v_6->f_04;
-    SelectPalette(a_8, g_0094, 0);
-    RealizePalette(a_8);
-    v_16 = PALETTEINDEX(*v_a);
-    v_c = CreateSolidBrush(v_16);
-    v_e = SelectObject(a_8, v_c);
-    FillRect(a_8, &g_0d66[a_6], v_c);
-    SelectObject(a_8, v_e);
-    DeleteObject(v_c);
-    if (a_6 == g_0d8e)
-        v_10 = CreatePen(0, 3, 0);
+    f = &colours->frame[0];
+    row = (u8 *)colours + f->bits + 4;
+    row += n * f->pitch;
+    SelectPalette(dc, g_palette, 0);
+    RealizePalette(dc);
+    colour = PALETTEINDEX(*row);
+    brush = CreateSolidBrush(colour);
+    oldBrush = SelectObject(dc, brush);
+    FillRect(dc, &g_colourRects[n], brush);
+    SelectObject(dc, oldBrush);
+    DeleteObject(brush);
+    if (n == g_colourPicked)
+        pen = CreatePen(0, 3, 0);
     else {
-        v_1a = GetSysColor(5);
-        v_10 = CreatePen(0, 3, v_1a);
+        face = GetSysColor(5);
+        pen = CreatePen(0, 3, face);
     }
-    v_12 = SelectObject(a_8, v_10);
-    v_c = GetStockObject(5);
-    v_e = SelectObject(a_8, v_c);
-    Rectangle(a_8, g_0d66[a_6].left - 2, g_0d66[a_6].top - 2, g_0d66[a_6].right + 2, g_0d66[a_6].bottom + 2);
-    SelectObject(a_8, v_12);
-    SelectObject(a_8, v_e);
-    DeleteObject(v_10);
-    DeleteObject(v_c);
+    oldPen = SelectObject(dc, pen);
+    brush = GetStockObject(5);
+    oldBrush = SelectObject(dc, brush);
+    Rectangle(dc, g_colourRects[n].left - 2, g_colourRects[n].top - 2, g_colourRects[n].right + 2,
+        g_colourRects[n].bottom + 2);
+    SelectObject(dc, oldPen);
+    SelectObject(dc, oldBrush);
+    DeleteObject(pen);
+    DeleteObject(brush);
 }
 
 /* 4:134c */
-void sub_4_134c(Image *a_6, Image *a_a, i16 a_e)
+void CreateFish_Recolour(Image *img, Image *colours, i16 colour)
 {
-    ImgFrame *v_6;
-    u8 *v_a;
-    u8 *v_e;
-    u8 *v_12;
-    i16 v_14;
-    i16 v_16;
-    i16 v_18;
-    i16 v_1a;
-    u8 v_1b;
+    ImgFrame *f;
+    u8 *to;
+    u8 *from;
+    u8 *row;
+    i16 x;
+    i16 i;
+    i16 cell;
+    i16 y;
+    u8 count;
 
-    v_6 = &a_a->frame[0];
-    v_1b = v_6->w;
-    v_a = (u8 *)a_a + v_6->bits + 4;
-    v_e = v_a + g_0cee * v_6->f_04;
-    v_a += a_e * v_6->f_04;
-    for (v_18 = 0; v_18 < a_6->count; v_18++) {
-        v_6 = &a_6->frame[v_18];
-        for (v_1a = 0; v_1a < v_6->h; v_1a++) {
-            v_12 = (u8 *)a_6 + v_6->bits + v_1a * v_6->f_04 + 4;
-            for (v_14 = 0; v_14 < v_6->w; v_14++) {
-                for (v_16 = 0; v_16 < v_1b; v_16++) {
-                    if (v_12[v_14] == v_e[v_16])
-                        v_12[v_14] = v_a[v_16];
+    f = &colours->frame[0];
+    count = f->w;
+    to = (u8 *)colours + f->bits + 4;
+    from = to + g_ownColour * f->pitch;
+    to += colour * f->pitch;
+    for (cell = 0; cell < img->count; cell++) {
+        f = &img->frame[cell];
+        for (y = 0; y < f->h; y++) {
+            row = (u8 *)img + f->bits + y * f->pitch + 4;
+            for (x = 0; x < f->w; x++) {
+                for (i = 0; i < count; i++) {
+                    if (row[x] == from[i])
+                        row[x] = to[i];
                 }
             }
         }
     }
-    g_0cee = a_e;
+    g_ownColour = colour;
 }

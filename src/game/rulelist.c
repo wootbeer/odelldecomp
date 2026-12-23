@@ -2,181 +2,181 @@
 
 
 /* 3:025c */
-i16 sub_3_025c(void)
+i16 Rulers_Load(void)
 {
-    i16 v_4;
-    i16 v_6;
-    OFSTRUCT v_8e;
+    i16 file;
+    i16 got;
+    OFSTRUCT of;
 
-    if ((g_0d40 = GlobalAlloc(66, 600)) == 0)
+    if ((g_rulersMem = GlobalAlloc(66, 600)) == 0)
         return 0;
-    g_0d3c = GlobalLock(g_0d40);
-    if (OpenFile("RULE.LST", &v_8e, 0x4000) >= 0) {
-        v_4 = OpenFile("RULE.LST", &v_8e, 32);
-        if (v_4 != 0) {
-            v_6 = _lread(v_4, g_0d3c, 600);
-            _lclose(v_4);
+    g_rulers = GlobalLock(g_rulersMem);
+    if (OpenFile("RULE.LST", &of, 0x4000) >= 0) {
+        file = OpenFile("RULE.LST", &of, 32);
+        if (file != 0) {
+            got = _lread(file, g_rulers, 600);
+            _lclose(file);
         }
     }
     return 1;
 }
 
 /* 3:02e7 */
-void sub_3_02e7(void)
+void Rulers_Clear(void)
 {
-    i16 v_4;
+    i16 i;
 
-    for (v_4 = 0; v_4 < 600; v_4++)
-        g_0d3c[v_4] = 0;
+    for (i = 0; i < 600; i++)
+        g_rulers[i] = 0;
 }
 
 /* 3:0315 */
-i16 sub_3_0315(void)
+i16 Rulers_Unload(void)
 {
-    GlobalUnlock(g_0d40);
-    return GlobalFree(g_0d40) == 0;
+    GlobalUnlock(g_rulersMem);
+    return GlobalFree(g_rulersMem) == 0;
 }
 
 /* 3:0342 */
-void sub_3_0342(i16 a_6, i16 a_8)
+void Rulers_FillListbox(i16 dlg, i16 list)
 {
-    char *v_6;
-    i16 v_8;
+    char *entry;
+    i16 i;
 
-    v_6 = g_0d3c;
-    v_6 = v_6 + a_8 * 10 * sizeof(RulerEntry);
-    for (v_8 = 0; v_8 < 10; v_8++) {
-        if (*v_6 != 0)
-            SendDlgItemMessage(a_6, 0x3ee, LB_ADDSTRING, 0, v_6);
-        v_6 = v_6 + sizeof(RulerEntry);
+    entry = g_rulers;
+    entry = entry + list * 10 * sizeof(RulerEntry);
+    for (i = 0; i < 10; i++) {
+        if (*entry != 0)
+            SendDlgItemMessage(dlg, 0x3ee, LB_ADDSTRING, 0, entry);
+        entry = entry + sizeof(RulerEntry);
     }
 }
 
 /* 3:03b1 */
-void sub_3_03b1(i16 a_6, i16 a_8)
+void Rulers_ReadListbox(i16 dlg, i16 list)
 {
-    char *v_6;
-    i16 v_8;
-    i16 v_a;
-    i16 v_c;
+    char *entry;
+    i16 i;
+    i16 j;
+    i16 count;
 
-    v_6 = g_0d3c;
-    v_6 = v_6 + a_8 * 10 * sizeof(RulerEntry);
-    v_c = (i16)SendDlgItemMessage(a_6, 0x3ee, LB_GETCOUNT, 0, 0);
-    for (v_8 = 0; v_8 < 10; v_8++) {
-        if (v_8 < v_c)
-            SendDlgItemMessage(a_6, 0x3ee, LB_GETTEXT, v_8, v_6);
+    entry = g_rulers;
+    entry = entry + list * 10 * sizeof(RulerEntry);
+    count = (i16)SendDlgItemMessage(dlg, 0x3ee, LB_GETCOUNT, 0, 0);
+    for (i = 0; i < 10; i++) {
+        if (i < count)
+            SendDlgItemMessage(dlg, 0x3ee, LB_GETTEXT, i, entry);
         else {
-            for (v_a = 0; v_a < sizeof(RulerEntry); v_a++)
-                v_6[v_a] = 0;
+            for (j = 0; j < sizeof(RulerEntry); j++)
+                entry[j] = 0;
         }
-        v_6 = v_6 + sizeof(RulerEntry);
+        entry = entry + sizeof(RulerEntry);
     }
 }
 
 /* 3:0450 */
-i16 sub_3_0450(DWORD a_6, i16 a_a)
+i16 Rulers_IsHighScore(DWORD score, i16 list)
 {
-    char *v_6;
-    i16 v_8;
-    i16 v_a;
+    char *entry;
+    i16 found;
+    i16 place;
 
-    v_6 = g_0d3c;
-    v_8 = 0;
-    v_a = 0;
-    v_6 = v_6 + a_a * 10 * sizeof(RulerEntry);
+    entry = g_rulers;
+    found = 0;
+    place = 0;
+    entry = entry + list * 10 * sizeof(RulerEntry);
     do {
-        if (*v_6 == 0)
-            v_8 = 1;
+        if (*entry == 0)
+            found = 1;
         else {
-            v_6 = v_6 + 16;
-            if (*(DWORD *)v_6 <= a_6)
-                v_8 = 1;
+            entry = entry + 16;
+            if (*(DWORD *)entry <= score)
+                found = 1;
             else {
-                v_6 = v_6 + sizeof(DWORD);
-                v_a++;
+                entry = entry + sizeof(DWORD);
+                place++;
             }
         }
-    } while (v_8 == 0 && v_a < 10);
-    return v_8;
+    } while (found == 0 && place < 10);
+    return found;
 }
 
 /* 3:04de */
-void sub_3_04de(DWORD a_6, i16 a_a, char *a_c)
+void Rulers_SaveScore(DWORD score, i16 list, char *name)
 {
-    i16 v_4;
-    i16 v_6;
-    OFSTRUCT v_8e;
+    i16 file;
+    i16 got;
+    OFSTRUCT of;
 
-    if (OpenFile("RULE.LST", &v_8e, 0x4000) >= 0) {
-        v_4 = OpenFile("RULE.LST", &v_8e, 34);
-        if (v_4 != 0) {
-            v_6 = _lread(v_4, g_0d3c, 600);
-            _llseek(v_4, 0, 0);
+    if (OpenFile("RULE.LST", &of, 0x4000) >= 0) {
+        file = OpenFile("RULE.LST", &of, 34);
+        if (file != 0) {
+            got = _lread(file, g_rulers, 600);
+            _llseek(file, 0, 0);
         }
     } else
-        v_4 = OpenFile("RULE.LST", &v_8e, 0x1022);
-    if (v_4 != 0 && v_8e.nErrCode == 0 && sub_3_062e(a_6, a_a, a_c) != 0)
-        v_6 = _lwrite(v_4, g_0d3c, 600);
-    _lclose(v_4);
+        file = OpenFile("RULE.LST", &of, 0x1022);
+    if (file != 0 && of.nErrCode == 0 && Rulers_Insert(score, list, name) != 0)
+        got = _lwrite(file, g_rulers, 600);
+    _lclose(file);
 }
 
 /* 3:0597 */
-void sub_3_0597(void)
+void Rulers_Save(void)
 {
-    i16 v_4;
-    OFSTRUCT v_8c;
+    i16 file;
+    OFSTRUCT of;
 
-    if (OpenFile("RULE.LST", &v_8c, OF_EXIST) >= 0)
-        v_4 = OpenFile("RULE.LST", &v_8c, 0x21);
+    if (OpenFile("RULE.LST", &of, OF_EXIST) >= 0)
+        file = OpenFile("RULE.LST", &of, 0x21);
     else
-        v_4 = OpenFile("RULE.LST", &v_8c, 0x1021);
-    if (v_4 != 0 && v_8c.nErrCode == 0)
-        _lwrite(v_4, g_0d3c, 600);
-    _lclose(v_4);
+        file = OpenFile("RULE.LST", &of, 0x1021);
+    if (file != 0 && of.nErrCode == 0)
+        _lwrite(file, g_rulers, 600);
+    _lclose(file);
 }
 
 /* 3:060a */
-char *sub_3_060a(i16 a_6)
+char *Rulers_GetList(i16 list)
 {
-    return g_0d3c + a_6 * 10 * sizeof(RulerEntry);
+    return g_rulers + list * 10 * sizeof(RulerEntry);
 }
 
 /* 3:062e */
-i16 sub_3_062e(DWORD a_6, i16 a_a, char *a_c)
+i16 Rulers_Insert(DWORD score, i16 list, char *name)
 {
-    char *v_6;
-    i16 v_8;
-    i16 v_a;
-    i16 v_c;
-    i16 v_e;
+    char *entry;
+    i16 found;
+    i16 place;
+    i16 i;
+    i16 j;
 
-    v_6 = g_0d3c;
-    v_8 = 0;
-    v_a = 0;
-    v_6 = v_6 + a_a * 10 * sizeof(RulerEntry);
+    entry = g_rulers;
+    found = 0;
+    place = 0;
+    entry = entry + list * 10 * sizeof(RulerEntry);
     do {
-        if (*v_6 == 0)
-            v_8 = 1;
+        if (*entry == 0)
+            found = 1;
         else {
-            v_6 = v_6 + 16;
-            if (*(DWORD *)v_6 <= a_6) {
-                v_8 = 1;
-                v_6 = v_6 - 16;
+            entry = entry + 16;
+            if (*(DWORD *)entry <= score) {
+                found = 1;
+                entry = entry - 16;
             } else {
-                v_6 = v_6 + sizeof(DWORD);
-                v_a++;
+                entry = entry + sizeof(DWORD);
+                place++;
             }
         }
-    } while (v_8 == 0 && v_a < 10);
-    if (v_8 != 0) {
-        for (v_c = 10 - v_a - 1; v_c > 0; v_c--) {
-            for (v_e = 0; v_e < 20; v_e++)
-                v_6[v_c * sizeof(RulerEntry) + v_e] = v_6[(v_c - 1) * sizeof(RulerEntry) + v_e];
+    } while (found == 0 && place < 10);
+    if (found != 0) {
+        for (i = 10 - place - 1; i > 0; i--) {
+            for (j = 0; j < 20; j++)
+                entry[i * sizeof(RulerEntry) + j] = entry[(i - 1) * sizeof(RulerEntry) + j];
         }
-        lstrcpy(v_6, a_c);
-        v_6 = v_6 + 16;
-        *(DWORD *)v_6 = a_6;
+        lstrcpy(entry, name);
+        entry = entry + 16;
+        *(DWORD *)entry = score;
     }
-    return v_8;
+    return found;
 }

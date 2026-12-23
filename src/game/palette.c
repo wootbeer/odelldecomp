@@ -1,63 +1,63 @@
 #include "odell.h"
 
-u16 g_0094 = 0;
+u16 g_palette = 0;
 
 /* 2:0acc */
-i16 Pal_Load(i16 a_6, i16 a_8, i16 a_a)
+i16 Pal_Load(i16 id, i16 unused, i16 dc)
 {
-    void *v_6;
-    u16 v_8;
-    i16 v_a;
-    i16 v_c;
-    i16 v_e;
-    void *v_12;
-    i16 v_14;
+    void *riff;
+    u16 i;
+    i16 found;
+    i16 res;
+    i16 mem;
+    void *log;
+    i16 palette;
 
-    v_a = FindResource(g_0d06, MAKEINTRESOURCE(133), "PALETTE");
-    if (v_a == 0) {
+    found = FindResource(g_instance, MAKEINTRESOURCE(133), "PALETTE");
+    if (found == 0) {
         L_0af5:
         return 0;
     }
-    v_c = LoadResource(g_0d06, v_a);
-    if (v_c == 0)
+    res = LoadResource(g_instance, found);
+    if (res == 0)
         goto L_0af5;
-    v_6 = LockResource(v_c);
-    v_e = GlobalAlloc(2, (i32)(u16)((*(i16 *)((char *)v_6 + 22) + 1 << 2) + 8));
-    if (v_e == 0) {
-        FreeResource(v_c);
+    riff = LockResource(res);
+    mem = GlobalAlloc(2, (i32)(u16)((*(i16 *)((char *)riff + 22) + 1 << 2) + 8));
+    if (mem == 0) {
+        FreeResource(res);
         return 0;
     }
-    v_12 = GlobalLock(v_e);
-    *(i16 *)v_12 = 768;
-    *(i16 *)((char *)v_12 + 2) = *(i16 *)((char *)v_6 + 22);
-    for (v_8 = 0; *(i16 *)((char *)v_6 + 22) > v_8; v_8++) {
-        *(char *)((char *)v_12 + 4 + v_8 * 4) = *(char *)((char *)v_6 + 24 + v_8 * 4);
-        *(char *)((char *)v_12 + 5 + v_8 * 4) = *(char *)((char *)v_6 + 25 + v_8 * 4);
-        *(char *)((char *)v_12 + 6 + v_8 * 4) = *(char *)((char *)v_6 + 26 + v_8 * 4);
-        *(char *)((char *)v_12 + 7 + v_8 * 4) = 0;
+    log = GlobalLock(mem);
+    *(i16 *)log = 768;
+    *(i16 *)((char *)log + 2) = *(i16 *)((char *)riff + 22);
+    for (i = 0; *(i16 *)((char *)riff + 22) > i; i++) {
+        *(char *)((char *)log + 4 + i * 4) = *(char *)((char *)riff + 24 + i * 4);
+        *(char *)((char *)log + 5 + i * 4) = *(char *)((char *)riff + 25 + i * 4);
+        *(char *)((char *)log + 6 + i * 4) = *(char *)((char *)riff + 26 + i * 4);
+        *(char *)((char *)log + 7 + i * 4) = 0;
     }
-    FreeResource(v_c);
-    v_14 = CreatePalette(v_12);
-    UnrealizeObject(v_14);
-    if (g_0094 != 0) {
-        SelectPalette(a_a, v_14, 0);
-        DeleteObject(g_0094);
+    FreeResource(res);
+    palette = CreatePalette(log);
+    UnrealizeObject(palette);
+    if (g_palette != 0) {
+        SelectPalette(dc, palette, 0);
+        DeleteObject(g_palette);
     } else
-        g_0d08 = SelectPalette(a_a, v_14, 0);
-    RealizePalette(a_a);
-    g_0094 = v_14;
-    GlobalUnlock(v_e);
-    GlobalFree(v_e);
+        g_oldPalette = SelectPalette(dc, palette, 0);
+    RealizePalette(dc);
+    g_palette = palette;
+    GlobalUnlock(mem);
+    GlobalFree(mem);
     return 1;
 }
 
 /* 2:0c5a */
-i16 Pal_Free(i16 a_6)
+i16 Pal_Free(i16 dc)
 {
-    if (g_0094 != 0) {
-        SelectPalette(a_6, g_0d08, 0);
-        DeleteObject(g_0094);
-        g_0094 = 0;
+    if (g_palette != 0) {
+        SelectPalette(dc, g_oldPalette, 0);
+        DeleteObject(g_palette);
+        g_palette = 0;
         return 1;
     }
     return 0;

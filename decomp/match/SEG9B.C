@@ -1,114 +1,114 @@
 #include "ODELL.H"
 
-RECT g_3fc2[49];
-RECT g_414a[1];
-RECT g_4152[50];
-unsigned g_42e2;
-unsigned g_42e4;
+RECT g_merged[49];
+RECT g_unused_414a[1];
+RECT g_dirty[50];
+unsigned g_mergedCount;
+unsigned g_dirtyCount;
 
 /* 9:0ce6 */
-void far sub_9_0ce6(void)
+void far Dirty_Reset(void)
 {
-    g_42e4 = 0;
-    g_42e2 = 0;
+    g_dirtyCount = 0;
+    g_mergedCount = 0;
 }
 
 /* 9:0d00 */
-void far sub_9_0d00(Dib far *a_6, Image far *a_a)
+void far Dirty_Restore(Dib far *dib, Image far *backdrop)
 {
-    unsigned v_4;
-    int v_6;
-    int v_8;
-    int v_a;
-    int v_c;
+    unsigned i;
+    int x;
+    int y;
+    int h;
+    int w;
 
-    for (v_4 = 0; v_4 < g_42e2; v_4++) {
-        v_6 = g_3fc2[v_4].left;
-        v_8 = g_3fc2[v_4].top;
-        v_a = g_3fc2[v_4].bottom - v_8 + 1;
-        v_c = g_3fc2[v_4].right - v_6 + 1;
-        if (v_6 + v_c >= 512)
-            v_c = 512 - v_6;
-        if (g_0cac == 1) {
-            if (v_8 + v_a >= 342)
-                v_a = 342 - v_8;
-        } else if (v_8 + v_a >= 320)
-            v_a = 320 - v_8;
-        sub_2_0e19(a_6, a_a, 0, v_6, v_8, v_c, v_a, v_6, v_8, -1, 0);
+    for (i = 0; i < g_mergedCount; i++) {
+        x = g_merged[i].left;
+        y = g_merged[i].top;
+        h = g_merged[i].bottom - y + 1;
+        w = g_merged[i].right - x + 1;
+        if (x + w >= 512)
+            w = 512 - x;
+        if (g_mode == 1) {
+            if (y + h >= 342)
+                h = 342 - y;
+        } else if (y + h >= 320)
+            h = 320 - y;
+        Img_Draw(dib, backdrop, 0, x, y, w, h, x, y, -1, 0);
     }
-    g_42e4 = 0;
+    g_dirtyCount = 0;
 }
 
 /* 9:0ddc */
-void far sub_9_0ddc(Dib far *a_6, Image far *a_a)
+void far Dirty_RestoreNew(Dib far *dib, Image far *backdrop)
 {
-    unsigned v_4;
-    int v_6;
-    int v_8;
-    int v_a;
-    int v_c;
+    unsigned i;
+    int x;
+    int y;
+    int h;
+    int w;
 
-    for (v_4 = 0; v_4 < g_42e4; v_4++) {
-        v_6 = g_4152[v_4].left;
-        v_8 = g_4152[v_4].top;
-        v_a = g_4152[v_4].bottom - v_8 + 1;
-        v_c = g_4152[v_4].right - v_6 + 1;
-        if (v_6 + v_c >= 512)
-            v_c = 512 - v_6;
-        if (g_0cac == 1) {
-            if (v_8 + v_a >= 342)
-                v_a = 342 - v_8;
-        } else if (v_8 + v_a >= 320)
-            v_a = 320 - v_8;
-        sub_2_0e19(a_6, a_a, 0, v_6, v_8, v_c, v_a, v_6, v_8, -1, 0);
+    for (i = 0; i < g_dirtyCount; i++) {
+        x = g_dirty[i].left;
+        y = g_dirty[i].top;
+        h = g_dirty[i].bottom - y + 1;
+        w = g_dirty[i].right - x + 1;
+        if (x + w >= 512)
+            w = 512 - x;
+        if (g_mode == 1) {
+            if (y + h >= 342)
+                h = 342 - y;
+        } else if (y + h >= 320)
+            h = 320 - y;
+        Img_Draw(dib, backdrop, 0, x, y, w, h, x, y, -1, 0);
     }
 }
 
 /* 9:0eb2 */
-void far sub_9_0eb2(RECT a_6)
+void far Dirty_Add(RECT rect)
 {
-    g_4152[g_42e4] = a_6;
-    if (a_6.bottom > a_6.top && a_6.right > a_6.left)
-        g_42e4++;
+    g_dirty[g_dirtyCount] = rect;
+    if (rect.bottom > rect.top && rect.right > rect.left)
+        g_dirtyCount++;
 }
 
 /* 9:0eec */
-void far sub_9_0eec(void)
+void far Dirty_Merge(void)
 {
-    RECT v_a;
-    int v_c;
-    int v_e;
+    RECT common;
+    int i;
+    int merged;
 
-    g_42e2 = 0;
-    for (; g_42e4 != 0; g_42e4--) {
-        v_e = 0;
-        for (v_c = g_42e4 - 2; v_c > 0; v_c--) {
-            if (IntersectRect(&v_a, &g_4152[v_c], &g_4152[g_42e4 - 1]) != 0) {
-                UnionRect(&g_4152[v_c], &g_4152[v_c], &g_4152[g_42e4 - 1]);
-                v_e = 1;
+    g_mergedCount = 0;
+    for (; g_dirtyCount != 0; g_dirtyCount--) {
+        merged = 0;
+        for (i = g_dirtyCount - 2; i > 0; i--) {
+            if (IntersectRect(&common, &g_dirty[i], &g_dirty[g_dirtyCount - 1]) != 0) {
+                UnionRect(&g_dirty[i], &g_dirty[i], &g_dirty[g_dirtyCount - 1]);
+                merged = 1;
                 break;
             }
         }
-        if (v_e == 0) {
-            g_3fc2[g_42e2++] = g_4152[g_42e4 - 1];
+        if (merged == 0) {
+            g_merged[g_mergedCount++] = g_dirty[g_dirtyCount - 1];
         }
     }
 }
 
 /* 9:0fb0 */
-void far sub_9_0fb0(int a_6, Dib far *a_8)
+void far Dirty_Show(int dc, Dib far *dib)
 {
-    unsigned v_4;
-    int v_6;
-    int v_8;
-    int v_a;
-    int v_c;
+    unsigned i;
+    int x;
+    int y;
+    int h;
+    int w;
 
-    for (v_4 = 0; v_4 < g_42e2; v_4++) {
-        v_6 = g_3fc2[v_4].left;
-        v_8 = g_3fc2[v_4].top;
-        v_a = g_3fc2[v_4].bottom - v_8 + 1;
-        v_c = g_3fc2[v_4].right - v_6 + 1;
-        Dib_Show(a_6, a_8, v_6, v_8, v_6, v_8, v_c, v_a);
+    for (i = 0; i < g_mergedCount; i++) {
+        x = g_merged[i].left;
+        y = g_merged[i].top;
+        h = g_merged[i].bottom - y + 1;
+        w = g_merged[i].right - x + 1;
+        Dib_Show(dc, dib, x, y, x, y, w, h);
     }
 }

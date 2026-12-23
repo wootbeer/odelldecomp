@@ -1,34 +1,34 @@
 #include "odell.h"
 
-i32 g_0330 = 0;
+i32 g_musicPosition = 0;
 
 /* 5:0c44 */
-void sub_5_0c44(void)
+void Sound_Stop(void)
 {
-    if (g_0ea6 != 0) {
+    if (g_sound != 0) {
         sndPlaySound(NULL, 0);
-        GlobalUnlock(g_0ea6);
-        FreeResource(g_0ea6);
-        g_0ea6 = 0;
+        GlobalUnlock(g_sound);
+        FreeResource(g_sound);
+        g_sound = 0;
     }
 }
 
 /* 5:0c7b */
-void Sound_Play(i16 a_6)
+void Sound_Play(i16 id)
 {
-    void *v_6;
+    void *wave;
 
-    if (g_0cf6 != 0) {
-        if (g_0ea6 != 0) {
+    if (g_soundOn != 0) {
+        if (g_sound != 0) {
             sndPlaySound(NULL, 0);
-            GlobalUnlock(g_0ea6);
-            FreeResource(g_0ea6);
-            g_0ea6 = 0;
+            GlobalUnlock(g_sound);
+            FreeResource(g_sound);
+            g_sound = 0;
         }
-        g_0ea6 = LoadResource(g_0d06, FindResource(g_0d06, MAKEINTRESOURCE(a_6), "SOUND"));
-        if (g_0ea6 != 0) {
-            v_6 = LockResource(g_0ea6);
-            sndPlaySound(v_6, 5);
+        g_sound = LoadResource(g_instance, FindResource(g_instance, MAKEINTRESOURCE(id), "SOUND"));
+        if (g_sound != 0) {
+            wave = LockResource(g_sound);
+            sndPlaySound(wave, 5);
         }
     }
 }
@@ -36,8 +36,8 @@ void Sound_Play(i16 a_6)
 /* 5:0cfa */
 i16 Music_Pump(void)
 {
-    if (g_0cf8 != 0 && g_0ea8 == 0) {
-        if (g_0cac != 5)
+    if (g_musicOn != 0 && g_musicPlaying == 0) {
+        if (g_mode != 5)
             Music_Start();
         return 1;
     } else
@@ -47,102 +47,102 @@ i16 Music_Pump(void)
 /* 5:0d2d */
 void Music_Init(void)
 {
-    g_0cf8 = 1;
-    g_0ea8 = 0;
-    g_0eaa = 4;
-    g_0330 = 0;
-    g_0ea6 = 0;
+    g_musicOn = 1;
+    g_musicPlaying = 0;
+    g_tune = 4;
+    g_musicPosition = 0;
+    g_sound = 0;
 }
 
 /* 5:0d5b */
 void Music_Stop(void)
 {
-    i32 v_6;
-    MCI_STATUS_PARMS v_16;
+    i32 err;
+    MCI_STATUS_PARMS status;
 
-    if (g_0ea8 != 0) {
-        v_16.dwItem = MCI_STATUS_POSITION;
-        v_6 = mciSendCommand(g_0eb7, MCI_STATUS, MCI_STATUS_ITEM, &v_16);
-        g_0330 = v_16.dwReturn;
-        sub_5_0f90();
-        g_0ea8 = 0;
+    if (g_musicPlaying != 0) {
+        status.dwItem = MCI_STATUS_POSITION;
+        err = mciSendCommand(g_musicDevice, MCI_STATUS, MCI_STATUS_ITEM, &status);
+        g_musicPosition = status.dwReturn;
+        Music_Close();
+        g_musicPlaying = 0;
     }
 }
 
 /* 5:0db0 */
 void Music_Start(void)
 {
-    if (g_0ea8 == 0 && g_0cf8 != 0) {
-        sub_5_0e1a(g_hwnd, g_0eaa);
-        g_0ea8 = 1;
+    if (g_musicPlaying == 0 && g_musicOn != 0) {
+        Music_Open(g_hwnd, g_tune);
+        g_musicPlaying = 1;
     }
 }
 
 /* 5:0de2 */
-void Music_Select(i16 a_6)
+void Music_Select(i16 tune)
 {
     Music_Stop();
-    g_0330 = 0;
-    if (a_6 < 0)
-        g_0eaa = rand() % 8;
+    g_musicPosition = 0;
+    if (tune < 0)
+        g_tune = rand() % 8;
     else
-        g_0eaa = *(char *)&a_6;
+        g_tune = *(char *)&tune;
 }
 
 /* 5:0e1a */
-i32 sub_5_0e1a(u16 a_6, u8 a_8)
+i32 Music_Open(u16 hwnd, u8 tune)
 {
-    i32 v_6;
-    MCI_OPEN_PARMS v_1a;
-    MCI_STATUS_PARMS v_2a;
-    char v_3e[20];
+    i32 err;
+    MCI_OPEN_PARMS opening;
+    MCI_STATUS_PARMS status;
+    char name[20];
 
-    if (g_0cf8 != 0) {
-        v_1a.dwCallback = (DWORD)a_6;
-        v_1a.lpstrDeviceType = "sequencer";
-        LoadString(g_0d06, a_8 + 1, v_3e, 20);
-        v_1a.lpstrElementName = v_3e;
-        v_6 = mciSendCommand(0, MCI_OPEN, MCI_OPEN_TYPE | MCI_OPEN_ELEMENT | 2, &v_1a);
-        if (v_6 != 0)
-            return v_6;
-        g_0eb7 = v_1a.wDeviceID;
-        v_2a.dwItem = 0x4003;
-        v_6 = mciSendCommand(g_0eb7, MCI_STATUS, MCI_STATUS_ITEM, &v_2a);
-        if (v_6 != 0)
+    if (g_musicOn != 0) {
+        opening.dwCallback = (DWORD)hwnd;
+        opening.lpstrDeviceType = "sequencer";
+        LoadString(g_instance, tune + 1, name, 20);
+        opening.lpstrElementName = name;
+        err = mciSendCommand(0, MCI_OPEN, MCI_OPEN_TYPE | MCI_OPEN_ELEMENT | 2, &opening);
+        if (err != 0)
+            return err;
+        g_musicDevice = opening.wDeviceID;
+        status.dwItem = 0x4003;
+        err = mciSendCommand(g_musicDevice, MCI_STATUS, MCI_STATUS_ITEM, &status);
+        if (err != 0)
             return 0;
-        if (LOWORD(v_2a.dwReturn) != 0xffff)
+        if (LOWORD(status.dwReturn) != 0xffff)
             return 0;
-        g_0eab.dwCallback = (DWORD)a_6;
-        g_0eab.dwFrom = g_0330;
-        g_0eab.dwTo = 0;
-        v_6 = mciSendCommand(g_0eb7, MCI_PLAY, MCI_NOTIFY | MCI_FROM, &g_0eab);
-        if (v_6 != 0) {
-            mciSendCommand(g_0eb7, MCI_CLOSE, 0, 0);
-            return v_6;
+        g_musicPlay.dwCallback = (DWORD)hwnd;
+        g_musicPlay.dwFrom = g_musicPosition;
+        g_musicPlay.dwTo = 0;
+        err = mciSendCommand(g_musicDevice, MCI_PLAY, MCI_NOTIFY | MCI_FROM, &g_musicPlay);
+        if (err != 0) {
+            mciSendCommand(g_musicDevice, MCI_CLOSE, 0, 0);
+            return err;
         }
     }
     return 0;
 }
 
 /* 5:0f2c */
-i32 sub_5_0f2c(void)
+i32 Music_Repeat(void)
 {
-    i32 v_6;
+    i32 err;
 
-    g_0eab.dwFrom = 0;
-    g_0eab.dwTo = 0;
-    v_6 = mciSendCommand(g_0eb7, 0x806, 5, &g_0eab);
-    if (v_6 != 0)
-        mciSendCommand(g_0eb7, 0x804, 0, 0);
-    return v_6;
+    g_musicPlay.dwFrom = 0;
+    g_musicPlay.dwTo = 0;
+    err = mciSendCommand(g_musicDevice, 0x806, 5, &g_musicPlay);
+    if (err != 0)
+        mciSendCommand(g_musicDevice, 0x804, 0, 0);
+    return err;
 }
 
 /* 5:0f90 */
-i32 sub_5_0f90(void)
+i32 Music_Close(void)
 {
-    i32 v_6;
+    i32 err;
 
-    v_6 = mciSendCommand(g_0eb7, MCI_STOP, MCI_WAIT, 0);
-    v_6 = mciSendCommand(g_0eb7, MCI_CLOSE, MCI_WAIT, 0);
-    return v_6;
+    err = mciSendCommand(g_musicDevice, MCI_STOP, MCI_WAIT, 0);
+    err = mciSendCommand(g_musicDevice, MCI_CLOSE, MCI_WAIT, 0);
+    return err;
 }

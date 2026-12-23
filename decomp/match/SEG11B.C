@@ -1,65 +1,65 @@
 #include "ODELL.H"
 
 /* 11:1500 */
-int far sub_11_1500(Dib far *a_6, Sprite far *a_a)
+int far Sprite_Draw(Dib far *dib, Sprite far *sprite)
 {
-    ImgFrame far *v_6;
-    char huge *v_a;
-    unsigned char far *v_e;
-    int v_10;
-    int v_12;
-    int v_14;
-    int v_16;
-    int v_18;
-    int v_1a;
-    int v_1c;
+    ImgFrame far *f;
+    char huge *src;
+    unsigned char far *dst;
+    int row;
+    int h;
+    int w;
+    int srcX;
+    int srcY;
+    int x;
+    int y;
 
-    v_6 = &a_a->f_3c->frame[a_a->cur.f_00];
-    v_a = (char huge *)a_a->f_3c + v_6->bits;
-    v_14 = v_6->w;
-    v_12 = v_6->h;
-    v_1a = a_a->cur.rect.left;
-    v_1c = a_a->cur.rect.top;
-    if (v_1c >= 320 || v_1c + v_12 < 0 || (long)v_1a >= a_6->bmi.biWidth || v_1a + v_14 < 0) {
+    f = &sprite->image->frame[sprite->cur.cell];
+    src = (char huge *)sprite->image + f->bits;
+    w = f->w;
+    h = f->h;
+    x = sprite->cur.rect.left;
+    y = sprite->cur.rect.top;
+    if (y >= 320 || y + h < 0 || (long)x >= dib->bmi.biWidth || x + w < 0) {
         return 0;
     }
-    v_18 = 0;
-    v_16 = 0;
-    if (v_1a < 0) {
-        v_14 += v_1a;
-        if (v_14 < 0)
+    srcY = 0;
+    srcX = 0;
+    if (x < 0) {
+        w += x;
+        if (w < 0)
             return 0;
-        if (a_a->flip == 0)
-            v_16 -= v_1a;
-        v_1a = 0;
+        if (sprite->flip == 0)
+            srcX -= x;
+        x = 0;
     }
-    if ((long)v_1a > a_6->bmi.biWidth)
+    if ((long)x > dib->bmi.biWidth)
         return 0;
-    if ((long)(v_1a + v_14) > a_6->bmi.biWidth) {
-        if (a_a->flip != 0)
-            v_16 = v_16 + (v_14 - (LOWORD(a_6->bmi.biWidth) - v_1a));
-        v_14 = LOWORD(a_6->bmi.biWidth) - v_1a;
+    if ((long)(x + w) > dib->bmi.biWidth) {
+        if (sprite->flip != 0)
+            srcX = srcX + (w - (LOWORD(dib->bmi.biWidth) - x));
+        w = LOWORD(dib->bmi.biWidth) - x;
     }
-    if (v_1c < 0) {
-        v_12 += v_1c;
-        if (v_12 < 0)
-            v_12 = 0;
-        v_18 -= v_1c;
-        v_1c = 0;
+    if (y < 0) {
+        h += y;
+        if (h < 0)
+            h = 0;
+        srcY -= y;
+        y = 0;
     }
-    if (v_1c > 320) {
-        v_1c = 319;
-        v_12 = 0;
+    if (y > 320) {
+        y = 319;
+        h = 0;
     }
-    if (v_1c + v_12 > 320)
-        v_12 = 320 - v_1c;
-    v_10 = LOWORD(a_6->bmi.biHeight) - v_1c - v_12;
-    v_e = a_6->bits;
-    if (v_14 > 0 && v_12 > 0) {
-        if (a_a->flip != 0)
-            sub_5_110b(v_a, v_16, v_18, v_e, v_1a, v_10, v_6->f_04, a_6->bmi.biWidth, v_14, v_12, 0);
+    if (y + h > 320)
+        h = 320 - y;
+    row = LOWORD(dib->bmi.biHeight) - y - h;
+    dst = dib->bits;
+    if (w > 0 && h > 0) {
+        if (sprite->flip != 0)
+            Blit_DrawFlipped(src, srcX, srcY, dst, x, row, f->pitch, dib->bmi.biWidth, w, h, 0);
         else
-            sub_5_105c(v_a, v_16, v_18, v_e, v_1a, v_10, v_6->f_04, a_6->bmi.biWidth, v_14, v_12, 0);
+            Blit_Draw(src, srcX, srcY, dst, x, row, f->pitch, dib->bmi.biWidth, w, h, 0);
     } else
         return 0;
     return 1;

@@ -1,71 +1,71 @@
 #include "ODELL.H"
 
-int g_067c = 0;
-int g_067e = 0;
-POINT g_0680 = { 0, 0 };
-long g_42e6;
-char g_42ea[4];
-long g_42ee;
-long g_42f2;
+int g_energyShown = 0;
+int g_healthShown = 0;
+POINT g_gridShown = { 0, 0 };
+long g_scoreShown;
+char g_unused_42ea[4];
+long g_unread_42ee;
+long g_unread_42f2;
 
 /* 9:1032 */
-void far Status_Draw(int a_6, int a_8)
+void far Status_Draw(int dc, int whole)
 {
-    int v_4;
-    int v_6;
-    int v_8;
-    RECT v_10;
-    RECT v_18;
-    int v_1a;
-    int v_1c;
-    int v_1e;
-    POINT v_22;
-    int v_24;
-    int v_26;
-    int v_28;
-    int v_2a;
-    int v_2c;
-    long v_30;
-    long v_34;
-    long v_38;
-    int v_3a;
-    unsigned v_3c;
-    int v_3e;
-    int v_40;
-    char v_86[70];
-    char v_cc[70];
-    char v_112[70];
-    char v_158[70];
+    int i;
+    int x;
+    int cell;
+    RECT rect;
+    RECT bar;
+    int energy;
+    int health;
+    int len;
+    POINT at;
+    int brush;
+    int backBrush;
+    int oldPen;
+    int oldFont;
+    int icon;
+    long colour;
+    long oldText;
+    long oldBack;
+    int n;
+    unsigned iconId;
+    int message;
+    int exclaimId;
+    char word[70];
+    char line[70];
+    char exclaim[70];
+    char text[70];
 
-    v_3e = 0x53f;
-    v_40 = 0x515;
-    v_34 = SetTextColor(a_6, 0);
-    v_38 = SetBkColor(a_6, 0x100000b);
-    v_26 = CreateSolidBrush(0x100000b);
-    v_1a = (int)((g_fish->energy + 333) / 333);
-    v_1c = (g_fish->health + 266) / 266;
-    v_22.y = (unsigned)g_fish->screen / 3;
-    v_22.x = (unsigned)g_fish->screen % 3;
-    if (v_1a < 0)
-        v_1a = 0;
-    if (v_1a > 30)
-        v_1a = 30;
-    if (v_1c < 0)
-        v_1c = 0;
-    if (v_1c > 30)
-        v_1c = 30;
+    message = 0x53f;
+    exclaimId = 0x515;
+    oldText = SetTextColor(dc, 0);
+    oldBack = SetBkColor(dc, 0x100000b);
+    backBrush = CreateSolidBrush(0x100000b);
+    energy = (int)((g_fish->energy + 333) / 333);
+    health = (g_fish->health + 266) / 266;
+    at.y = (unsigned)g_fish->screen / 3;
+    at.x = (unsigned)g_fish->screen % 3;
+    if (energy < 0)
+        energy = 0;
+    if (energy > 30)
+        energy = 30;
+    if (health < 0)
+        health = 0;
+    if (health > 30)
+        health = 30;
     if (!(g_fish->state & 256))
-        g_0cbe += (long)(v_1a + v_1c >> 4);
-    if (g_0560 > 100) {
-        g_0560 -= 100;
-        v_3a = g_0560 - 1;
-        switch (g_0560) {
+        g_score += (long)(energy + health >> 4);
+    if (g_biteResult > 100) {
+        g_biteResult -= 100;
+        n = g_biteResult - 1;
+        switch (g_biteResult) {
         case 1:
-            v_40 = 0x52a;
-            v_3e = 0x55c;
-            v_3a = rand() % 5;
+            exclaimId = 0x52a;
+            message = 0x55c;
+            n = rand() % 5;
             Sound_Play(311);
-            g_0cbe += 0x3e8;
+            g_score += 0x3e8;
             break;
         case 2:
         case 3:
@@ -73,279 +73,279 @@ void far Status_Draw(int a_6, int a_8)
             break;
         case 4:
             Sound_Play(304);
-            g_0cbe -= 250;
+            g_score -= 250;
             break;
         case 5:
             Sound_Play(304);
-            g_0cbe -= 500;
+            g_score -= 500;
             g_fish->health -= 200;
             break;
         case 6:
             Sound_Play(304);
-            g_0cbe -= 0x3e8;
+            g_score -= 0x3e8;
             g_fish->health -= 400;
             break;
         case 7:
             Sound_Play(304);
-            g_0cbe -= 0x7d0;
+            g_score -= 0x7d0;
             g_fish->health -= 600;
             break;
         case 8:
             Sound_Play(304);
-            g_0cbe -= 300;
+            g_score -= 300;
             break;
         case 9:
         case 10:
             Sound_Play(301);
             break;
         case 11:
-            v_40 = 0x52a;
+            exclaimId = 0x52a;
             Sound_Play(311);
-            g_0cbe += 500;
+            g_score += 500;
             g_fish->energy += 300;
             break;
         case 15:
             Sound_Play(304);
-            g_0cbe -= 500;
+            g_score -= 500;
             g_fish->energy += 300;
             break;
         case 16:
             Sound_Play(304);
-            g_0cbe -= 0x3e8;
+            g_score -= 0x3e8;
             break;
         case 17:
             Sound_Play(304);
-            g_0cbe -= 0x7d0;
+            g_score -= 0x7d0;
             g_fish->health -= 200;
             break;
         case 25:
             Sound_Play(304);
-            g_0cbe -= 250;
+            g_score -= 250;
             g_fish->health -= 200;
             break;
         case 26:
             Sound_Play(304);
-            g_0cbe -= 500;
+            g_score -= 500;
             g_fish->health -= 200;
             break;
         case 27:
             Sound_Play(304);
-            g_0cbe -= 0x3e8;
+            g_score -= 0x3e8;
             g_fish->health -= 200;
             break;
         }
-        if (g_0cf4 != 0) {
-            LoadString(g_0d06, v_40 + rand() % 20 + 1, v_112, 255);
-            LoadString(g_0d06, v_3e + v_3a, v_cc, 255);
-            LoadString(g_0d06, g_0562 + 0x44d, v_86, 255);
-            sub_9_19c3(v_158, v_cc, v_112, v_86);
-            MessageBox(g_hwnd, v_158, "", 0);
+        if (g_verbose != 0) {
+            LoadString(g_instance, exclaimId + rand() % 20 + 1, exclaim, 255);
+            LoadString(g_instance, message + n, line, 255);
+            LoadString(g_instance, g_bitten + 0x44d, word, 255);
+            Text_Fill(text, line, exclaim, word);
+            MessageBox(g_hwnd, text, "", 0);
         }
-        g_0560 = 0;
-        if (g_0cbe < 0)
-            g_0cbe = 0;
+        g_biteResult = 0;
+        if (g_score < 0)
+            g_score = 0;
     }
-    if (g_0cbe > g_0cc2)
-        g_0cbe = g_0cc2;
-    SetRect(&v_18, 0, 320, 512, 342);
-    v_28 = SelectObject(a_6, GetStockObject(7));
-    if (a_8 != 0) {
-        FillRect(a_6, &v_18, v_26);
-        MoveTo(a_6, v_18.left, v_18.top);
-        LineTo(a_6, v_18.right, v_18.top);
-        if (g_0cb2 == 1) {
-            v_3c = 107;
-            v_2c = LoadIcon(g_0d06, MAKEINTRESOURCE(v_3c));
-            DrawIcon(a_6, 125, 315, v_2c);
+    if (g_score > g_goal)
+        g_score = g_goal;
+    SetRect(&bar, 0, 320, 512, 342);
+    oldPen = SelectObject(dc, GetStockObject(7));
+    if (whole != 0) {
+        FillRect(dc, &bar, backBrush);
+        MoveTo(dc, bar.left, bar.top);
+        LineTo(dc, bar.right, bar.top);
+        if (g_dayNight == 1) {
+            iconId = 107;
+            icon = LoadIcon(g_instance, MAKEINTRESOURCE(iconId));
+            DrawIcon(dc, 125, 315, icon);
         } else {
-            v_3c = 109;
-            v_2c = LoadIcon(g_0d06, MAKEINTRESOURCE(v_3c));
-            DrawIcon(a_6, 125, 315, v_2c);
+            iconId = 109;
+            icon = LoadIcon(g_instance, MAKEINTRESOURCE(iconId));
+            DrawIcon(dc, 125, 315, icon);
         }
-        DestroyIcon(v_2c);
-        g_42e6 = -1;
-        if (g_0cb0 == 0) {
-            lstrcpy(v_cc, "Practice Game");
-            v_6 = 510 - (int)GetTextExtent(a_6, v_cc, lstrlen(v_cc));
-            TextOut(a_6, v_6, 324, v_cc, lstrlen(v_cc));
+        DestroyIcon(icon);
+        g_scoreShown = -1;
+        if (g_gameKind == 0) {
+            lstrcpy(line, "Practice Game");
+            x = 510 - (int)GetTextExtent(dc, line, lstrlen(line));
+            TextOut(dc, x, 324, line, lstrlen(line));
         }
     }
-    if (g_0cb0 != 0 && g_0cbe != g_42e6) {
-        if (g_0cbe < g_42e6) {
-            v_10.top = 321;
-            v_10.bottom = 342;
-            v_10.left = 400;
-            v_10.right = 512;
-            FillRect(a_6, &v_10, v_26);
+    if (g_gameKind != 0 && g_score != g_scoreShown) {
+        if (g_score < g_scoreShown) {
+            rect.top = 321;
+            rect.bottom = 342;
+            rect.left = 400;
+            rect.right = 512;
+            FillRect(dc, &rect, backBrush);
         }
-        g_42e6 = g_0cbe;
-        sub_9_1a90(g_42e6, v_86);
-        v_1e = strlen(v_86);
-        if ((v_1e == 1 && v_86[0] == '3') || (v_86[v_1e - 2] == '0' && v_86[v_1e - 1] == '3'))
-            v_86[v_1e - 1] = '0';
-        lstrcpy(v_cc, "Score: ");
-        v_4 = 510 - (int)GetTextExtent(a_6, v_86, lstrlen(v_86));
-        v_6 = v_4 - (int)GetTextExtent(a_6, v_cc, lstrlen(v_cc));
-        v_10.top = 323;
-        v_10.bottom = 340;
-        v_10.right = 510;
-        v_10.left = v_6;
-        TextOut(a_6, v_4, 324, v_86, lstrlen(v_86));
-        TextOut(a_6, v_6, 324, v_cc, lstrlen(v_cc));
+        g_scoreShown = g_score;
+        Text_Points(g_scoreShown, word);
+        len = strlen(word);
+        if ((len == 1 && word[0] == '3') || (word[len - 2] == '0' && word[len - 1] == '3'))
+            word[len - 1] = '0';
+        lstrcpy(line, "Score: ");
+        i = 510 - (int)GetTextExtent(dc, word, lstrlen(word));
+        x = i - (int)GetTextExtent(dc, line, lstrlen(line));
+        rect.top = 323;
+        rect.bottom = 340;
+        rect.right = 510;
+        rect.left = x;
+        TextOut(dc, i, 324, word, lstrlen(word));
+        TextOut(dc, x, 324, line, lstrlen(line));
     }
-    v_2a = SelectObject(a_6, g_0cfa);
-    if (v_1a != g_067c || a_8 != 0) {
-        if (a_8 != 0) {
-            lstrcpy(v_86, "  Energy: ");
-            v_4 = 200 - (int)GetTextExtent(a_6, v_86, lstrlen(v_86));
-            TextOut(a_6, v_4, 321, v_86, lstrlen(v_86));
+    oldFont = SelectObject(dc, g_smallFont);
+    if (energy != g_energyShown || whole != 0) {
+        if (whole != 0) {
+            lstrcpy(word, "  Energy: ");
+            i = 200 - (int)GetTextExtent(dc, word, lstrlen(word));
+            TextOut(dc, i, 321, word, lstrlen(word));
         }
-        g_067c = v_1a;
-        v_10.top = 323;
-        v_10.bottom = 330;
-        if (v_1a <= 5)
-            v_30 = 0x10000e2;
-        else if (v_1a <= 10)
-            v_30 = 0x10000cc;
+        g_energyShown = energy;
+        rect.top = 323;
+        rect.bottom = 330;
+        if (energy <= 5)
+            colour = 0x10000e2;
+        else if (energy <= 10)
+            colour = 0x10000cc;
         else
-            v_30 = 0x100009c;
-        v_24 = CreateSolidBrush(v_30);
-        for (v_4 = 0; v_4 < v_1a; v_4++) {
-            v_10.left = v_4 * 6 + 200;
-            v_10.right = v_10.left + 4;
-            FillRect(a_6, &v_10, v_24);
+            colour = 0x100009c;
+        brush = CreateSolidBrush(colour);
+        for (i = 0; i < energy; i++) {
+            rect.left = i * 6 + 200;
+            rect.right = rect.left + 4;
+            FillRect(dc, &rect, brush);
         }
-        DeleteObject(v_24);
-        v_24 = CreateSolidBrush(0x100000e);
-        for (v_4 = v_1a; v_4 < 30; v_4++) {
-            v_10.left = v_4 * 6 + 200;
-            v_10.right = v_10.left + 4;
-            FillRect(a_6, &v_10, v_24);
+        DeleteObject(brush);
+        brush = CreateSolidBrush(0x100000e);
+        for (i = energy; i < 30; i++) {
+            rect.left = i * 6 + 200;
+            rect.right = rect.left + 4;
+            FillRect(dc, &rect, brush);
         }
-        DeleteObject(v_24);
+        DeleteObject(brush);
     }
-    if (v_1c != g_067e || a_8 != 0) {
-        if (a_8 != 0) {
-            lstrcpy(v_86, "  Health: ");
-            v_4 = 200 - (int)GetTextExtent(a_6, v_86, lstrlen(v_86));
-            TextOut(a_6, v_4, 332, v_86, lstrlen(v_86));
+    if (health != g_healthShown || whole != 0) {
+        if (whole != 0) {
+            lstrcpy(word, "  Health: ");
+            i = 200 - (int)GetTextExtent(dc, word, lstrlen(word));
+            TextOut(dc, i, 332, word, lstrlen(word));
         }
-        g_067e = v_1c;
-        v_10.top = 333;
-        v_10.bottom = 340;
-        if (v_1c <= 5)
-            v_30 = 0x10000e2;
-        else if (v_1c <= 10)
-            v_30 = 0x10000cc;
+        g_healthShown = health;
+        rect.top = 333;
+        rect.bottom = 340;
+        if (health <= 5)
+            colour = 0x10000e2;
+        else if (health <= 10)
+            colour = 0x10000cc;
         else
-            v_30 = 0x100009c;
-        v_24 = CreateSolidBrush(v_30);
-        for (v_4 = 0; v_4 < v_1c; v_4++) {
-            v_10.left = v_4 * 6 + 200;
-            v_10.right = v_10.left + 4;
-            FillRect(a_6, &v_10, v_24);
+            colour = 0x100009c;
+        brush = CreateSolidBrush(colour);
+        for (i = 0; i < health; i++) {
+            rect.left = i * 6 + 200;
+            rect.right = rect.left + 4;
+            FillRect(dc, &rect, brush);
         }
-        DeleteObject(v_24);
-        v_24 = CreateSolidBrush(0x100000e);
-        for (v_4 = v_1c; v_4 < 30; v_4++) {
-            v_10.left = v_4 * 6 + 200;
-            v_10.right = v_10.left + 4;
-            FillRect(a_6, &v_10, v_24);
+        DeleteObject(brush);
+        brush = CreateSolidBrush(0x100000e);
+        for (i = health; i < 30; i++) {
+            rect.left = i * 6 + 200;
+            rect.right = rect.left + 4;
+            FillRect(dc, &rect, brush);
         }
-        DeleteObject(v_24);
+        DeleteObject(brush);
     }
-    v_10 = v_18;
-    v_8 = (v_18.bottom - v_18.top - 4) / 3;
-    v_10.left += 90;
-    v_10.right = v_10.left + v_8 * 3;
-    v_10.top += 2;
-    v_10.bottom -= 2;
-    if (a_8 != 0) {
-        for (v_4 = 0; v_4 < 4; v_4++) {
-            MoveTo(a_6, v_10.left, v_10.top + v_8 * v_4);
-            LineTo(a_6, v_10.right, v_10.top + v_8 * v_4);
-            MoveTo(a_6, v_10.left + v_8 * v_4, v_10.top);
-            LineTo(a_6, v_10.left + v_8 * v_4, v_10.bottom);
+    rect = bar;
+    cell = (bar.bottom - bar.top - 4) / 3;
+    rect.left += 90;
+    rect.right = rect.left + cell * 3;
+    rect.top += 2;
+    rect.bottom -= 2;
+    if (whole != 0) {
+        for (i = 0; i < 4; i++) {
+            MoveTo(dc, rect.left, rect.top + cell * i);
+            LineTo(dc, rect.right, rect.top + cell * i);
+            MoveTo(dc, rect.left + cell * i, rect.top);
+            LineTo(dc, rect.left + cell * i, rect.bottom);
         }
     }
-    if (v_22.x != g_0680.x || v_22.y != g_0680.y || a_8 != 0) {
-        v_18.left = v_10.left + g_0680.x * v_8 + 1;
-        v_18.right = v_18.left + v_8 - 1;
-        v_18.top = v_10.top + g_0680.y * v_8 + 1;
-        v_18.bottom = v_18.top + v_8 - 1;
-        FillRect(a_6, &v_18, v_26);
-        v_18.left = v_10.left + v_22.x * v_8;
-        v_18.right = v_18.left + v_8;
-        v_18.top = v_10.top + v_22.y * v_8;
-        v_18.bottom = v_18.top + v_8;
-        v_24 = CreateSolidBrush(0);
-        FillRect(a_6, &v_18, v_24);
-        DeleteObject(v_24);
-        g_0680 = v_22;
+    if (at.x != g_gridShown.x || at.y != g_gridShown.y || whole != 0) {
+        bar.left = rect.left + g_gridShown.x * cell + 1;
+        bar.right = bar.left + cell - 1;
+        bar.top = rect.top + g_gridShown.y * cell + 1;
+        bar.bottom = bar.top + cell - 1;
+        FillRect(dc, &bar, backBrush);
+        bar.left = rect.left + at.x * cell;
+        bar.right = bar.left + cell;
+        bar.top = rect.top + at.y * cell;
+        bar.bottom = bar.top + cell;
+        brush = CreateSolidBrush(0);
+        FillRect(dc, &bar, brush);
+        DeleteObject(brush);
+        g_gridShown = at;
     }
-    SetTextColor(a_6, v_34);
-    SetBkColor(a_6, v_38);
-    DeleteObject(v_26);
-    SelectObject(a_6, v_2a);
-    SelectObject(a_6, v_28);
+    SetTextColor(dc, oldText);
+    SetBkColor(dc, oldBack);
+    DeleteObject(backBrush);
+    SelectObject(dc, oldFont);
+    SelectObject(dc, oldPen);
 }
 
 /* 9:19c3 */
-void far sub_9_19c3(char far *a_6, char far *a_a, char far *a_e, char far *a_12)
+void far Text_Fill(char far *out, char far *format, char far *zero, char far *one)
 {
-    int v_4;
-    int v_6;
-    int v_8;
+    int i;
+    int j;
+    int n;
 
-    v_8 = 0;
-    for (v_4 = 0; lstrlen(a_a) > v_4; v_4++) {
-        if (a_a[v_4] == 94) {
-            v_4++;
-            if (a_a[v_4] == 49) {
-                for (v_6 = 0; lstrlen(a_12) > v_6; v_6++) {
-                    a_6[v_8] = a_12[v_6];
-                    v_8++;
+    n = 0;
+    for (i = 0; lstrlen(format) > i; i++) {
+        if (format[i] == 94) {
+            i++;
+            if (format[i] == 49) {
+                for (j = 0; lstrlen(one) > j; j++) {
+                    out[n] = one[j];
+                    n++;
                 }
             } else {
-                for (v_6 = 0; lstrlen(a_e) > v_6; v_6++) {
-                    a_6[v_8] = a_e[v_6];
-                    v_8++;
+                for (j = 0; lstrlen(zero) > j; j++) {
+                    out[n] = zero[j];
+                    n++;
                 }
             }
         } else {
-            a_6[v_8] = a_a[v_4];
-            v_8++;
+            out[n] = format[i];
+            n++;
         }
     }
-    a_6[v_8] = 0;
+    out[n] = 0;
 }
 
 /* 9:1a90 */
-void far sub_9_1a90(long a_6, char far *a_a)
+void far Text_Points(long points, char far *text)
 {
-    unsigned v_4;
-    int v_6;
-    int v_8;
-    int v_a;
-    char v_10a[256];
+    unsigned len;
+    int end;
+    int from;
+    int to;
+    char digits[256];
 
-    v_8 = 0;
-    v_a = 0;
-    ltoa(a_6, v_10a, 10);
-    v_4 = lstrlen(v_10a);
-    if (v_4 > 3) {
-        v_6 = v_4;
-        while (v_10a[v_8] != 0) {
-            a_a[v_a] = v_10a[v_8];
-            v_8++;
-            v_a++;
-            if (v_4 != v_8 && (v_4 - v_8) % 3 == 0) {
-                a_a[v_a] = ',';
-                v_a++;
-                v_6++;
+    from = 0;
+    to = 0;
+    ltoa(points, digits, 10);
+    len = lstrlen(digits);
+    if (len > 3) {
+        end = len;
+        while (digits[from] != 0) {
+            text[to] = digits[from];
+            from++;
+            to++;
+            if (len != from && (len - from) % 3 == 0) {
+                text[to] = ',';
+                to++;
+                end++;
             }
         }
-        a_a[v_6] = 0;
+        text[end] = 0;
     } else
-        lstrcpy(a_a, v_10a);
+        lstrcpy(text, digits);
 }
