@@ -1,8 +1,8 @@
-/* The whole reef as one place: all of it at once, or a camera that follows the player's fish.
+/* reefview.c: the scrolling and the whole reef.
 
-   The game always had the reef as one world of 1536 x 960; only its drawing, and a few rules, went by screen. Here
-   reef_wide is set while that world is one stage: every creature has its sprite, positions on the stage are positions
-   in the reef, and the drawing is done here. The port shows the picture where the game's own would be. */
+   The original's world is already one reef of 1536 x 960; only the drawing and a few rules go by screen. With
+   reef_wide set, the whole world is one stage: every creature has its sprite, and stage positions are reef positions.
+   The picture is drawn here, and display.c shows it in place of the game's own. */
 #include <math.h>
 
 #include "odell.h"
@@ -49,8 +49,8 @@ static DWORD cam_time;
 
 /* --- pictures --- */
 
-/* a frame of a picture with its top left at x, y; what is drawn has its own colours, or in painted those of the
-   place in the painting */
+/* Draws a frame of a picture with its top left at x, y. `own`, if given, is the shading of the place (Blend the seams):
+   it is cleared where something is drawn, so that creatures keep their own colours. */
 static void Put(u8 *dst, int dw, int dh, Image *img, int frame, int x, int y, int flip, int8_t (*own)[4])
 {
     ImgFrame *f = &img->frame[frame];
@@ -225,9 +225,9 @@ static void Draw_Sponges(void)
 
 #define FADE 110                /* how far from a seam the colours change */
 
-/* The nine pictures were cut from one painting, but each got its colours by itself, so they differ where they meet.
-   Half of the difference goes to each side, and fades away from the seam. The difference is the middle one of those
-   along a stretch of the seam: the pictures', not that of a plant against the sand. */
+/* The nine screens were cut from one painting, but each was reduced to its own colours, so the seams show. Each side
+   gets half of the difference, fading away from the seam. The median along a stretch of the seam is used, so that
+   a plant at the edge doesn't count. */
 static int By_Size(const void *a, const void *b)
 {
     float x = *(const float *)a, y = *(const float *)b;
@@ -352,7 +352,7 @@ static void Mark(int w, int h, int x, int top, int bottom, int blend)
 
 /* --- coming and going --- */
 
-/* What the window has where the reef will be: the colour that is least like those of the info window and its icon */
+/* chooses reef_hole: the colour least like any in the info window and its icon, which are drawn over the reef */
 static void Find_Hole(void)
 {
     static const u8 used[16][3] = {

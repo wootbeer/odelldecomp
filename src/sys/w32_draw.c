@@ -1,7 +1,7 @@
 /* w32_draw.c: device contexts, clipping, lines, rectangles, blits, icons and text.
  *
- * A window DC draws into the 8-bit screen buffer, clipped through the owner map; a memory DC
- * into its bitmap. Text uses the faces in font_data.h, which tools/mkfont.py draws.
+ * A window's DC draws into the 8-bit screen, only where the owner map has that window; a memory DC draws into its
+ * bitmap. The fonts are in font_data.h (made by tools/mkfont.py).
  */
 #include "w32_internal.h"
 #include "ne.h"
@@ -84,8 +84,8 @@ static BYTE *at(Target *t, int x, int y)
 static BYTE index_of(HDC dc, COLORREF c)
 {
     if (!dc->u.dc.hwnd && dc->u.dc.bitmap) {    /* a picture has the game's own colour numbers */
-        /* PALETTEINDEX counts in the selected palette. The game selects none here, so it is Windows' default one with
-         * 20 colours, and a number past its end gives colour 0: white in the game's pictures */
+        /* PALETTEINDEX: the game has no palette selected here, so Windows used its default one of 20 colours, and
+         * colour 0 for any number beyond those */
         if ((c >> 24) == 1)
             return dc->u.dc.palette || (BYTE)c < 20 ? (BYTE)c : 0;
         return w32_nearest_logical(c);
@@ -127,12 +127,6 @@ int w32_ReleaseDC(HWND hwnd, HDC dc)
     w16_forget(dc);
     free(dc);
     return 1;
-}
-
-HDC w32_CreateCompatibleDC(HDC dc)
-{
-    (void)dc;
-    return w32_new_dc(NULL);
 }
 
 BOOL w32_DeleteDC(HDC dc)
@@ -182,29 +176,6 @@ COLORREF w32_SetBkColor(HDC dc, COLORREF c)
     return old;
 }
 
-int w32_SetMapMode(HDC dc, int mode)
-{
-    (void)dc;
-    (void)mode;
-    return MM_TEXT;
-}
-
-BOOL w32_GetBrushOrgEx(HDC dc, POINT *p)
-{
-    (void)dc;
-    if (p)
-        p->x = p->y = 0;
-    return TRUE;
-}
-
-BOOL w32_SetBrushOrgEx(HDC dc, int x, int y, POINT *old)
-{
-    (void)dc, (void)x, (void)y;
-    if (old)
-        old->x = old->y = 0;
-    return TRUE;
-}
-
 HPEN w32_CreatePen(int style, int width, COLORREF c)
 {
     HPEN p = w32_new(OBJ_PEN);
@@ -212,14 +183,6 @@ HPEN w32_CreatePen(int style, int width, COLORREF c)
     p->u.pen.width = width;
     p->u.pen.colour = c;
     return p;
-}
-
-HBRUSH w32_CreatePatternBrush(HBITMAP bmp)
-{
-    HBRUSH b = w32_new(OBJ_BRUSH);
-    b->u.brush.colour = RGB(192, 192, 192);
-    b->u.brush.pattern = bmp;
-    return b;
 }
 
 HFONT w32_CreateFont(int height, int width, int esc, int orient, int weight, DWORD italic,
@@ -286,69 +249,6 @@ int w32_FillRect(HDC dc, const RECT *r, HBRUSH b)
 {
     fill_brush(dc, r, b, 0);
     return 1;
-}
-
-static void invert(HDC dc, const RECT *r)
-{
-    Target t;
-    int x, y;
-
-    if (!target(dc, &t))
-        return;
-    for (y = r->top; y < r->bottom; y++)
-        for (x = r->left; x < r->right; x++) {
-            BYTE *p = at(&t, x, y);
-            if (p)
-                *p = (BYTE)~*p; /* the static colours are placed so that this inverts them */
-        }
-}
-
-BOOL w32_PatBlt(HDC dc, int x, int y, int w, int h, DWORD rop)
-{
-    RECT r;
-
-    r.left = w < 0 ? x + w : x;
-    r.right = w < 0 ? x : x + w;
-    r.top = h < 0 ? y + h : y;
-    r.bottom = h < 0 ? y : y + h;
-    switch (rop) {
-    case PATCOPY: fill_brush(dc, &r, dc->u.dc.brush, 0); break;
-    case PATINVERT: fill_brush(dc, &r, dc->u.dc.brush, 1); break;
-    case DSTINVERT: invert(dc, &r); break;
-    case BLACKNESS: w32_fill(dc, &r, RGB(0, 0, 0)); break;
-    case WHITENESS: w32_fill(dc, &r, RGB(255, 255, 255)); break;
-    }
-    return TRUE;
-}
-
-BOOL w32_DrawFocusRect(HDC dc, const RECT *r)
-{
-    Target t;
-    int x, y;
-
-    if (!target(dc, &t))
-        return FALSE;
-    for (x = r->left; x < r->right; x += 2) {
-        BYTE *p = at(&t, x, r->top), *q = at(&t, x, r->bottom - 1);
-        if (p) *p = (BYTE)~*p;
-        if (q && r->bottom - 1 > r->top) *q = (BYTE)~*q;
-    }
-    for (y = r->top + 2; y < r->bottom - 1; y += 2) {
-        BYTE *p = at(&t, r->left, y), *q = at(&t, r->right - 1, y);
-        if (p) *p = (BYTE)~*p;
-        if (q && r->right - 1 > r->left) *q = (BYTE)~*q;
-    }
-    return TRUE;
-}
-
-COLORREF w32_SetPixel(HDC dc, int x, int y, COLORREF c)
-{
-    Target t;
-    BYTE *p;
-
-    if (target(dc, &t) && (p = at(&t, x, y)) != NULL)
-        *p = index_of(dc, c);
-    return c;
 }
 
 /* --- lines --------------------------------------------------------------------------------- */
@@ -445,78 +345,6 @@ int w32_StretchDIBits(HDC dc, int xd, int yd, int wd, int hd, int xs, int ys, in
         }
     }
     return hd;
-}
-
-/* from a memory DC's 8-bit bitmap or from a window */
-static int source_pixel(Target *st, int x, int y, BYTE *v)
-{
-    BYTE *p;
-    Target copy = *st;
-
-    copy.reading = 1;
-    copy.owner = NULL; /* reading: no clipping by windows above */
-    p = at(&copy, x, y);
-    if (!p)
-        return 0;
-    *v = *p;
-    return 1;
-}
-
-BOOL w32_StretchBlt(HDC d, int x, int y, int w, int h, HDC s, int xs, int ys, int ws, int hs,
-                    DWORD rop)
-{
-    Target dt, st;
-    int i, j;
-
-    if (w <= 0 || h <= 0 || ws <= 0 || hs <= 0)
-        return FALSE;
-    if (!s)
-        return w32_PatBlt(d, x, y, w, h, rop);
-    if (!target(d, &dt) || !target(s, &st))
-        return FALSE;
-    for (j = 0; j < h; j++)
-        for (i = 0; i < w; i++) {
-            BYTE v, *p = at(&dt, x + i, y + j);
-            if (!p || !source_pixel(&st, xs + i * ws / w, ys + j * hs / h, &v))
-                continue;
-            switch (rop) {
-            case NOTSRCCOPY: *p = (BYTE)~v; break;
-            case SRCINVERT: *p ^= v; break;
-            case SRCAND: *p &= v; break;
-            case SRCPAINT: *p |= v; break;
-            default: *p = v; break;
-            }
-        }
-    return TRUE;
-}
-
-BOOL w32_BitBlt(HDC d, int x, int y, int w, int h, HDC s, int xs, int ys, DWORD rop)
-{
-    return w32_StretchBlt(d, x, y, w, h, s, xs, ys, w, h, rop);
-}
-
-/* The program has no BITMAP resources: LoadBitmap finds none, as Windows would */
-HBITMAP w32_LoadBitmap(HINSTANCE inst, LPCSTR name)
-{
-    uint32_t size;
-    const BITMAPINFOHEADER *h;
-    HBITMAP b;
-    int ncol, stride, y;
-    const BYTE *bits;
-
-    (void)inst;
-    h = (const BITMAPINFOHEADER *)exe_resource(RT_BITMAP, name, &size);
-    if (!h || h->biBitCount != 8)
-        return NULL;
-    ncol = h->biClrUsed ? (int)h->biClrUsed : 256;
-    bits = (const BYTE *)h + h->biSize + ncol * 4;
-    b = w32_CreateBitmap(h->biWidth, h->biHeight, 1, 8, NULL);
-    stride = (h->biWidth + 3) & ~3;
-    for (y = 0; y < h->biHeight * stride; y++) {
-        const RGBQUAD *q = (const RGBQUAD *)((const BYTE *)h + h->biSize) + bits[y];
-        b->u.bmp.bits[y] = w32_nearest(RGB(q->rgbRed, q->rgbGreen, q->rgbBlue));
-    }
-    return b;
 }
 
 /* --- icons --------------------------------------------------------------------------------- */
@@ -674,8 +502,8 @@ static void draw_glyph(Target *t, const Face *f, int x, int y, int c, BYTE colou
             }
 }
 
-/* The line again, finer, over the pixels that have just been drawn; `under` is what was there before, from a pixel
- * left of the text to one right of it. */
+/* draws a line of text again, finer (smooth.c); `under` is what was on the screen before the text, from one pixel left
+ * of it to one right of it */
 static void smooth_line(Target *t, const Face *f, int x, int y, const char *s, int n, int prefix, int w, BYTE fg,
                         const SmoothCell *under)
 {

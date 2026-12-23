@@ -1,5 +1,5 @@
-/* port.c: what the port adds around the game: its settings (port.ini in the user's folder), the Port menu, the keys
- * and gamepads, and the notes over the picture. */
+/* port.c: the port's settings (port.ini in the user's folder), the Port menu, keys, gamepads, and the short notes
+ * shown over the game. */
 #include <SDL.h>
 
 #include "w32_internal.h"
@@ -13,8 +13,8 @@ PortSettings port_settings = {0, 0, 0, 1, 1, 1, 1, 0};
 
 /* --- actions ------------------------------------------------------------------------------- */
 
-enum { ACT_LEFT, ACT_RIGHT, ACT_UP, ACT_DOWN, ACT_BITE, ACT_SPECIAL, ACT_INFO, ACT_CLICK, ACT_WHOLE, ACT_SCROLL, ACT_NEARER,
-       ACT_FARTHER, ACT_FAST, ACT_REWIND, ACT_SAVE, ACT_LOAD, ACT_MENU, ACTIONS };
+enum { ACT_LEFT, ACT_RIGHT, ACT_UP, ACT_DOWN, ACT_BITE, ACT_SPECIAL, ACT_INFO, ACT_CLICK, ACT_WHOLE, ACT_SCROLL,
+       ACT_NEARER, ACT_FARTHER, ACT_FAST, ACT_REWIND, ACT_SAVE, ACT_LOAD, ACT_MENU, ACTIONS };
 
 enum { PAD_NONE = -1, PAD_LT = 100, PAD_RT = 101 };     /* or an SDL_CONTROLLER_BUTTON */
 
@@ -42,16 +42,18 @@ static const struct {
     {"menu", "Menu", SDLK_F10, 0, SDL_CONTROLLER_BUTTON_START},
 };
 
+enum { BY_KEY = 1, BY_PAD = 2, BY_FINGER = 4 };
+
 static struct {
     SDL_Keycode key, key2;
     int pad;
-    int held;           /* 1 by the keyboard, 2 by a gamepad, 4 by a finger */
+    int held;                   /* BY_... */
 } act[ACTIONS];
 
-static int listening = -1;
+static int listening = -1;      /* the action that waits for a new key, in the Controls dialog */
 static float stick_x, stick_y, look_x, look_y;  /* -1 to 1 */
-static int steered;             /* keys or a stick steered last, not the pointer */
-static int pad_points;          /* the right stick moved the pointer last, not the arrows */
+static int steered;             /* 1: keys or a stick were used last; 0: the pointer */
+static int pad_points;          /* in dialogs: 1: the right stick was used last; 0: the arrows */
 
 void port_actions_reset(void)
 {
@@ -77,13 +79,29 @@ static const char *pad_name(int pad)
     return pad >= 0 && pad < 15 ? names[pad] : "";
 }
 
+/* "Swim left: Left, A, D-pad left", "Bite the nearest: Return, E, pad A" */
 const char *port_action_text(int i, char *buf, int n)
 {
-    const char *key = act[i].key ? SDL_GetKeyName(act[i].key) : "", *key2 = act[i].key2 ? SDL_GetKeyName(act[i].key2) : "",
-               *pad = pad_name(act[i].pad);
+    const char *names[3];
+    int k, some = 0;
+    size_t at;
 
-    snprintf(buf, (size_t)n, "%s: %s%s%s%s%s", defaults[i].label, key, *key && *key2 ? ", " : "", key2,
-             !*pad || pad[0] == 'D' ? (*pad && (*key || *key2) ? ", " : "") : *key || *key2 ? ", pad " : "pad ", *key || *key2 || *pad ? pad : "-");
+    names[0] = act[i].key ? SDL_GetKeyName(act[i].key) : "";
+    names[1] = act[i].key2 ? SDL_GetKeyName(act[i].key2) : "";
+    names[2] = pad_name(act[i].pad);
+    snprintf(buf, (size_t)n, "%s: ", defaults[i].label);
+    for (k = 0; k < 3; k++) {
+        if (!*names[k])
+            continue;
+        at = strlen(buf);
+        snprintf(buf + at, (size_t)n - at, "%s%s%s", some ? ", " : "",
+                 k == 2 && strncmp(names[k], "D-pad", 5) ? "pad " : "", names[k]);
+        some = 1;
+    }
+    if (!some) {
+        at = strlen(buf);
+        snprintf(buf + at, (size_t)n - at, "-");
+    }
     return buf;
 }
 
@@ -128,8 +146,10 @@ int port_setting(const char *line)
             return 1;
         }
     for (i = 0; i < ACTIONS; i++)       /* key.left=1073741904,97,13 */
-        if (n == strlen(defaults[i].name) + 4 && !strncmp(line, "key.", 4) && !strncmp(line + 4, defaults[i].name, n - 4)) {
+        if (n == strlen(defaults[i].name) + 4 && !strncmp(line, "key.", 4) &&
+            !strncmp(line + 4, defaults[i].name, n - 4)) {
             int k, k2, p;
+
             if (sscanf(eq + 1, "%d,%d,%d", &k, &k2, &p) != 3)
                 return 0;
             act[i].key = k;
@@ -189,7 +209,7 @@ static HWND note;
 static Uint32 note_until;
 static char note_text[80];
 
-static LRESULT CALLBACK note_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
+static LRESULT note_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
 {
     if (msg == WM_PAINT) {
         PAINTSTRUCT ps;
@@ -241,8 +261,8 @@ void port_note(const char *text)
     w32_DrawText(dc, note_text, -1, &c, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
     w32_ReleaseDC(w32_main_window, dc);
     w32_client_rect_screen(w32_main_window, &r);
-    note = w32_CreateWindowEx(0, "#note", "", WS_POPUP, r.left + 256 - c.right / 2 - 8, r.top + 6, c.right + 16, 20, w32_main_window, NULL, NULL,
-                              NULL);
+    note = w32_CreateWindowEx(0, "#note", "", WS_POPUP, r.left + 256 - c.right / 2 - 8, r.top + 6, c.right + 16, 20,
+                              w32_main_window, NULL, NULL, NULL);
     w32_ShowWindow(note, SW_SHOW);
 }
 
@@ -257,12 +277,27 @@ static void note_step(void)
 
 /* --- the menu ------------------------------------------------------------------------------ */
 
-enum { P_WHOLE = 0x7F10, P_SCROLL, P_SMOOTH, P_FULL, P_REWIND, P_CONTROLS, P_BITE, P_NEARER, P_FARTHER, P_BLEND, P_MARK, P_TOUCH, P_TEXT, P_WIDE, P_BAR, P_ZOOM = 0x7F20, P_SCALE = 0x7F28,
-       P_FILTER = 0x7F2C, P_SPEED = 0x7F30, P_SAVE = 0x7F38, P_LOAD = 0x7F40, P_VOLUME = 0x7F50 /* 3 x 8 */ };
+enum { P_WHOLE = 0x7F10, P_SCROLL, P_SMOOTH, P_FULL, P_REWIND, P_CONTROLS, P_BITE, P_NEARER, P_FARTHER, P_BLEND, P_MARK,
+       P_TOUCH, P_TEXT, P_WIDE, P_BAR,
+       P_ZOOM = 0x7F20, P_SCALE = 0x7F28, P_FILTER = 0x7F2C, P_SPEED = 0x7F30, P_SAVE = 0x7F38, P_LOAD = 0x7F40,
+       P_VOLUME = 0x7F50 /* 8 for each of the three */ };
+
+/* the commands that only turn a setting on or off */
+static const struct { int id, *at; } toggles[] = {
+    {P_SMOOTH, &reef_smooth},
+    {P_BLEND, &reef_blend},
+    {P_MARK, &reef_mark},
+    {P_TOUCH, &port_settings.touch},
+    {P_TEXT, &port_settings.text},
+    {P_WIDE, &port_settings.wide},
+    {P_BAR, &port_settings.hide_bar},
+};
+
+#define TOGGLES (int)(sizeof toggles / sizeof toggles[0])
 
 static const int volumes[] = {100, 80, 60, 40, 20, 0};
 
-static int *volume(int i) { return i == 0 ? &sound_settings.master : i == 1 ? &sound_settings.effects : &sound_settings.music; }
+static int *const volume[] = {&sound_settings.master, &sound_settings.effects, &sound_settings.music};
 
 HMENU port_menu(void)
 {
@@ -357,24 +392,19 @@ void port_menu_refresh(HMENU m)
     key_text(m, P_REWIND, "&Rewind 5 seconds", ACT_REWIND);
     tick(m, P_WHOLE, reef_view == REEF_WHOLE);
     tick(m, P_SCROLL, reef_view == REEF_SCROLL);
-    tick(m, P_SMOOTH, reef_smooth);
-    tick(m, P_BLEND, reef_blend);
-    tick(m, P_MARK, reef_mark);
     w32_EnableMenuItem(m, P_BLEND, reef_view == REEF_SCREENS ? MF_GRAYED : 0);
     w32_EnableMenuItem(m, P_MARK, reef_view == REEF_WHOLE ? 0 : MF_GRAYED);
     w32_EnableMenuItem(m, P_SMOOTH, reef_view == REEF_SCREENS ? MF_GRAYED : 0);
-    tick(m, P_TOUCH, port_settings.touch);
-    tick(m, P_TEXT, port_settings.text);
-    tick(m, P_WIDE, port_settings.wide);
-    tick(m, P_BAR, port_settings.hide_bar);
     tick(m, P_FULL, port_is_fullscreen());
+    for (i = 0; i < TOGGLES; i++)
+        tick(m, (UINT)toggles[i].id, *toggles[i].at);
     for (i = 0; i < REEF_ZOOMS; i++)
         tick(m, P_ZOOM + i, reef_zoom == i);
     for (i = 0; i < 3; i++) {
         tick(m, P_SCALE + i, port_settings.scaling == i);
         tick(m, P_FILTER + i, port_settings.filter == i);
         for (best = k = 0; k < 6; k++)
-            if (abs(volumes[k] - *volume(i)) < abs(volumes[best] - *volume(i)))
+            if (abs(volumes[k] - *volume[i]) < abs(volumes[best] - *volume[i]))
                 best = k;
         for (k = 0; k < 6; k++)
             tick(m, P_VOLUME + i * 8 + k, k == best);
@@ -400,70 +430,90 @@ static void set_view(int view)
     port_note(names[view]);
 }
 
-/* the menu's and the keys' commands, from the game's window procedure */
-int port_command(int id)
+static void set_zoom(int zoom)
+{
+    Reef_SetZoom(zoom);
+    if (reef_view != REEF_SCROLL)
+        set_view(REEF_SCROLL);
+}
+
+static void save_state(int slot)
 {
     char text[60];
+
+    if (!Game_Running())
+        return;
+    snprintf(text, sizeof text, State_Save(slot) ? "State %d saved" : "State %d could not be saved", slot);
+    port_note(text);
+}
+
+static void load_state(int slot)
+{
+    char text[60];
+    int ok = State_Load(slot);
+
+    if (slot == 0)
+        snprintf(text, sizeof text, "%s", ok ? "The automatic state is loaded" : "There is no automatic state");
+    else
+        snprintf(text, sizeof text, ok ? "State %d loaded" : "There is no state %d", slot);
+    port_note(text);
+}
+
+static void note_hidden_bar(void)
+{
+#ifdef __ANDROID__
+    port_note("Back opens the menu");
+#else
+    char text[60];
+
+    snprintf(text, sizeof text, "%s opens the menu", act[ACT_MENU].key ? SDL_GetKeyName(act[ACT_MENU].key) : "Alt");
+    port_note(text);
+#endif
+}
+
+/* a command of the Port menu, or of a key */
+int port_command(int id)
+{
+    int i;
 
     if (id < P_WHOLE || id >= P_VOLUME + 24)
         return 0;
     if (!Game_Ready())
         return 1;
-    if (id == P_WHOLE)                  /* on, or back to the screens */
-        set_view(reef_view == REEF_WHOLE ? REEF_SCREENS : REEF_WHOLE);
-    else if (id == P_SCROLL)
-        set_view(reef_view == REEF_SCROLL ? REEF_SCREENS : REEF_SCROLL);
-    else if (id == P_NEARER || id == P_FARTHER || (id >= P_ZOOM && id < P_ZOOM + REEF_ZOOMS)) {
-        Reef_SetZoom(id == P_NEARER ? reef_zoom - 1 : id == P_FARTHER ? reef_zoom + 1 : id - P_ZOOM);
-        if (reef_view != REEF_SCROLL)
-            set_view(REEF_SCROLL);
-    } else if (id == P_SMOOTH)
-        reef_smooth = !reef_smooth;
-    else if (id == P_BLEND)
-        reef_blend = !reef_blend;
-    else if (id == P_MARK)
-        reef_mark = !reef_mark;
-    else if (id == P_TOUCH)
-        port_settings.touch = !port_settings.touch;
-    else if (id == P_WIDE)
-        port_settings.wide = !port_settings.wide;
-    else if (id == P_BAR) {
-        port_settings.hide_bar = !port_settings.hide_bar;
-        if (port_settings.hide_bar) {
-#ifdef __ANDROID__
-            port_note("Back opens the menu");
-#else
-            snprintf(text, sizeof text, "%s opens the menu", act[ACT_MENU].key ? SDL_GetKeyName(act[ACT_MENU].key) : "Alt");
-            port_note(text);
-#endif
-        }
-    } else if (id == P_TEXT)
-        port_settings.text = !port_settings.text;
-    else if (id == P_FULL)
-        port_toggle_fullscreen();
-    else if (id == P_CONTROLS)
-        port_controls(w32_main_window);
-    else if (id == P_BITE)
-        Game_BiteNearest();
-    else if (id == P_REWIND) {
+    for (i = 0; i < TOGGLES; i++)
+        if (id == toggles[i].id)
+            *toggles[i].at = !*toggles[i].at;
+    switch (id) {
+    case P_WHOLE: set_view(reef_view == REEF_WHOLE ? REEF_SCREENS : REEF_WHOLE); break;
+    case P_SCROLL: set_view(reef_view == REEF_SCROLL ? REEF_SCREENS : REEF_SCROLL); break;
+    case P_NEARER: set_zoom(reef_zoom - 1); break;
+    case P_FARTHER: set_zoom(reef_zoom + 1); break;
+    case P_FULL: port_toggle_fullscreen(); break;
+    case P_CONTROLS: port_controls(w32_main_window); break;
+    case P_BITE: Game_BiteNearest(); break;
+    case P_REWIND:              /* half seconds; one at a time while the key is held */
         port_note(Rewind_Step(act[ACT_REWIND].held ? 1 : 10) ? "Rewind" : "There is nothing to go back to");
-    } else if (id >= P_SCALE && id < P_SCALE + 3)
-        port_settings.scaling = id - P_SCALE;
-    else if (id >= P_FILTER && id < P_FILTER + 3)
-        port_settings.filter = id - P_FILTER;
-    else if (id > P_SPEED && id <= P_SPEED + 4)
-        port_settings.speed = id - P_SPEED;
-    else if (id > P_SAVE && id <= P_SAVE + STATE_SLOTS) {
-        if (!Game_Running())
-            return 1;
-        snprintf(text, sizeof text, State_Save(id - P_SAVE) ? "State %d saved" : "State %d could not be saved", id - P_SAVE);
-        port_note(text);
-    } else if (id >= P_LOAD && id <= P_LOAD + STATE_SLOTS) {
-        int ok = State_Load(id - P_LOAD);
-        snprintf(text, sizeof text, ok ? "State %d loaded" : "There is no state %d", id - P_LOAD);
-        port_note(id > P_LOAD ? text : ok ? "The automatic state is loaded" : "There is no automatic state");
-    } else if (id >= P_VOLUME && (id - P_VOLUME) % 8 < 6)
-        *volume((id - P_VOLUME) / 8) = volumes[(id - P_VOLUME) % 8];
+        break;
+    case P_BAR:
+        if (port_settings.hide_bar)
+            note_hidden_bar();
+        break;
+    default:
+        if (id >= P_ZOOM && id < P_ZOOM + REEF_ZOOMS)
+            set_zoom(id - P_ZOOM);
+        else if (id >= P_SCALE && id < P_SCALE + 3)
+            port_settings.scaling = id - P_SCALE;
+        else if (id >= P_FILTER && id < P_FILTER + 3)
+            port_settings.filter = id - P_FILTER;
+        else if (id > P_SPEED && id <= P_SPEED + 4)
+            port_settings.speed = id - P_SPEED;
+        else if (id > P_SAVE && id <= P_SAVE + STATE_SLOTS)
+            save_state(id - P_SAVE);
+        else if (id >= P_LOAD && id <= P_LOAD + STATE_SLOTS)
+            load_state(id - P_LOAD);
+        else if (id >= P_VOLUME && (id - P_VOLUME) % 8 < 6)
+            *volume[(id - P_VOLUME) / 8] = volumes[(id - P_VOLUME) % 8];
+    }
     save();
     return 1;
 }
@@ -485,13 +535,12 @@ static void command(UINT id)
 
 static void letter(int c) { w32_PostMessage(w32_main_window, WM_CHAR, (WPARAM)c, 1); }
 
-static void click(int down)
+static void click(void)
 {
     POINT p;
 
     w32_GetCursorPos(&p);
-    if (down)
-        w32_post_click(p.x, p.y, 0);
+    w32_post_click(p.x, p.y, 0);
 }
 
 static void press(int a)
@@ -501,11 +550,11 @@ static void press(int a)
         if (Game_Playing())
             command(P_BITE);
         else if (Game_Running())
-            click(1);
+            click();
         break;
     case ACT_SPECIAL: letter(' '); break;
     case ACT_INFO: letter(27); break;
-    case ACT_CLICK: click(1); break;
+    case ACT_CLICK: click(); break;
     case ACT_WHOLE: command(P_WHOLE); break;
     case ACT_SCROLL: command(P_SCROLL); break;
     case ACT_NEARER: command(P_NEARER); break;
@@ -520,7 +569,7 @@ static void press(int a)
     }
 }
 
-/* only in a game: elsewhere their keys are the windows' */
+/* outside a game, the keys of these go to the windows instead */
 static int in_game_only(int a) { return a <= ACT_CLICK || a == ACT_FAST; }
 
 static int action(int a, int down, int who)
@@ -539,14 +588,14 @@ static int action(int a, int down, int who)
     return 1;
 }
 
-/* a button on the screen */
+/* a button of touch.c */
 void port_touch_action(const char *name, int down)
 {
     int i;
 
     for (i = 0; i < ACTIONS; i++)
         if (!strcmp(defaults[i].name, name))
-            action(i, down, 4);
+            action(i, down, BY_FINGER);
 }
 
 int port_camera(int nearer)
@@ -570,7 +619,7 @@ int port_steer(float *x, float *y)
     }
     if (l > 0)
         steered = 1;
-    return steered;             /* let go: the fish stays, until the pointer moves */
+    return steered;             /* after letting go the fish waits, until the pointer moves */
 }
 
 int port_rewinding(void)
@@ -585,7 +634,7 @@ static void bind(int key, int pad)
 {
     int i;
 
-    for (i = 0; i < ACTIONS; i++) {     /* one action to a key */
+    for (i = 0; i < ACTIONS; i++) {     /* a key can only have one action */
         if (key && act[i].key == key)
             act[i].key = 0;
         if (key && act[i].key2 == key)
@@ -616,11 +665,13 @@ static void window_pad(int pad, int down)
     WPARAM vk = 0;
 
     if ((pad == SDL_CONTROLLER_BUTTON_A && pad_points) || pad == SDL_CONTROLLER_BUTTON_RIGHTSHOULDER) {
-        click(down);
+        if (down)
+            click();
         return;
     }
     if (!w32_modal() && (pad == SDL_CONTROLLER_BUTTON_A || pad == SDL_CONTROLLER_BUTTON_START)) {
-        RECT r;                 /* the title: a click starts a game */
+        RECT r;                 /* on the title, a click starts a game */
+
         w32_client_rect_screen(w32_main_window, &r);
         if (down)
             w32_post_click((r.left + r.right) / 2, (r.top + r.bottom) / 2, 0);
@@ -661,17 +712,23 @@ static void pad_button(int pad, int down)
     }
     for (i = 0; i < ACTIONS; i++)
         if (act[i].pad == pad)
-            taken |= action(i, down, 2);
+            taken |= action(i, down, BY_PAD);
     if (!taken && pad < 100)
         window_pad(pad, down);
 }
 
-static float dead(int v)        /* a stick's middle isn't exact */
+/* a stick's position, -1 to 1; its middle isn't exact, so a little is taken as 0 */
+static float stick(int v)
 {
     float f = v / 32767.0f, s = f < 0 ? -1.0f : 1.0f;
 
     f *= s;
     return f < 0.2f ? 0 : f > 1 ? s : s * (f - 0.2f) / 0.8f;
+}
+
+static WPARAM arrow_key(int vertical, int way)
+{
+    return vertical ? (way > 0 ? VK_DOWN : VK_UP) : (way > 0 ? VK_RIGHT : VK_LEFT);
 }
 
 static void pad_axis(int axis, int value)
@@ -680,21 +737,21 @@ static void pad_axis(int axis, int value)
     int i, now;
 
     switch (axis) {
-    case SDL_CONTROLLER_AXIS_RIGHTX: look_x = dead(value); break;
-    case SDL_CONTROLLER_AXIS_RIGHTY: look_y = dead(value); break;
+    case SDL_CONTROLLER_AXIS_RIGHTX: look_x = stick(value); break;
+    case SDL_CONTROLLER_AXIS_RIGHTY: look_y = stick(value); break;
     case SDL_CONTROLLER_AXIS_LEFTX:
     case SDL_CONTROLLER_AXIS_LEFTY:
         i = axis == SDL_CONTROLLER_AXIS_LEFTY;
-        *(i ? &stick_y : &stick_x) = dead(value);
+        *(i ? &stick_y : &stick_x) = stick(value);
         now = value > 16000 ? 1 : value < -16000 ? -1 : value > -8000 && value < 8000 ? 0 : arrow[i];
         if (now == arrow[i])
             break;
         if (arrow[i])
-            w32_post_key(i ? (arrow[i] > 0 ? VK_DOWN : VK_UP) : (arrow[i] > 0 ? VK_RIGHT : VK_LEFT), 0);
+            w32_post_key(arrow_key(i, arrow[i]), 0);
         arrow[i] = now;
         if (now && w32_modal()) {
             pad_points = 0;
-            w32_post_key(i ? (now > 0 ? VK_DOWN : VK_UP) : (now > 0 ? VK_RIGHT : VK_LEFT), 1);
+            w32_post_key(arrow_key(i, now), 1);
         }
         break;
     case SDL_CONTROLLER_AXIS_TRIGGERLEFT:
@@ -720,9 +777,11 @@ int port_event(const void *ev)
             SDL_GameControllerOpen(e->cdevice.which);
         return 1;
     case SDL_CONTROLLERDEVICEREMOVED:
-        stick_x = stick_y = look_x = look_y = 0;
+        for (i = 0; i < SDL_CONTROLLER_AXIS_MAX; i++)
+            pad_axis(i, 0);
+        SDL_GameControllerClose(SDL_GameControllerFromInstanceID(e->cdevice.which));
         for (i = 0; i < ACTIONS; i++)
-            act[i].held &= ~2;
+            act[i].held &= ~BY_PAD;
         return 1;
     case SDL_CONTROLLERBUTTONDOWN:
     case SDL_CONTROLLERBUTTONUP:
@@ -736,7 +795,7 @@ int port_event(const void *ev)
         return 1;
     case SDL_KEYDOWN:
     case SDL_KEYUP:
-        if (e->key.keysym.sym == SDLK_AC_BACK) {        /* a phone's: out of a window, or the menu */
+        if (e->key.keysym.sym == SDLK_AC_BACK) {        /* Android's Back: closes a window, or opens the menu */
             w32_post_key(w32_modal() ? VK_ESCAPE : VK_F10, e->type == SDL_KEYDOWN);
             return 1;
         }
@@ -749,10 +808,10 @@ int port_event(const void *ev)
             return 0;
         for (i = 0; i < ACTIONS; i++)
             if (e->key.keysym.sym == act[i].key || e->key.keysym.sym == act[i].key2)
-                taken |= action(i, e->type == SDL_KEYDOWN, 1);
+                taken |= action(i, e->type == SDL_KEYDOWN, BY_KEY);
         return taken;
     case SDL_TEXTINPUT:
-        return !w32_modal();            /* the game knows two keys, Space and Escape: press() sends them */
+        return !w32_modal();            /* the game only knows Space and Escape, and press() sends those */
     case SDL_MOUSEMOTION:
         if (e->motion.xrel || e->motion.yrel)
             steered = 0;
@@ -781,7 +840,7 @@ int port_event(const void *ev)
     return 0;
 }
 
-/* A phone may end a program that isn't in front, without a word: the game is saved when it goes there. */
+/* A phone may end the app at any time once it isn't in front, so the game is saved on the way there. */
 static int SDLCALL leaving(void *unused, SDL_Event *e)
 {
     (void)unused;
@@ -790,7 +849,7 @@ static int SDLCALL leaving(void *unused, SDL_Event *e)
     return 0;
 }
 
-/* before the events are looked at */
+/* called before the events are read */
 void port_input_step(void)
 {
     static Uint32 last;

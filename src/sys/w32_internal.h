@@ -151,7 +151,7 @@ void w32_post_key(WPARAM vk, int down);  /* a key, as from the keyboard (--press
 void w32_post_click(int x, int y, int right); /* a click (--click) */
 void w32_view(RECT *v);          /* the part of the desktop the windows cover */
 void port_mouse(int wx, int wy, int *x, int *y);     /* from the SDL window to the desktop */
-void port_toggle_fullscreen(void);    /* F11, Alt+Enter (port_main.c) */
+void port_toggle_fullscreen(void);    /* F11, Alt+Enter */
 int port_is_fullscreen(void);
 void w32_post_down(int x, int y);
 void w32_post_touch(int x, int y, int phase);   /* 1: down, 0: moved, 2: up */
@@ -245,11 +245,19 @@ typedef struct {
 } PortSettings;
 extern PortSettings port_settings;
 
-/* the port's frontend (port_main.c) */
+/* the window (display.c) */
+extern int port_headless;               /* there is none, for tests */
+int display_open(int scale, int full);  /* scale 0: what fits. 0: failed */
+void display_resize(int w, int h);
+int display_save(const char *path);     /* a .bmp; 0: failed */
 void port_present(void);
 void port_textures_lost(void);
-void port_check_quit(void);
 void port_set_title(const char *t);
 void port_warp_mouse(int x, int y);
+
+/* the test options (script.c) */
+int script_option(const char *option, const char *arg);     /* 0: not one of them, or arg is wrong */
+void script_start(void);
+void script_step(void);
 
 #endif

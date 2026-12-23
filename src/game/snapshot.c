@@ -1,7 +1,7 @@
-/* Save states and rewinding: a game as it was at a moment.
+/* snapshot.c: save states and rewinding.
 
-   A snapshot is what a saved game holds (Save_Head, Save_Fish), which was never enough for a game in the middle of
-   something, and the few other variables that matter. The screen is made again from it, as when a game is loaded. */
+   A snapshot is what a saved game holds (Save_Head, Save_Fish) plus the few variables that matter in the middle of a
+   game. The screen isn't in it: it is made again, as when a saved game is loaded. */
 #include <stdio.h>
 #include <time.h>
 

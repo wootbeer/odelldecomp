@@ -1,6 +1,5 @@
-/* touch.c: a finger is the pointer, as the mouse is; two fingers move the camera nearer or farther; and round
- * buttons at the sides of the picture hold the actions that have no place on it: next to it on a wide screen,
- * over its edges on others.
+/* touch.c: the first finger is the pointer, a second one zooms the camera, and round buttons do the rest. The buttons
+ * are beside the picture where there is room, and over its edges otherwise.
  */
 #include <SDL.h>
 #include <string.h>
@@ -12,7 +11,7 @@
 static struct {
     const char *action, *label;
     int right;
-    float y;                    /* in the screen's height */
+    float y;                    /* 0 to 1 of the screen's height */
     SDL_FingerID finger;
     int down;
     float px, py;               /* the middle, in the renderer's pixels */
@@ -21,7 +20,7 @@ static struct {
     {"whole", "Reef", 0, 0.30f},
     {"fast", "Faster", 0, 0.55f},
     {"rewind", "Rewind", 0, 0.80f},
-    {"menu", "Menu", 1, 0.30f},         /* while there is no bar */
+    {"menu", "Menu", 1, 0.30f},         /* only while the menu bar is hidden */
     {"special", "Special", 1, 0.55f},
     {"bite", "Bite", 1, 0.80f},
 };
@@ -29,7 +28,7 @@ static struct {
 #define BUTTONS (int)(sizeof buttons / sizeof buttons[0])
 
 static int seen;                /* a finger has touched the screen */
-static int pad;                 /* a gamepad is in use, since the last finger */
+static int pad;                 /* a gamepad was used after the last finger */
 static int size;                /* of a button */
 static int out_w, out_h;
 
@@ -41,7 +40,7 @@ int touch_big_menus(void)
 #ifdef __ANDROID__
     return 1;
 #else
-    static int big = -1;        /* the window is laid out once */
+    static int big = -1;        /* fixed at the start: the window is laid out only once */
 
     if (big < 0)
         big = port_settings.touch == 2;
@@ -56,20 +55,20 @@ void touch_pad(void)
     pad = 1;
 }
 
-static int visible(void)
+static int visible(int i)
 {
-    if (pad)
-        return 0;
 #ifdef __ANDROID__
-    return port_settings.touch && Game_Playing() && !w32_modal();
+    int wanted = port_settings.touch;
 #else
-    return (port_settings.touch == 2 || (port_settings.touch && seen)) && Game_Playing() && !w32_modal();
+    int wanted = port_settings.touch == 2 || (port_settings.touch && seen);
 #endif
+
+    if (!wanted || pad || w32_modal())
+        return 0;
+    return strcmp(buttons[i].action, "menu") ? Game_Playing() : port_bar_hidden();
 }
 
-static int shown_now(int i) { return strcmp(buttons[i].action, "menu") || port_bar_hidden(); }
-
-/* the letters' size: the same for all the names, and the longest fits */
+/* the size of the letters, the same on all: the longest name fits */
 static float letters(void)
 {
     float most = 1;
@@ -149,12 +148,10 @@ void touch_draw(SDL_Renderer *r, const SDL_Rect *shown)
         buttons[i].px = buttons[i].right ? out_w - side / 2.0f : side / 2.0f;
         buttons[i].py = out_h * buttons[i].y;
     }
-    if (!visible())
-        return;
     for (i = 0; i < BUTTONS; i++) {
         SDL_Rect at;
 
-        if (!shown_now(i))
+        if (!visible(i))
             continue;
         if (!buttons[i].tex)
             buttons[i].tex = make(r, buttons[i].label);
@@ -183,7 +180,7 @@ static void pointer(int phase)
     w32_post_touch(x, y, phase);
 }
 
-/* 1: the pointer was moved or pressed */
+/* 1: it moved or pressed the pointer */
 int touch_event(const SDL_Event *e)
 {
     const SDL_TouchFingerEvent *f = &e->tfinger;
@@ -193,18 +190,18 @@ int touch_event(const SDL_Event *e)
     if (!out_w)
         return 0;
     if (e->type == SDL_FINGERDOWN) {
-        seen = 1;
+        for (i = 0; i < BUTTONS; i++) {
+            float dx = x - buttons[i].px, dy = y - buttons[i].py, reach = size * 0.55f;
+
+            if (!visible(i) || buttons[i].down || dx * dx + dy * dy > reach * reach)
+                continue;
+            buttons[i].down = 1;
+            buttons[i].finger = f->fingerId;
+            port_touch_action(buttons[i].action, 1);
+            return 0;
+        }
+        seen = 1;               /* this finger shows the buttons, so it can't have pressed one */
         pad = 0;
-        if (visible())
-            for (i = 0; i < BUTTONS; i++) {
-                float dx = x - buttons[i].px, dy = y - buttons[i].py, reach = size * 0.55f;
-                if (!shown_now(i) || buttons[i].down || dx * dx + dy * dy > reach * reach)
-                    continue;
-                buttons[i].down = 1;
-                buttons[i].finger = f->fingerId;
-                port_touch_action(buttons[i].action, 1);
-                return 0;
-            }
         i = point[0].on ? 1 : 0;
         if (point[i].on)
             return 0;
@@ -251,7 +248,7 @@ int touch_event(const SDL_Event *e)
     return 1;
 }
 
-/* another program came to the front: no finger is left */
+/* lets go of everything: another program came to the front, or a gamepad is used */
 void touch_release(void)
 {
     int i;

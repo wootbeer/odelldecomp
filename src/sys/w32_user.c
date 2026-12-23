@@ -1,10 +1,8 @@
-/* w32_user.c: windows, messages and input for the port's Win32 layer.
+/* w32_user.c: windows, messages and input.
  *
- * The screen buffer (w32_gdi.c) is the main window, menu bar included. Pop-ups and dialogs lie
- * over it, children over their parents. An owner map records which window shows at each
- * pixel: a window's DC only draws on its own pixels (and its children's, unless
- * WS_CLIPCHILDREN), and the mouse goes to the window under it. SDL events become messages in
- * one queue: keys to the focus window, the mouse to the window under the pointer.
+ * The main window with its menu bar, pop-ups and dialogs all share one 8-bit screen (w32_gdi.c). An owner map says
+ * which window each pixel belongs to: a window's DC draws only on its own pixels (and its children's, without
+ * WS_CLIPCHILDREN), and the mouse goes to the owner. SDL's events become messages in one queue.
  */
 #include <SDL.h>
 
@@ -31,9 +29,6 @@ static int qhead, qtail;
 static int quit_posted, quit_code;
 static HWND desktop;
 static int mouse_x, mouse_y;
-static int relative_mouse;      /* see w32_ShowCursor */
-static int steering;            /* the game hides the cursor: it steers with the mouse */
-static int cursor_count;
 static BYTE *owner;
 static int owner_w, owner_h, owner_dirty = 1;
 static HWND last_click_hwnd;
@@ -522,17 +517,6 @@ BOOL w32_DestroyWindow(HWND h)
     return TRUE;
 }
 
-HWND w32_FindWindow(LPCSTR cls, LPCSTR title)
-{
-    int i;
-
-    (void)title;
-    for (i = 0; i < MAX_WINDOWS; i++)
-        if (windows[i] && cls && !strcasecmp(windows[i]->u.win.cls, cls))
-            return windows[i];
-    return NULL;
-}
-
 BOOL w32_ShowWindow(HWND h, int cmd)
 {
     int was;
@@ -606,24 +590,6 @@ BOOL w32_MoveWindow(HWND h, int x, int y, int w, int ht, BOOL repaint)
     return TRUE;
 }
 
-BOOL w32_SetWindowPos(HWND h, HWND after, int x, int y, int w, int ht, UINT flags)
-{
-    if (!valid(h))
-        return FALSE;
-    if (flags & SWP_NOMOVE)
-        x = h->u.win.x, y = h->u.win.y;
-    if (flags & SWP_NOSIZE)
-        w = h->u.win.w, ht = h->u.win.h;
-    set_geometry(h, x, y, w, ht);
-    if (!(flags & SWP_NOZORDER) && (after == HWND_TOP || after == HWND_TOPMOST))
-        raise_top(h);
-    if (flags & SWP_SHOWWINDOW)
-        w32_ShowWindow(h, SW_SHOWNORMAL);
-    if (flags & SWP_HIDEWINDOW)
-        w32_ShowWindow(h, SW_HIDE);
-    return TRUE;
-}
-
 BOOL w32_GetClientRect(HWND h, RECT *r)
 {
     RECT in;
@@ -643,11 +609,6 @@ BOOL w32_GetClientRect(HWND h, RECT *r)
             r->bottom = 0;
     }
     return TRUE;
-}
-
-static void buffer_to_screen(LONG *x, LONG *y)
-{
-    (void)x, (void)y;           /* w32_screen is the whole desktop */
 }
 
 /* the part of the desktop to show: what the windows cover. The game's window is always counted; dialogs may be
@@ -708,8 +669,6 @@ BOOL w32_GetWindowRect(HWND h, RECT *r)
         return TRUE;
     }
     w32_window_rect_buffer(h, r);
-    buffer_to_screen(&r->left, &r->top);
-    buffer_to_screen(&r->right, &r->bottom);
     return TRUE;
 }
 
@@ -720,7 +679,6 @@ BOOL w32_ClientToScreen(HWND h, POINT *p)
     if (!valid(h))
         return TRUE;
     w32_client_rect_screen(h, &r);
-    buffer_to_screen(&r.left, &r.top);
     p->x += r.left;
     p->y += r.top;
     return TRUE;
@@ -733,7 +691,6 @@ BOOL w32_ScreenToClient(HWND h, POINT *p)
     if (!valid(h))
         return TRUE;
     w32_client_rect_screen(h, &r);
-    buffer_to_screen(&r.left, &r.top);
     p->x -= r.left;
     p->y -= r.top;
     return TRUE;
@@ -757,115 +714,12 @@ BOOL w32_AdjustWindowRectEx(RECT *r, DWORD style, BOOL menu, DWORD exstyle)
     return TRUE;
 }
 
-BOOL w32_GetWindowPlacement(HWND h, WINDOWPLACEMENT *wp)
-{
-    wp->flags = 0;
-    wp->showCmd = h->u.win.maximized ? SW_SHOWMAXIMIZED : SW_SHOWNORMAL;
-    w32_GetWindowRect(h, &wp->rcNormalPosition);
-    return TRUE;
-}
-
-LONG w32_GetWindowLong(HWND h, int what)
-{
-    if (!valid(h))
-        return 0;
-    switch (what) {
-    case GWL_STYLE:
-        return (LONG)h->u.win.style;
-    case GWL_EXSTYLE:
-        return (LONG)h->u.win.exstyle;
-    case GWL_ID:
-        return h->u.win.id;
-    case GWL_USERDATA:
-        return h->u.win.user;
-    case DWL_MSGRESULT:
-        return (LONG)h->u.win.msgresult;
-    }
-    return 0;
-}
-
-LONG w32_SetWindowLong(HWND h, int what, LONG v)
-{
-    LONG old = w32_GetWindowLong(h, what);
-
-    if (!valid(h))
-        return 0;
-    switch (what) {
-    case GWL_STYLE:
-        h->u.win.style = (DWORD)v;
-        layout_changed();
-        break;
-    case GWL_EXSTYLE:
-        h->u.win.exstyle = (DWORD)v;
-        break;
-    case GWL_ID:
-        h->u.win.id = v;
-        break;
-    case GWL_USERDATA:
-        h->u.win.user = v;
-        break;
-    case DWL_MSGRESULT:
-        h->u.win.msgresult = v;
-        break;
-    }
-    return old;
-}
-
-DWORD w32_GetClassLong(HWND h, int what)
-{
-    if (!valid(h))
-        return 0;
-    switch (what) {
-    case GCL_HBRBACKGROUND:
-        return h->u.win.background ? 1 : 0; /* only tested for 0 */
-    case GCL_STYLE:
-        return h->u.win.cls_style;
-    }
-    return 0;
-}
-
-int w32_GetClassName(HWND h, LPSTR buf, int n)
-{
-    if (!valid(h) || n <= 0)
-        return 0;
-    snprintf(buf, (size_t)n, "%s", h->u.win.cls);
-    return (int)strlen(buf);
-}
-
-HWND w32_GetParent(HWND h) { return valid(h) ? h->u.win.parent : NULL; }
 HWND w32_GetFocus(void) { return valid(focus) ? focus : NULL; }
-BOOL w32_IsIconic(HWND h) { (void)h; return FALSE; }
-BOOL w32_SetForegroundWindow(HWND h) { (void)h; return TRUE; }
 
 HWND w32_GetActiveWindow(void)
 {
     HWND f = valid(focus) ? top_level(focus) : NULL;
     return f ? f : w32_main_window;
-}
-
-HWND w32_GetWindow(HWND h, UINT what)
-{
-    HWND kids[MAX_WINDOWS];
-    int n, i;
-
-    if (!valid(h))
-        return NULL;
-    switch (what) {
-    case GW_CHILD:
-        n = children_of(h, kids);
-        return n ? kids[n - 1] : NULL; /* the top of the z-order */
-    case GW_HWNDNEXT:
-        if (!is_child(h))
-            return NULL;
-        n = children_of(h->u.win.parent, kids);
-        for (i = n - 1; i > 0; i--)
-            if (kids[i] == h)
-                return kids[i - 1];
-        return NULL;
-    case GW_OWNER:
-        return is_child(h) ? NULL : h->u.win.parent;
-    }
-    return NULL;
 }
 
 HWND w32_SetFocus(HWND h)
@@ -928,12 +782,6 @@ BOOL w32_InvalidateRect(HWND h, const RECT *r, BOOL erase)
             h->u.win.needs_erase = 1;
     }
     return TRUE;
-}
-
-BOOL w32_ScrollWindow(HWND h, int dx, int dy, const RECT *r, const RECT *clip)
-{
-    (void)dx, (void)dy, (void)r, (void)clip;
-    return w32_InvalidateRect(h, NULL, TRUE);
 }
 
 static void paint_window(HWND h)
@@ -1062,21 +910,6 @@ void w32_PostQuitMessage(int code)
     quit_code = code;
 }
 
-UINT w32_RegisterWindowMessage(LPCSTR name)
-{
-    static char names[32][64];
-    static int n;
-    int i;
-
-    for (i = 0; i < n; i++)
-        if (!strcmp(names[i], name))
-            return 0xC100 + i;
-    if (n == 32)
-        return 0;
-    snprintf(names[n], 64, "%s", name);
-    return 0xC100 + n++;
-}
-
 static WPARAM vk_of(SDL_Keycode k)
 {
     if (k >= 'a' && k <= 'z')
@@ -1127,8 +960,7 @@ static HWND key_target(void)
 
 /* Alt and F10 open the menu bar, Alt and a letter one of its menus */
 static int alt_alone;
-/* SDL sends Alt's release after Alt+Tab has taken the focus away: that must not open the
- * menu bar */
+/* after Alt+Tab, SDL still sends Alt's release: that must not open the menu */
 static int have_focus = 1;
 
 static int menu_key(WPARAM vk, int down)
@@ -1235,7 +1067,6 @@ static void post_mouse(UINT msg, int x, int y, WPARAM keys)
         return;
     p.x = x;
     p.y = y;
-    buffer_to_screen(&p.x, &p.y);
     if (!w32_GetCapture() && !is_child(h) && h->u.win.menu) {
         RECT c;
         w32_client_rect_screen(h, &c);
@@ -1263,8 +1094,7 @@ static void post_mouse(UINT msg, int x, int y, WPARAM keys)
     w32_PostMessage(h, msg, keys, MAKELONG(p.x, p.y));
 }
 
-/* the port's scripted input (--click, --type): a click at (x, y) in screen-buffer pixels, and
- * typed characters */
+/* input from the test script, touch and gamepads; x, y are pixels of the 8-bit screen */
 void w32_post_click(int x, int y, int right)
 {
     mouse_x = x;
@@ -1361,21 +1191,14 @@ void w32_pump_events(void)
             break;
         }
         case SDL_MOUSEMOTION:
-            if (relative_mouse) {
-                mouse_x += e.motion.xrel;
-                mouse_y += e.motion.yrel;
-            } else {
-                port_mouse(e.motion.x, e.motion.y, &mouse_x, &mouse_y);
-            }
+            port_mouse(e.motion.x, e.motion.y, &mouse_x, &mouse_y);
             post_mouse(WM_MOUSEMOVE, mouse_x, mouse_y,
                        (e.motion.state & SDL_BUTTON_LMASK ? MK_LBUTTON : 0) |
                            (e.motion.state & SDL_BUTTON_RMASK ? MK_RBUTTON : 0));
             break;
         case SDL_MOUSEBUTTONDOWN:
         case SDL_MOUSEBUTTONUP:
-            if (!relative_mouse) {
-                port_mouse(e.button.x, e.button.y, &mouse_x, &mouse_y);
-            }
+            port_mouse(e.button.x, e.button.y, &mouse_x, &mouse_y);
             if (e.button.button == SDL_BUTTON_LEFT)
                 post_mouse(e.type == SDL_MOUSEBUTTONDOWN ? WM_LBUTTONDOWN : WM_LBUTTONUP,
                            mouse_x, mouse_y, e.type == SDL_MOUSEBUTTONDOWN ? MK_LBUTTON : 0);
@@ -1442,7 +1265,7 @@ BOOL w32_PeekMessage(MSG *m, HWND h, UINT lo, UINT hi, UINT flags)
 
     (void)h, (void)lo, (void)hi;
     port_present();
-    port_check_quit();
+    script_step();
     w32_pump_events();
     if (!next_paint())          /* painting goes first, or on a slow machine the timers leave no time for it */
         w16_timers();
@@ -1475,36 +1298,30 @@ BOOL w32_PeekMessage(MSG *m, HWND h, UINT lo, UINT hi, UINT flags)
 
 BOOL w32_TranslateMessage(const MSG *m) { (void)m; return FALSE; }
 
+static int is_press(UINT msg)
+{
+    return msg == WM_LBUTTONDOWN || msg == WM_LBUTTONDBLCLK || msg == WM_RBUTTONDOWN || msg == WM_KEYDOWN || msg == WM_CHAR;
+}
+
+static int takes_input(HWND h)
+{
+    for (; valid(h); h = is_child(h) ? h->u.win.parent : NULL)
+        if (h->u.win.disabled)
+            return 0;
+    return 1;
+}
+
 LRESULT w32_DispatchMessage(const MSG *m)
 {
+    /* a fast second click can be queued before the first one has opened a dialog, which disables this window */
+    if (is_press(m->message) && !takes_input(m->hwnd))
+        return 0;
     if (m->message == WM_PAINT) {
         if (valid(m->hwnd) && m->hwnd->u.win.needs_paint)
             paint_window(m->hwnd);
         return 0;
     }
     return w32_SendMessage(m->hwnd, m->message, m->wParam, m->lParam);
-}
-
-int w32_TranslateAccelerator(HWND h, HACCEL a, MSG *m)
-{
-    const BYTE *e;
-    int i, mods;
-
-    if (!a || !a->u.rsrc.data || m->message != WM_KEYDOWN)
-        return 0;
-    mods = (key_down[VK_SHIFT] ? 0x04 : 0) | (key_down[VK_CONTROL] ? 0x08 : 0) |
-           (key_down[VK_MENU] ? 0x10 : 0);
-    /* ACCELTABLEENTRY: flags (FVIRTKEY 1, FSHIFT 4, FCONTROL 8, FALT 0x10, last 0x80), key, id */
-    for (i = 0; (DWORD)(i + 1) * 8 <= a->u.rsrc.size; i++) {
-        e = (const BYTE *)a->u.rsrc.data + i * 8;
-        if ((e[0] & 1) && (WPARAM)(e[2] | e[3] << 8) == m->wParam && (e[0] & 0x1c) == mods) {
-            w32_SendMessage(h, WM_COMMAND, (WPARAM)(e[4] | e[5] << 8) | 0x10000, 0);
-            return 1;
-        }
-        if (e[0] & 0x80)
-            break;
-    }
-    return 0;
 }
 
 LRESULT w32_DefWindowProc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
@@ -1566,92 +1383,22 @@ LRESULT w32_DefWindowProc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
     return 0;
 }
 
-LRESULT w32_DefFrameProc(HWND h, HWND client, UINT msg, WPARAM wp, LPARAM lp)
-{
-    (void)client;
-    return w32_DefWindowProc(h, msg, wp, lp);
-}
-
-LRESULT w32_DefMDIChildProc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
-{
-    return w32_DefWindowProc(h, msg, wp, lp);
-}
-
 /* --- menus, cursors, boxes ----------------------------------------------------------------- */
 
 HMENU w32_GetMenu(HWND h) { return valid(h) ? h->u.win.menu : NULL; }
 
-BOOL w32_SetMenu(HWND h, HMENU m)
-{
-    if (!valid(h) || is_child(h))
-        return FALSE;
-    h->u.win.menu = m;
-    repaint_all();
-    send_size(h);
-    return TRUE;
-}
-
-BOOL w32_DrawMenuBar(HWND h)
-{
-    if (valid(h))
-        h->u.win.needs_paint = 1;
-    return TRUE;
-}
-
-HACCEL w32_LoadAccelerators(HINSTANCE inst, LPCSTR name)
-{
-    HACCEL a = w32_new(OBJ_ACCEL);
-    uint32_t size = 0;
-
-    (void)inst;
-    a->u.rsrc.data = exe_resource(MAKEINTRESOURCE(9), name, &size);
-    a->u.rsrc.size = size;
-    return a;
-}
-
-HCURSOR w32_LoadCursor(HINSTANCE inst, LPCSTR name)
-{
-    (void)inst;
-    (void)name;
-    return w32_new(OBJ_CURSOR);
-}
-
-HCURSOR w32_SetCursor(HCURSOR c) { (void)c; return NULL; }
-
-/* While the game hides the cursor it steers with the mouse, re-centring it after each move:
- * the port uses relative mouse motion instead (some systems refuse warping). A dialog or menu
- * opened meanwhile (the save prompt on Alt+F4, say) frees the mouse and shows the cursor. */
 static int modal_depth;
-
-static void apply_cursor(void)
-{
-    int hide = cursor_count < 0 && modal_depth == 0;
-
-    SDL_ShowCursor(hide ? SDL_DISABLE : SDL_ENABLE);
-    steering = hide;
-    relative_mouse = steering && SDL_SetRelativeMouseMode(SDL_TRUE) == 0;
-    if (!relative_mouse)
-        SDL_SetRelativeMouseMode(SDL_FALSE);
-}
 
 void w32_modal_enter(void)
 {
     modal_depth++;
-    apply_cursor();
+    SDL_ShowCursor(SDL_ENABLE);         /* the game may have hidden it */
 }
 
 void w32_modal_leave(void)
 {
     if (modal_depth > 0)
         modal_depth--;
-    apply_cursor();
-}
-
-int w32_ShowCursor(BOOL show)
-{
-    cursor_count += show ? 1 : -1;
-    apply_cursor();
-    return cursor_count;
 }
 
 int w32_modal(void) { return modal_depth > 0; }
@@ -1660,16 +1407,6 @@ BOOL w32_GetCursorPos(POINT *p)
 {
     p->x = mouse_x;
     p->y = mouse_y;
-    buffer_to_screen(&p->x, &p->y);
-    return TRUE;
-}
-
-BOOL w32_SetCursorPos(int x, int y)
-{
-    mouse_x = x;
-    mouse_y = y;
-    if (!relative_mouse)
-        port_warp_mouse(mouse_x, mouse_y);
     return TRUE;
 }
 
@@ -1698,43 +1435,3 @@ int w32_GetSystemMetrics(int what)
 }
 
 BOOL w32_MessageBeep(UINT type) { (void)type; return TRUE; }
-
-BOOL w32_WinHelp(HWND h, LPCSTR file, UINT cmd, DWORD data)
-{
-    (void)h, (void)data;
-    if (cmd != HELP_QUIT)
-        fprintf(stderr, "help: %s (the port does not show Windows help files)\n", file);
-    return TRUE;
-}
-
-UINT w32_MapVirtualKey(UINT code, UINT type) { (void)type; return code; }
-
-int w32_GetKeyNameText(LONG code, LPSTR buf, int n)
-{
-    static const struct { int vk; const char *name; } names[] = {
-        {VK_LEFT, "Left"}, {VK_RIGHT, "Right"}, {VK_UP, "Up"}, {VK_DOWN, "Down"},
-        {VK_NUMPAD2, "Num 2"}, {VK_NUMPAD4, "Num 4"}, {VK_NUMPAD6, "Num 6"},
-        {VK_NUMPAD8, "Num 8"}, {VK_SPACE, "Space"}, {VK_RETURN, "Enter"},
-        {VK_HOME, "Home"}, {VK_END, "End"}, {VK_PRIOR, "Page Up"}, {VK_NEXT, "Page Down"},
-        {VK_INSERT, "Insert"}, {VK_DELETE, "Delete"}, {VK_TAB, "Tab"}};
-    int vk = (int)((code >> 16) & 0xff);
-    size_t i;
-
-    if (n <= 0)
-        return 0;
-    for (i = 0; i < sizeof names / sizeof names[0]; i++)
-        if (names[i].vk == vk) {
-            snprintf(buf, (size_t)n, "%s", names[i].name);
-            return (int)strlen(buf);
-        }
-    if ((vk >= '0' && vk <= '9') || (vk >= 'A' && vk <= 'Z')) {
-        snprintf(buf, (size_t)n, "%c", vk);
-        return 1;
-    }
-    if (vk >= VK_F1 && vk < VK_F1 + 12) {
-        snprintf(buf, (size_t)n, "F%d", vk - VK_F1 + 1);
-        return (int)strlen(buf);
-    }
-    buf[0] = 0;
-    return 0;
-}

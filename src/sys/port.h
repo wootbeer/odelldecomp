@@ -6,7 +6,7 @@
 
 /* --- the reef's views (src/game/reefview.c) --- */
 
-enum { REEF_SCREENS, REEF_SCROLL, REEF_WHOLE };    /* one of nine screens, as in 1994; a camera; all of it */
+enum { REEF_SCREENS, REEF_SCROLL, REEF_WHOLE };    /* one of nine screens, as in 1994; a camera that follows; all of it */
 
 #define REEF_ZOOMS 5
 
@@ -15,29 +15,29 @@ extern int reef_zoom;           /* how much of the reef the camera shows, 0 the 
 extern int reef_blend;          /* the nine paintings' colours meet */
 extern int reef_mark;           /* an arrow over the player's fish, in the whole reef */
 extern int reef_smooth;         /* creatures move between the game's 20 steps a second */
-extern int reef_wide;           /* the reef is one place now: not REEF_SCREENS */
+extern int reef_wide;           /* the view now isn't REEF_SCREENS */
 
-extern int reef_hole;           /* the colour the window has where the reef goes */
+extern int reef_hole;           /* the colour that marks where the reef goes in the window */
 
 void Reef_SetView(int view);    /* at any time */
 void Reef_SetZoom(int zoom);
 
-extern int reef_side;           /* how much more than its 512 pixels the window shows on each side, on a wide display */
+extern int reef_side;           /* pixels shown on each side beyond the window's 512, on a wide display */
 
-/* The reef's picture now: 8-bit pixels in the game's palette, w + 1 by h + 1. The view is w by h of it, from fx, fy
-   (0 to 1). shade: what to add to each pixel's red, green and blue (and one more byte), or NULL.
-   The middle of it, `base` pixels, goes to the 512 of the game's window; the rest is for the sides. At most the whole
-   reef's width, 1536: beyond that it begins again. 0 when the game's own picture is to be shown. */
+/* The reef's picture, or 0 if the game's own is to be shown.
+   pix: w + 1 by h + 1 pixels in the game's palette. The view is w by h of them, starting at fx, fy (0 to 1).
+   shade: 4 bytes a pixel, to add to its red, green and blue (the last is unused), or NULL.
+   base: how much of w fills the game's window, in the middle. The rest is for the sides of a wide display. */
 int Reef_Frame(const uint8_t **pix, const int8_t **shade, int *w, int *h, int *base, float *fx, float *fy);
 
-/* a row of what belongs next to the game's own picture: n pixels to the left of it, the nearest first, or to the right.
-   Returns how bright it is there, at most 255, and in *fade how many pixels away it ends; 0: nothing */
+/* What to show beside the game's own picture in row y: n pixels, the nearest first. Returns the brightness (up to 255,
+   0: nothing), and in *fade after how many pixels it has faded out. */
 int Game_Beside(int y, int right, uint8_t *out, int n, int *fade);
 
 /* what the game is doing */
 int Game_Ready(void);           /* the program has started */
-int Game_Playing(void);         /* a game goes on: not paused */
-int Game_Running(void);         /* there is a game, paused or not */
+int Game_Playing(void);         /* in a game, not paused */
+int Game_Running(void);         /* in a game, paused or not */
 void Game_BiteNearest(void);
 
 /* --- save states and rewinding (src/game/snapshot.c) --- */

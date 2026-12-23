@@ -1,5 +1,4 @@
-/* w32_gdi.c: GDI for the port's Win32 layer: one 8-bit screen with a hardware palette, like
- * the 256-colour displays the game was made for. */
+/* w32_gdi.c: the 8-bit screen, its palette, device contexts and rectangles. */
 #include "w32_internal.h"
 #include "smooth.h"
 
@@ -91,74 +90,6 @@ HPALETTE w32_CreatePalette(const LOGPALETTE *lp)
     return p;
 }
 
-HPALETTE w32_CreateHalftonePalette(HDC dc)
-{
-    HPALETTE p = w32_new(OBJ_PALETTE);
-    int i;
-
-    (void)dc;
-    p->u.pal.count = 256;
-    for (i = 0; i < 256; i++) {
-        p->u.pal.entry[i].peRed = (BYTE)((i >> 5) * 255 / 7);
-        p->u.pal.entry[i].peGreen = (BYTE)(((i >> 2) & 7) * 255 / 7);
-        p->u.pal.entry[i].peBlue = (BYTE)((i & 3) * 255 / 3);
-    }
-    return p;
-}
-
-UINT w32_GetPaletteEntries(HPALETTE p, UINT start, UINT n, PALETTEENTRY *e)
-{
-    UINT i;
-
-    if (!p)
-        return 0;
-    if (!e)
-        return (UINT)p->u.pal.count;
-    for (i = 0; i < n && start + i < (UINT)p->u.pal.count; i++)
-        e[i] = p->u.pal.entry[start + i];
-    return i;
-}
-
-UINT w32_SetPaletteEntries(HPALETTE p, UINT start, UINT n, const PALETTEENTRY *e)
-{
-    UINT i;
-
-    for (i = 0; i < n && start + i < 256; i++)
-        p->u.pal.entry[start + i] = e[i];
-    if (start + n > (UINT)p->u.pal.count)
-        p->u.pal.count = start + n > 256 ? 256 : (int)(start + n);
-    return n;
-}
-
-BOOL w32_ResizePalette(HPALETTE p, UINT n)
-{
-    p->u.pal.count = n > 256 ? 256 : (int)n;
-    return TRUE;
-}
-
-/* As in Windows, only entries with PC_RESERVED change (their flags stay), so a caller may pass
- * more entries than are animated (board_black_palette passes 491 from 10). */
-BOOL w32_AnimatePalette(HPALETTE p, UINT start, UINT n, const PALETTEENTRY *e)
-{
-    UINT i;
-
-    if (!p)
-        return FALSE;
-    for (i = 0; i < n && start + i < (UINT)p->u.pal.count; i++) {
-        PALETTEENTRY *d = &p->u.pal.entry[start + i];
-        if (!(d->peFlags & PC_RESERVED))
-            continue;
-        d->peRed = e[i].peRed;
-        d->peGreen = e[i].peGreen;
-        d->peBlue = e[i].peBlue;
-        if (p == realized)
-            w32_syspal[start + i] = *d;
-    }
-    if (p == realized)
-        w32_screen_dirty = 1;
-    return TRUE;
-}
-
 UINT w32_GetNearestPaletteIndex(HPALETTE p, COLORREF c)
 {
     int i, best = 0, bd = 1 << 30;
@@ -206,45 +137,7 @@ UINT w32_RealizePalette(HDC dc)
     return (UINT)(next - 10);
 }
 
-UINT w32_GetSystemPaletteEntries(HDC dc, UINT start, UINT n, PALETTEENTRY *e)
-{
-    UINT i;
-
-    (void)dc;
-    init_syspal();
-    for (i = 0; i < n && start + i < 256; i++)
-        e[i] = w32_syspal[start + i];
-    return i;
-}
-
-UINT w32_SetSystemPaletteUse(HDC dc, UINT use) { (void)dc; (void)use; return SYSPAL_STATIC; }
-BOOL w32_UnrealizeObject(HGDIOBJ o) { (void)o; return TRUE; }
-
 /* --- device contexts ----------------------------------------------------------------------- */
-
-int w32_GetDeviceCaps(HDC dc, int what)
-{
-    (void)dc;
-    switch (what) {
-    case RASTERCAPS:
-        return RC_PALETTE | RC_BITBLT;
-    case SIZEPALETTE:
-        return 256;
-    case NUMRESERVED:
-        return 20;
-    case NUMCOLORS:
-        return 20;
-    case BITSPIXEL:
-        return 8;
-    case PLANES:
-        return 1;
-    case 8: /* HORZRES */
-        return w32_desktop_w;
-    case 10: /* VERTRES */
-        return w32_desktop_h;
-    }
-    return 0;
-}
 
 static HGDIOBJ stock[20];
 
@@ -301,29 +194,6 @@ BOOL w32_DeleteObject(HGDIOBJ o)
     return TRUE;
 }
 
-int w32_GetObject(HGDIOBJ o, int n, void *out)
-{
-    if (!o)
-        return 0;
-    if (o->type == OBJ_PALETTE && n >= 2) {
-        memset(out, 0, n); /* a WORD, into the game's int */
-        *(WORD *)out = (WORD)o->u.pal.count;
-        return 2;
-    }
-    if (o->type == OBJ_BITMAP && n >= (int)sizeof(BITMAP)) {
-        BITMAP *b = (BITMAP *)out;
-        memset(b, 0, sizeof *b);
-        b->bmWidth = o->u.bmp.width;
-        b->bmHeight = o->u.bmp.height;
-        b->bmWidthBytes = (o->u.bmp.width * o->u.bmp.bpp / 8 + 3) & ~3;
-        b->bmPlanes = 1;
-        b->bmBitsPixel = (WORD)o->u.bmp.bpp;
-        b->bmBits = o->u.bmp.bits;
-        return sizeof(BITMAP);
-    }
-    return 0;
-}
-
 int w32_SetBkMode(HDC dc, int mode)
 {
     int old = dc->u.dc.bkmode;
@@ -336,54 +206,6 @@ COLORREF w32_SetTextColor(HDC dc, COLORREF c)
     COLORREF old = dc->u.dc.text;
     dc->u.dc.text = c;
     return old;
-}
-
-int w32_SetStretchBltMode(HDC dc, int mode) { (void)dc; (void)mode; return 1; }
-
-/* --- drawing ------------------------------------------------------------------------------- */
-
-/* Device-dependent bitmaps: kept as 8-bit DIBs (dib.c's conversions) */
-HBITMAP w32_CreateBitmap(int w, int h, UINT planes, UINT bpp, const void *bits)
-{
-    HBITMAP b = w32_new(OBJ_BITMAP);
-    size_t n = (size_t)((w * (int)bpp / 8 + 3) & ~3) * h;
-
-    (void)planes;
-    b->u.bmp.width = w;
-    b->u.bmp.height = h;
-    b->u.bmp.bpp = (int)bpp;
-    b->u.bmp.bits = (BYTE *)calloc(n ? n : 1, 1);
-    if (bits)
-        memcpy(b->u.bmp.bits, bits, n);
-    return b;
-}
-
-HBITMAP w32_CreateDIBitmap(HDC dc, const BITMAPINFOHEADER *h, DWORD init, const void *bits,
-                           const BITMAPINFO *bi, UINT usage)
-{
-    (void)dc;
-    (void)bi;
-    (void)usage;
-    return w32_CreateBitmap(h->biWidth, h->biHeight < 0 ? -h->biHeight : h->biHeight, 1,
-                            h->biBitCount, (init & CBM_INIT) ? bits : NULL);
-}
-
-int w32_GetDIBits(HDC dc, HBITMAP b, UINT start, UINT n, void *bits, BITMAPINFO *bi, UINT usage)
-{
-    size_t stride;
-
-    (void)dc;
-    (void)usage;
-    if (!b)
-        return 0;
-    stride = (size_t)((b->u.bmp.width * b->u.bmp.bpp / 8 + 3) & ~3);
-    bi->bmiHeader.biWidth = b->u.bmp.width;
-    bi->bmiHeader.biHeight = b->u.bmp.height;
-    bi->bmiHeader.biBitCount = (WORD)b->u.bmp.bpp;
-    bi->bmiHeader.biSizeImage = (DWORD)(stride * b->u.bmp.height);
-    if (bits)
-        memcpy(bits, b->u.bmp.bits + stride * start, stride * n);
-    return (int)n;
 }
 
 /* --- rectangles ---------------------------------------------------------------------------- */
@@ -439,7 +261,7 @@ BOOL w32_OffsetRect(RECT *r, int dx, int dy)
     return TRUE;
 }
 
-/* --- the rest of what ui.c uses ----------------------------------------------------------- */
+/* --- colours ------------------------------------------------------------------------------- */
 
 HBRUSH w32_CreateSolidBrush(COLORREF c)
 {
@@ -451,7 +273,7 @@ HBRUSH w32_CreateSolidBrush(COLORREF c)
 DWORD w32_GetSysColor(int what)
 {
     switch (what) {             /* Windows 3.1's own */
-    case 5: case 6 + 3: case 14: case 20:   /* window, caption text, selected text, button highlight */
+    case 5: case 9: case 14: case 20:   /* window, caption text, selected text, button highlight */
         return RGB(255, 255, 255);
     case 6: case 7: case 8: case 18:        /* window frame, the texts of menus, windows and buttons */
         return RGB(0, 0, 0);

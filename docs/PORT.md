@@ -1,7 +1,7 @@
 The Port
 ========
 
-`src/game/` is the decompiled game (`decomp/match/src`) as portable C, still one file per object file of
+`src/game/` is the decompiled game (`decomp/match`) as portable C, still one file per object file of
 ODELL.EXE. It calls Windows 3.1 by its own names (`src/sys/win16.h`), and these files answer:
 
 | File in `src/sys` | What |
@@ -14,7 +14,9 @@ ODELL.EXE. It calls Windows 3.1 by its own names (`src/sys/win16.h`), and these 
 | `smooth.c` | the same text again at the display's resolution, from the letters' outlines (`font_outline.h`) |
 | `port.c`, `port.h` | what is new: the Port menu, the settings (`port.ini` in the user folder), keys and gamepad |
 | `touch.c` | fingers as the pointer, and the round buttons |
-| `port_main.c` | the program: finds the game, shows the picture, test options |
+| `port_main.c` | the program's start: options, finding the game's files |
+| `display.c` | the window: scaling, filters, the reef's picture, the sides of wide displays |
+| `script.c` | the test options |
 
 There is a desktop of 640x400, black, with the game's window in the middle. The program shows the part
 the windows cover: some dialogs are wider than the game's window.
@@ -30,7 +32,7 @@ meet. So the reef is a little livelier than in the original view, which is untou
 The game's window is filled with one unused colour where the reef belongs, and the reef is drawn there in as many
 pixels as the screen has. The nine paintings have different colours where they meet; "Blend the seams" evens that out.
 
-On a wide display (`layout` in `port_main.c`) the desktop's picture gets `extra` more pixels at each side. `sides` lets the
+On a wide display (`layout` in `display.c`) the desktop's picture gets `extra` more pixels at each side. `draw_sides` lets the
 menu bar and the line below the reef go on there, and `Reef_Frame` makes a wider picture: up to the reef's width, after which
 it is drawn again, darker. The game knows places in the reef from the pointer, so those next to its window work too
 (`w32_pointer_area`). Without `reef_wide`, `Game_Beside` has the painting or the title's reflection.
@@ -57,7 +59,7 @@ The APK is `android/app/build/outputs/apk/release/app-release.apk`. Releases: [R
 Testing
 -------
 
-The options at the top of `port_main.c` play a script and save screenshots without a window. `--random SEED`
+The options at the top of `script.c` play a script and save screenshots without a window. `--random SEED`
 plays by itself, `--speed N` runs the clock faster. With the sanitizers:
 
     cmake -S . -B build/dbg -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_FLAGS="-fsanitize=address,undefined -fno-sanitize=alignment"
