@@ -11,7 +11,7 @@ Changelog
   Alt and then a letter opens that menu
 - The program is now OdellDownUnder.exe (OdellDownUnder on Linux). It was odell.exe, which Windows takes for the game's own
   ODELL.EXE: it could not start from its folder, and either one could overwrite the other
-- Smooth text at the display's own resolution (Port > Picture > Smooth text), and evenly spaced letters
+- Smooth text at the display's own resolution (Port > Picture > Smooth text) and on the touch buttons, and evenly spaced letters
 - On a slow machine a window with a moving picture now always appears
 - Help > About Odell Port has links to the project and to wootbeer's page on GitHub
 - No more coloured line at the right and bottom edges of the title and Reef Rulers screens

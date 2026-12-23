@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "w32_internal.h"
+#include "smooth.h"
 #include "port.h"
 
 static struct {
@@ -55,45 +56,47 @@ static int visible(void)
 #endif
 }
 
-/* of the names, so that all have letters of one size */
-static int widest(void)
+/* the letters' size: the same for all the names, and the longest fits */
+static float letters(void)
 {
-    uint8_t text[64 * 16];
-    int i, w, most = 1;
+    float most = 1;
+    int i;
 
     for (i = 0; i < BUTTONS; i++) {
-        w = w32_text_mask(buttons[i].label, text, 64, 16);
+        float w = smooth_word(NULL, 0, 0, buttons[i].label, 100);
         most = w > most ? w : most;
     }
-    return most;
+    return size * 82 / most;
 }
 
 /* a disc with its name */
 static SDL_Texture *make(SDL_Renderer *r, const char *label)
 {
-    enum { TW = 64, TH = 16 };
-    uint8_t text[TW * TH];
-    int tw = w32_text_mask(label, text, TW, TH), k = size * 88 / 100 / widest(), x, y, pitch;
+    uint8_t *text = (uint8_t *)calloc((size_t)size * size, 1);
+    int x, y, pitch;
     SDL_Texture *t = SDL_CreateTexture(r, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, size, size);
     void *pixels;
     float mid = size / 2.0f, edge = size / 28.0f + 1;
 
-    if (!t || SDL_LockTexture(t, NULL, &pixels, &pitch) != 0)
+    if (!t || !text || SDL_LockTexture(t, NULL, &pixels, &pitch) != 0) {
+        free(text);
         return t;
-    if (k < 1)
-        k = 1;
+    }
+    smooth_word(text, size, size, label, letters());
     for (y = 0; y < size; y++)
         for (x = 0; x < size; x++) {
             float dx = x + 0.5f - mid, dy = y + 0.5f - mid, d = mid - SDL_sqrtf(dx * dx + dy * dy);
             int a = d <= 0 ? 0 : d >= 1 ? 255 : (int)(d * 255);
-            int tx = x - (size - tw * k) / 2, ty = y - (size - 13 * k) / 2;
+            int v = text[y * size + x];
             Uint32 c = d < edge ? 0xd8eeffu : 0x103048u;
 
-            if (tx >= 0 && ty >= 0 && tx / k < tw && tx / k < TW && ty / k < TH && text[ty / k * TW + tx / k])
-                c = 0xffffffu;
+            if (v)
+                c = (Uint32)(0x10 + (0xff - 0x10) * v / 255) << 16 | (Uint32)(0x30 + (0xff - 0x30) * v / 255) << 8 |
+                    (Uint32)(0x48 + (0xff - 0x48) * v / 255);
             ((Uint32 *)((char *)pixels + y * pitch))[x] = (Uint32)a << 24 | c;
         }
     SDL_UnlockTexture(t);
+    free(text);
     SDL_SetTextureBlendMode(t, SDL_BLENDMODE_BLEND);
     return t;
 }

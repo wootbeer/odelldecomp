@@ -29,4 +29,7 @@ static inline void smooth_clear(size_t i, int y)
 /* adds a letter to a picture of w x h fine pixels: x is where it starts, base its line */
 void smooth_letter(uint8_t *out, int w, int h, float x, int base, int c, int em, int outline, int heavier);
 float smooth_advance(int c, int em, int outline);
+
+/* a word in bold letters of `size` pixels, in the middle of a picture (if any); its width */
+float smooth_word(uint8_t *out, int w, int h, const char *s, float size);
 #endif
