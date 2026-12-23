@@ -9,7 +9,12 @@ Changelog
   in Windows 3.1, and the arrow keys (or the D-pad) choose the kind of game as soon as New Game opens;
   the field guide opens with OK chosen; the names of the Reef Rulers and the edges of the coral pictures are white, not red;
   Alt and then a letter opens that menu
-- The Windows version starts from its own folder: it took its own odell.exe for the game's ODELL.EXE
+- The program is now OdellDownUnder.exe (OdellDownUnder on Linux). It was odell.exe, which Windows takes for the game's own
+  ODELL.EXE: it could not start from its folder, and either one could overwrite the other
+- Smooth text at the display's own resolution (Port > Picture > Smooth text), and evenly spaced letters
+- On a slow machine a window with a moving picture now always appears
+- Help > About Odell Port has links to the project and to wootbeer's page on GitHub
+- No more coloured line at the right and bottom edges of the title and Reef Rulers screens
 - An icon for the program, the window and the Android app
 - The game starts without PRODUCT.PF
 

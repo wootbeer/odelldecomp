@@ -1,6 +1,7 @@
 /* w32_gdi.c: GDI for the port's Win32 layer: one 8-bit screen with a hardware palette, like
  * the 256-colour displays the game was made for. */
 #include "w32_internal.h"
+#include "smooth.h"
 
 int w32_screen_w, w32_screen_h;
 BYTE *w32_screen;
@@ -56,6 +57,7 @@ void w32_screen_resize(int w, int h)
     w32_screen_w = w;
     w32_screen_h = h;
     w32_screen_dirty = 1;
+    smooth_resize(w, h);
 }
 
 BYTE w32_nearest(COLORREF c)

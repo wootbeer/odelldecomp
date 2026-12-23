@@ -235,6 +235,7 @@ typedef struct {
     int fullscreen, scaling, filter;    /* scaling: 0 sharp, 1 smooth, 2 whole multiples */
     int speed;
     int touch;                  /* buttons: 0 none, 1 when a finger touched the screen, 2 always, with large menus */
+    int text;                   /* smooth text (smooth.c) */
 } PortSettings;
 extern PortSettings port_settings;
 

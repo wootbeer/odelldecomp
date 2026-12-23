@@ -5,6 +5,7 @@
  */
 #include "w32_internal.h"
 #include "ne.h"
+#include "smooth.h"
 
 typedef struct Target {
     BYTE *pix;
@@ -13,6 +14,7 @@ typedef struct Target {
     RECT clip;                 /* in target pixels */
     const BYTE *owner;         /* screen DCs of windows: the owner map */
     BYTE allowed[256];
+    int reading;
 } Target;
 
 static int target(HDC dc, Target *t)
@@ -73,6 +75,8 @@ static BYTE *at(Target *t, int x, int y)
         return NULL;
     if (t->bottom_up)
         y = t->height - 1 - y;
+    if (t->pix == w32_screen && !t->reading)
+        smooth_clear((size_t)y * t->stride + x, y);
     return t->pix + (size_t)y * t->stride + x;
 }
 
@@ -449,6 +453,7 @@ static int source_pixel(Target *st, int x, int y, BYTE *v)
     BYTE *p;
     Target copy = *st;
 
+    copy.reading = 1;
     copy.owner = NULL; /* reading: no clipping by windows above */
     p = at(&copy, x, y);
     if (!p)
@@ -687,14 +692,76 @@ static void draw_glyph(Target *t, const Face *f, int x, int y, int c, BYTE colou
             }
 }
 
+/* The line again, finer, over the pixels that have just been drawn; `under` is what was there before, from a pixel
+ * left of the text to one right of it. */
+static void smooth_line(Target *t, const Face *f, int x, int y, const char *s, int n, int prefix, int w, BYTE fg,
+                        const SmoothCell *under)
+{
+    int fw = (w + 2) * SMOOTH, fh = f->height * SMOOTH, i, k, cx, cy, last = 0, small = f->height <= 13;
+    int heavier = small && f->outline != 1;
+    uint8_t *fine = (uint8_t *)calloc((size_t)fw * fh, 1);
+    float full = 0, at_x = SMOOTH, stretch;
+
+    if (!fine)
+        return;
+    for (i = 0; i < n; i++)
+        if (!(prefix && s[i] == '&' && (i + 1 >= n || s[i + 1] != '&' || ++i < 0)))
+            full += smooth_advance(s[i], f->em, f->outline);
+    stretch = full > 0 ? w * SMOOTH / full : 1;     /* as wide as the text on the screen */
+    for (i = 0; i < n; i++) {
+        float adv;
+        if (prefix && s[i] == '&') {
+            if (i + 1 < n && s[i + 1] == '&')
+                i++;
+            else {
+                last = 1;
+                continue;
+            }
+        }
+        adv = smooth_advance(s[i], f->em, f->outline);
+        smooth_letter(fine, fw, fh, at_x + adv * (stretch - 1) / 2, f->base * SMOOTH, s[i], f->em, f->outline, heavier);
+        if (last)                                   /* the line below a menu's letter */
+            for (cy = fh - SMOOTH; cy < fh - 1; cy++)
+                for (k = (int)at_x; k < (int)(at_x + adv * stretch) - 1 && k < fw; k++)
+                    fine[cy * fw + k] = 255;
+        last = 0;
+        at_x += adv * stretch;
+    }
+    for (cy = 0; cy < f->height; cy++)
+        for (cx = 0; cx < w + 2; cx++) {
+            const SmoothCell *was = &under[cy * (w + 2) + cx];
+            BYTE *p;
+            SmoothCell *c;
+            int any = was->on && was->colour == fg;
+            for (k = 0; k < SMOOTH && !any; k++)
+                any = memcmp(fine + (cy * SMOOTH + k) * fw + cx * SMOOTH, "\0\0\0\0", SMOOTH) != 0;
+            t->reading = 1;
+            p = at(t, x - 1 + cx, y + cy);
+            t->reading = 0;
+            if (!p || (!any && *p == was->under))
+                continue;
+            c = &smooth_cells[p - w32_screen];
+            c->on = 1;
+            c->colour = fg;
+            c->under = was->under;
+            for (k = 0; k < SMOOTH * SMOOTH; k++) {
+                uint8_t v = fine[(cy * SMOOTH + k / SMOOTH) * fw + cx * SMOOTH + k % SMOOTH];
+                c->cover[k] = was->on && was->colour == fg && was->cover[k] > v ? was->cover[k] : v;
+            }
+            smooth_rows[(p - w32_screen) / w32_screen_w] = 1;
+        }
+    free(fine);
+}
+
 /* one line of text at (x, y): the cell's top left */
 static void draw_line(HDC dc, int x, int y, const char *s, int n, int prefix)
 {
     Target t;
     BYTE fg, bk;
     const Face *f = face_of(dc);
-    int i, lh = f->height;
+    int i, lh = f->height, x0 = x, w = measure(f, s, n, prefix);
     int underline_next = 0;
+    SmoothCell *under = NULL;
 
     if (!target(dc, &t))
         return;
@@ -704,9 +771,23 @@ static void draw_line(HDC dc, int x, int y, const char *s, int n, int prefix)
         RECT r;
         r.left = x;
         r.top = y;
-        r.right = x + measure(f, s, n, prefix);
+        r.right = x + w;
         r.bottom = y + lh;
         fill_index(dc, &r, bk);
+    }
+    if (smooth_cells && t.pix == w32_screen && w > 0 && w < 4096)
+        under = (SmoothCell *)calloc((size_t)(w + 2) * lh, sizeof *under);
+    if (under) {
+        t.reading = 1;
+        for (i = 0; i < (w + 2) * lh; i++) {
+            const BYTE *p = at(&t, x - 1 + i % (w + 2), y + i / (w + 2));
+            if (!p)
+                continue;
+            under[i] = smooth_cells[p - w32_screen];
+            if (!under[i].on)
+                under[i].under = *p;
+        }
+        t.reading = 0;
     }
     for (i = 0; i < n; i++) {
         unsigned char c = (unsigned char)s[i];
@@ -732,6 +813,9 @@ static void draw_line(HDC dc, int x, int y, const char *s, int n, int prefix)
         }
         x += adv;
     }
+    if (under)
+        smooth_line(&t, f, x0, y, s, n, prefix, w, fg, under);
+    free(under);
 }
 
 BOOL w32_GetTextExtentPoint32(HDC dc, LPCSTR text, int n, SIZE *sz)

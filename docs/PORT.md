@@ -11,6 +11,7 @@ ODELL.EXE. It calls Windows 3.1 by its own names (`src/sys/win16.h`), and these 
 | `ne.c` | reads the resources of ODELL.EXE and the game's DLLs, and checks that they are the known version |
 | `sound.c`, `opl_music.cpp` | sounds, and music on an emulated OPL3 (or on `soundfont.sf2` in the game's folder) |
 | `font_data.h` | the fonts, drawn by `tools/mkfont.py` from Liberation Sans |
+| `smooth.c` | the same text again at the display's resolution, from the letters' outlines (`font_outline.h`) |
 | `port.c`, `port.h` | what is new: the Port menu, the settings (`port.ini` in the user folder), keys and gamepad |
 | `touch.c` | fingers as the pointer, and the round buttons |
 | `port_main.c` | the program: finds the game, shows the picture, test options |
@@ -56,7 +57,7 @@ plays by itself, `--speed N` runs the clock faster. With the sanitizers:
 
     cmake -S . -B build/dbg -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_FLAGS="-fsanitize=address,undefined -fno-sanitize=alignment"
     cmake --build build/dbg
-    build/dbg/odell --game gamefiles --headless --speed 12 --random 1 --quit 40000
+    build/dbg/OdellDownUnder --game gamefiles --headless --speed 12 --random 1 --quit 40000
 
 `--set NAME=VALUE` changes a setting of `port.ini` for one run, such as `--set reef=2` for the whole reef.
 `--set touch=2` shows the touch buttons and large menus on a desktop; `--fdown`, `--fmove` and `--fup X,Y@MS` are a

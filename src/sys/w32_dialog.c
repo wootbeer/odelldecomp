@@ -1,7 +1,8 @@
 /* w32_dialog.c: dialogs and the standard controls, drawn by the port.
  *
  * Dialogs are built from the DIALOG templates in ODELL.EXE (ne.c). Dialog units are
- * those of MS Sans Serif 8 bold (7 x 13 pixels for 4 x 8 units): Windows 3.1 made dialog fonts bold. IsDialogMessage gives the keyboard interface (Tab,
+ * those of MS Sans Serif 8 bold (7 x 13 pixels for 4 x 8 units): Windows 3.1 made dialog fonts bold. The text is drawn
+ * in the plain face, which is easier to read and always fits. IsDialogMessage gives the keyboard interface (Tab,
  * arrows, Enter, Escape), which is also how a gamepad drives them. Controls are drawn in the
  * Windows 95 style on Windows 3.1's white, in the colours the dialog gives through WM_CTLCOLOR*.
  */
@@ -1660,7 +1661,7 @@ static HFONT dialog_font(void)
     static HFONT f;
 
     if (!f)
-        f = w32_CreateFont(13, 0, 0, 0, 700, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif");
+        f = w32_CreateFont(13, 0, 0, 0, 400, 0, 0, 0, 0, 0, 0, 0, 0, "MS Sans Serif");
     return f;
 }
 
@@ -2252,8 +2253,9 @@ int w32_MessageBox(HWND h, LPCSTR text, LPCSTR caption, UINT type)
 
 /* --- the port's About box (Help > About Odell Port...) -------------------------------------- */
 
-#define ABOUT_URL "https://github.com/wootbeer/odelldecomp"
 #define IDC_ABOUT_LINK 100
+static const char *const about_url[] = {"https://github.com/wootbeer", "https://github.com/wootbeer/odelldecomp"};
+#define ABOUT_URLS 2
 #ifndef PORT_VERSION
 #define PORT_VERSION "?"
 #endif
@@ -2263,8 +2265,8 @@ static INT_PTR CALLBACK about_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
     (void)lp;
     if (msg == WM_INITDIALOG)
         return TRUE;
-    if (msg == WM_COMMAND && LOWORD(wp) == IDC_ABOUT_LINK) {
-        SDL_OpenURL(ABOUT_URL);
+    if (msg == WM_COMMAND && LOWORD(wp) >= IDC_ABOUT_LINK && LOWORD(wp) < IDC_ABOUT_LINK + ABOUT_URLS) {
+        SDL_OpenURL(about_url[LOWORD(wp) - IDC_ABOUT_LINK]);
         return TRUE;
     }
     if (msg == WM_COMMAND && (LOWORD(wp) == IDOK || LOWORD(wp) == IDCANCEL)) {
@@ -2283,11 +2285,11 @@ void w32_about_port(HWND owner)
         "\n"
         "Odell Down Under (1994) by MECC\n"
         "\n"
-        "Also: SDL2, Liberation Sans, ymfm, ymfmidi, DMXOPL, TinySoundFont\n"
+        "Also: SDL2, Liberation Sans, ymfm, ymfmidi, DMXOPL, TinySoundFont, stb_truetype\n"
         "(see the licenses folder)";
     HWND dlg;
     RECT tr, lr;
-    int w, hgt, lw, bw = 75, bh = 23;
+    int w, hgt, lw = 0, bw = 75, bh = 23, i;
 
     if (!owner)
         owner = w32_main_window;
@@ -2295,19 +2297,23 @@ void w32_about_port(HWND owner)
     if (!dlg)
         return;
     text_size(dlg, text, DT_WORDBREAK, &tr);
-    text_size(dlg, ABOUT_URL, DT_SINGLELINE, &lr);
-    lw = lr.right + 24;
+    for (i = 0; i < ABOUT_URLS; i++) {
+        text_size(dlg, about_url[i], DT_SINGLELINE, &lr);
+        if (lw < lr.right + 24)
+            lw = lr.right + 24;
+    }
     w = tr.right + 40;
     if (w < lw + 40)
         w = lw + 40;
-    hgt = 16 + tr.bottom + 12 + bh + 12 + bh + 12;
+    hgt = 16 + tr.bottom + 12 + ABOUT_URLS * (bh + 6) + 6 + bh + 12;
     w32_create_control(dlg, "static", text, WS_VISIBLE | SS_LEFT, 20, 16, tr.right + 4, tr.bottom,
                        -1);
     /* OK first, so it gets the focus */
     w32_create_control(dlg, "button", "OK", WS_VISIBLE | WS_TABSTOP | WS_GROUP | BS_DEFPUSHBUTTON,
                        (w - bw) / 2, hgt - bh - 12, bw, bh, IDOK);
-    w32_create_control(dlg, "button", ABOUT_URL, WS_VISIBLE | WS_TABSTOP | WS_GROUP | BS_PUSHBUTTON,
-                       (w - lw) / 2, 16 + tr.bottom + 12, lw, bh, IDC_ABOUT_LINK);
+    for (i = 0; i < ABOUT_URLS; i++)
+        w32_create_control(dlg, "button", about_url[i], WS_VISIBLE | WS_TABSTOP | WS_GROUP | BS_PUSHBUTTON,
+                           (w - lw) / 2, 16 + tr.bottom + 12 + i * (bh + 6), lw, bh, IDC_ABOUT_LINK + i);
     place_dialog(dlg, w, hgt);
     run_modal(dlg, owner);
 }

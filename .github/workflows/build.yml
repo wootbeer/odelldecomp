@@ -17,17 +17,17 @@ jobs:
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DODELL_STATIC_SDL2=ON
           cmake --build build -j4
-          strip build/odell
+          strip build/OdellDownUnder
       - name: Needs glibc 2.31 or older
         run: |
-          v=$(objdump -T build/odell | grep -o 'GLIBC_[0-9.]*' | sort -V | tail -1)
+          v=$(objdump -T build/OdellDownUnder | grep -o 'GLIBC_[0-9.]*' | sort -V | tail -1)
           echo "$v"
           [ "$(printf '%s\nGLIBC_2.31\n' "$v" | sort -V | tail -1)" = GLIBC_2.31 ]
       - uses: actions/upload-artifact@v4
         with:
           name: odell-linux
           path: |
-            build/odell
+            build/OdellDownUnder
             README.md
             CHANGELOG.md
             COPYING
@@ -43,12 +43,12 @@ jobs:
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DODELL_STATIC_SDL2=ON -DCMAKE_TOOLCHAIN_FILE=cmake/mingw-w64.cmake
           cmake --build build -j4
-          x86_64-w64-mingw32-strip build/odell.exe
+          x86_64-w64-mingw32-strip build/OdellDownUnder.exe
       - uses: actions/upload-artifact@v4
         with:
           name: odell-windows
           path: |
-            build/odell.exe
+            build/OdellDownUnder.exe
             README.md
             CHANGELOG.md
             COPYING

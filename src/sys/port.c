@@ -5,7 +5,7 @@
 #include "w32_internal.h"
 #include "sound.h"
 
-PortSettings port_settings = {0, 0, 0, 1, 1};
+PortSettings port_settings = {0, 0, 0, 1, 1, 1};
 
 /* --- actions ------------------------------------------------------------------------------- */
 
@@ -92,6 +92,7 @@ static const struct { const char *name; int *at, least, most; } values[] = {
     {"fullscreen", &port_settings.fullscreen, 0, 1},
     {"scaling", &port_settings.scaling, 0, 2},
     {"filter", &port_settings.filter, 0, 2},
+    {"text", &port_settings.text, 0, 1},
     {"speed", &port_settings.speed, 1, 4},
     {"reef", &reef_view, 0, 2},
     {"zoom", &reef_zoom, 0, REEF_ZOOMS - 1},
@@ -250,7 +251,7 @@ static void note_step(void)
 
 /* --- the menu ------------------------------------------------------------------------------ */
 
-enum { P_WHOLE = 0x7F10, P_SCROLL, P_SMOOTH, P_FULL, P_REWIND, P_CONTROLS, P_BITE, P_NEARER, P_FARTHER, P_BLEND, P_MARK, P_TOUCH, P_ZOOM = 0x7F20, P_SCALE = 0x7F28,
+enum { P_WHOLE = 0x7F10, P_SCROLL, P_SMOOTH, P_FULL, P_REWIND, P_CONTROLS, P_BITE, P_NEARER, P_FARTHER, P_BLEND, P_MARK, P_TOUCH, P_TEXT, P_ZOOM = 0x7F20, P_SCALE = 0x7F28,
        P_FILTER = 0x7F2C, P_SPEED = 0x7F30, P_SAVE = 0x7F38, P_LOAD = 0x7F40, P_VOLUME = 0x7F50 /* 3 x 8 */ };
 
 static const int volumes[] = {100, 80, 60, 40, 20, 0};
@@ -289,6 +290,8 @@ HMENU port_menu(void)
     w32_menu_add(s, P_FILTER, "&No filter", NULL);
     w32_menu_add(s, P_FILTER + 1, "Scan&lines", NULL);
     w32_menu_add(s, P_FILTER + 2, "Old &monitor", NULL);
+    w32_menu_add(s, 0, "", NULL);
+    w32_menu_add(s, P_TEXT, "Smooth &text", NULL);
     w32_menu_add(m, 0, "&Picture", s);
     s = w32_menu_new();
     for (i = 0; i < 3; i++) {
@@ -352,6 +355,7 @@ void port_menu_refresh(HMENU m)
     w32_EnableMenuItem(m, P_MARK, reef_view == REEF_WHOLE ? 0 : MF_GRAYED);
     w32_EnableMenuItem(m, P_SMOOTH, reef_view == REEF_SCREENS ? MF_GRAYED : 0);
     tick(m, P_TOUCH, port_settings.touch);
+    tick(m, P_TEXT, port_settings.text);
     tick(m, P_FULL, port_is_fullscreen());
     for (i = 0; i < REEF_ZOOMS; i++)
         tick(m, P_ZOOM + i, reef_zoom == i);
@@ -410,6 +414,8 @@ int port_command(int id)
         reef_mark = !reef_mark;
     else if (id == P_TOUCH)
         port_settings.touch = !port_settings.touch;
+    else if (id == P_TEXT)
+        port_settings.text = !port_settings.text;
     else if (id == P_FULL)
         port_toggle_fullscreen();
     else if (id == P_CONTROLS)
