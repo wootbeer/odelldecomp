@@ -26,6 +26,9 @@
 #include "w32_internal.h"
 #include "ne.h"
 #include "sound.h"
+#if !defined _WIN32 && !defined __ANDROID__
+#include "icon.h"
+#endif
 
 int16_t game_WinMain(uint16_t, uint16_t, char *, int16_t);
 uint16_t w16_LoadLibrary(const char *);
@@ -662,6 +665,18 @@ static void fail(const char *msg)
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Odell Down Under", msg, NULL);
 }
 
+/* a 16-bit Windows program? The port's own odell.exe is ODELL.EXE too, to Windows. */
+static int is_ne(FILE *f)
+{
+    unsigned char h[64], sig[2];
+    long at;
+
+    if (fread(h, 1, sizeof h, f) != sizeof h || h[0] != 'M' || h[1] != 'Z')
+        return 0;
+    at = h[60] | h[61] << 8 | (long)h[62] << 16;
+    return h[63] == 0 && fseek(f, at, SEEK_SET) == 0 && fread(sig, 1, 2, f) == 2 && sig[0] == 'N' && sig[1] == 'E';
+}
+
 /* dir/ODELL.EXE, in upper or lower case */
 static int find_exe(const char *dir, char *path, size_t n)
 {
@@ -672,8 +687,10 @@ static int find_exe(const char *dir, char *path, size_t n)
     for (i = 0; i < sizeof names / sizeof names[0]; i++) {
         snprintf(path, n, "%s/%s", dir, names[i]);
         if ((f = fopen(path, "rb")) != NULL) {
+            int ok = is_ne(f);
             fclose(f);
-            return 1;
+            if (ok)
+                return 1;
         }
     }
     return 0;
@@ -754,7 +771,7 @@ int main(int argc, char **argv)
     if (!(game ? find_exe(game, exe_path, sizeof exe_path) : find_game(&game, exe_path, sizeof exe_path))) {
         fail("The game files were not found.\n\n"
              "Put the files of Odell Down Under (ODELL.EXE, the DLL files and the MID files) "
-             "next to the program or in a gamefiles folder next to it, or give the folder with --game.");
+             "in the gamefiles folder next to the program, or give their folder with --game.");
         return 1;
     }
     if (ne_open_all(game, err, sizeof err)) {
@@ -805,6 +822,14 @@ int main(int argc, char **argv)
             fprintf(stderr, "odell: %s\n", SDL_GetError());
             return 1;
         }
+#if !defined _WIN32 && !defined __ANDROID__     /* these have it from the program (res/odell.rc) and the app */
+        {
+            SDL_Surface *icon = SDL_CreateRGBSurfaceWithFormatFrom((void *)icon_rgba, ICON_SIZE, ICON_SIZE, 32,
+                                                                   ICON_SIZE * 4, SDL_PIXELFORMAT_RGBA32);
+            SDL_SetWindowIcon(window, icon);
+            SDL_FreeSurface(icon);
+        }
+#endif
     }
     if (!headless)
         sound_init(game);
