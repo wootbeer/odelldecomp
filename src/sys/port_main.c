@@ -5,7 +5,7 @@
  *   odell [--game DIR] [--fullscreen] [--headless] [--scale N] [--screenshot FILE.bmp] [--after MS]
  *            [--press KEY@MS] [--hold KEY@MS] [--release KEY@MS] [--shot FILE.bmp@MS]
  *            [--click X,Y@MS] [--rclick X,Y@MS] [--down X,Y@MS] [--move X,Y@MS] [--type TEXT@MS]
- *            [--menu ID@MS] [--size WxH@MS] [--focus in|out@MS] [--close MS] [--quit MS]
+ *            [--menu ID@MS] [--pad N@MS] [--size WxH@MS] [--focus in|out@MS] [--close MS] [--quit MS]
  *
  * DIR holds the game's files; without --game, ODELL_DIR, then the
  * current folder and the program's folder, or a gamefiles folder in them.
@@ -16,7 +16,8 @@
  * --speed N runs the game's clock N times as fast. --random SEED plays by itself, clicking anywhere, for tests.
  * The rest script a test, MS milliseconds after the start: keys are F1-F12, LEFT, RIGHT, UP,
  * DOWN, RETURN, ESCAPE, SPACE, TAB, BACK, DELETE, ALT, or a letter or digit. --shot saves the
- * window's inside and goes on, X,Y are pixels of the game's window, menu bar included, --menu sends a menu command (its IDM_ number), --focus makes the window
+ * window's inside and goes on, X,Y are pixels of the game's window, menu bar included, --menu sends a menu command (its IDM_ number),
+ * --pad presses a gamepad's button (its SDL number), --focus makes the window
  * lose or regain the focus, --close presses the window's close button.
  */
 #include <ctype.h>
@@ -45,7 +46,7 @@ static int scale;               /* the window's size at the start, in times the 
 static int fullscreen;          /* the game's screen is scaled to the display (always on Android) */
 static char title[128] = "Odell Down Under";
 
-enum { EV_KEY, EV_SHOT, EV_CLICK, EV_RCLICK, EV_DOWN, EV_MOVE, EV_FDOWN, EV_FMOVE, EV_FUP, EV_GDOWN, EV_GMOVE, EV_GUP, EV_TYPE, EV_MENU, EV_SIZE, EV_FOCUS, EV_HOLD, EV_RELEASE, EV_CLOSE, EV_QUIT };
+enum { EV_KEY, EV_SHOT, EV_CLICK, EV_RCLICK, EV_DOWN, EV_MOVE, EV_FDOWN, EV_FMOVE, EV_FUP, EV_GDOWN, EV_GMOVE, EV_GUP, EV_TYPE, EV_MENU, EV_SIZE, EV_FOCUS, EV_HOLD, EV_RELEASE, EV_CLOSE, EV_PAD, EV_QUIT };
 #define MAX_EVENTS 256
 static struct {
     int kind;
@@ -102,6 +103,7 @@ static int add_event(int kind, const char *arg)
             return 0;
         break;
     case EV_MENU:
+    case EV_PAD:
         events[nevents].vk = (WPARAM)atoi(arg);
         break;
     case EV_FOCUS:            /* in or out */
@@ -125,6 +127,19 @@ static int add_event(int kind, const char *arg)
 
 static RECT view;               /* the part of the desktop shown */
 static SDL_Rect shown;          /* where, in the renderer's pixels */
+static int extra;               /* how much more there is at each side on a wide display, in the desktop's pixels */
+static RECT game;               /* the game's window, and its inside */
+static RECT inside;
+
+static int widest_texture(void)
+{
+    static int most;
+    SDL_RendererInfo info;
+
+    if (!most)
+        most = SDL_GetRendererInfo(renderer, &info) == 0 && info.max_texture_width > 0 ? info.max_texture_width : 2048;
+    return most;
+}
 
 static void layout(void)
 {
@@ -151,6 +166,32 @@ static void layout(void)
     }
     shown.x = (w - shown.w) / 2;
     shown.y = (h - shown.h) / 2;
+    extra = 0;
+    if (port_settings.wide && w32_main_window && shown.x > 1) {
+        extra = (int)(((long long)shown.x * vw + shown.w - 1) / shown.w);
+        if (extra > (widest_texture() - vw) / 2)
+            extra = (widest_texture() - vw) / 2;
+        if (extra < 0)
+            extra = 0;
+    }
+    if (w32_main_window) {
+        w32_window_rect_buffer(w32_main_window, &game);
+        w32_client_rect_screen(w32_main_window, &inside);
+    }
+    reef_side = extra + (game.left - view.left > view.right - game.right ? game.left - view.left : view.right - game.right);
+    if (!extra)
+        reef_side = 0;
+}
+
+int port_sides(RECT *r)
+{
+    if (!reef_wide || !reef_side || !Game_Running())
+        return 0;
+    r->left = inside.left - reef_side;
+    r->right = inside.left + 512 + reef_side;
+    r->top = inside.top;
+    r->bottom = inside.top + 320;
+    return 1;
 }
 
 /* the window's coordinates can be larger units than the renderer's pixels, on high-density displays */
@@ -220,6 +261,7 @@ static struct {
     const uint8_t *pix;
     const int8_t *shade;
     int w, h;                   /* the view; the picture is one more */
+    int base;                   /* what goes to the window's 512 pixels */
     float fx, fy;
     RECT hole;                  /* where, on the desktop */
 } reef;
@@ -228,7 +270,7 @@ static int read_reef(void)
 {
     RECT c;
 
-    if (!w32_main_window || !Reef_Frame(&reef.pix, &reef.shade, &reef.w, &reef.h, &reef.fx, &reef.fy))
+    if (!w32_main_window || !Reef_Frame(&reef.pix, &reef.shade, &reef.w, &reef.h, &reef.base, &reef.fx, &reef.fy))
         return 0;
     w32_client_rect_screen(w32_main_window, &c);
     reef.hole = c;
@@ -277,6 +319,62 @@ static void to_rgb(Uint32 *out, int pitch, const RECT *v, int hole, int smooth)
     }
 }
 
+static Uint32 darker(Uint32 c, int part)
+{
+    return 0xff000000u | (c >> 16 & 255) * part / 255 << 16 | (c >> 8 & 255) * part / 255 << 8 | (c & 255) * part / 255;
+}
+
+/* What is next to the game's window, on a wide display and where a dialog makes the view wider: the menu bar and the line
+ * below the reef go on, and between them the reef (0: draw_reef does it) or what Game_Beside has. out is the picture
+ * with `extra` more pixels at each side. */
+static void sides(Uint32 *out, int pitch, const RECT *v, int wide)
+{
+    static BYTE plain[512], beside[8192];      /* a row's colour, for when a dialog covers it */
+    RECT over[16];
+    int x, y, i, side, n = w32_overlays(over, 16), reach[2];
+
+    reach[0] = extra + game.left - v->left;
+    reach[1] = extra + v->right - game.right;
+    for (y = v->top; y < v->bottom; y++) {
+        Uint32 *o = out + (y - v->top) * (pitch / 4) + extra - v->left;
+        int row = y - inside.top, bar = row < 0 || (row >= 320 && Game_Ready() && Game_Running());
+        int from = row < 0 ? game.left + 300 : game.left + 84;  /* where the bars are empty */
+
+        if (y < game.top || y >= game.bottom || y - game.top >= 512) {
+            for (side = 0; side < 2; side++)
+                for (x = 0; x < extra; x++)
+                    o[side ? v->right + x : v->left - 1 - x] = 0xff000000u;
+            continue;
+        }
+        for (i = 0; i < n; i++)
+            if (from >= over[i].left && from < over[i].right && y >= over[i].top && y < over[i].bottom)
+                break;
+        if (i == n)
+            plain[y - game.top] = w32_screen[(size_t)y * w32_screen_w + from];
+        for (side = 0; side < 2; side++) {
+            int fade = 1, light = 0, far = reach[side] < (int)sizeof beside ? reach[side] : (int)sizeof beside;
+
+            if (!bar && !wide)
+                light = Game_Beside(row, side, beside, far, &fade);
+            for (x = 0; x < far; x++) {
+                int at = side ? game.right + x : game.left - 1 - x;
+
+                for (i = 0; i < n; i++)
+                    if (at >= over[i].left && at < over[i].right && y >= over[i].top && y < over[i].bottom)
+                        break;
+                if (i < n)
+                    continue;
+                if (bar)
+                    o[at] = palette[plain[y - game.top]];
+                else if (wide)
+                    o[at] = 0;
+                else
+                    o[at] = light && x < fade ? darker(palette[w32_palmap[beside[x]]], light * (fade - x) / fade) : 0xff000000u;
+            }
+        }
+    }
+}
+
 void port_colour(int i, int rgb[3])
 {
     const PALETTEENTRY *p = &w32_syspal[w32_palmap[i]];
@@ -307,8 +405,11 @@ static int save_bmp(const char *path)
     SDL_Surface *s;
     RECT v;
     Uint32 *flat;
-    int r, x, y, w, h, wide = read_reef(), k = wide ? 3 : 1;
+    int r, x, y, w, h, wide, k;
 
+    extra = reef_side = 0;      /* the picture alone */
+    wide = read_reef();
+    k = wide ? 3 : 1;
     w32_view(&v);
     w = v.right - v.left;
     h = v.bottom - v.top;
@@ -380,7 +481,7 @@ static void draw_reef(int k)
     int pitch, x, y;
     SDL_Rect hole;
     SDL_FRect at;
-    float zoom = 512.0f * k / reef.w;
+    float zoom = 512.0f * k / reef.base, left;
     Uint32 pal[256];
 
     if (!fit(&tex, SDL_TEXTUREACCESS_STREAMING, reef.w + 1, reef.h + 1) || SDL_LockTexture(tex, NULL, &pixels, &pitch) != 0)
@@ -399,21 +500,42 @@ static void draw_reef(int k)
     }
     SDL_UnlockTexture(tex);
     SDL_SetTextureScaleMode(tex, port_settings.scaling != 1 && zoom == (int)zoom ? SDL_ScaleModeNearest : SDL_ScaleModeLinear);
-    hole.x = (reef.hole.left - view.left) * k;
+    hole.x = 0;
     hole.y = (reef.hole.top - view.top) * k;
-    hole.w = 512 * k;
+    hole.w = (view.right - view.left + 2 * extra) * k;
     hole.h = 320 * k;
-    at.x = hole.x - reef.fx * zoom;
+    left = (reef.hole.left - view.left + extra + 256) * k - reef.w * zoom / 2;
+    at.x = left - reef.fx * zoom;
     at.y = hole.y - reef.fy * zoom;
     at.w = (reef.w + 1) * zoom;
     at.h = (reef.h + 1) * zoom;
     SDL_RenderSetClipRect(renderer, &hole);
     SDL_RenderCopyF(renderer, tex, NULL, &at);
+    if (left > 0.5f && reef.w == 1536) {        /* all of the reef, and still room: it goes on round, darker */
+        SDL_Rect dark;
+        float all = reef.w * zoom, x0 = at.x;
+        for (x = 1; x * all < left + all; x++) {
+            at.x = x0 - x * all;
+            SDL_RenderCopyF(renderer, tex, NULL, &at);
+            at.x = x0 + x * all;
+            SDL_RenderCopyF(renderer, tex, NULL, &at);
+        }
+        SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 130);
+        dark = hole;
+        dark.w = (int)(left + 0.5f);
+        SDL_RenderFillRect(renderer, &dark);
+        dark.x = (int)(left + all + 0.5f);
+        dark.w = hole.w - dark.x;
+        SDL_RenderFillRect(renderer, &dark);
+        SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+        SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
+    }
     SDL_RenderSetClipRect(renderer, NULL);
 }
 
 /* scanlines, and a monitor's stripes: multiplied over the picture */
-static void draw_filter(int vh)
+static void draw_filter(int vh, const SDL_Rect *full)
 {
     static SDL_Texture *rows, *columns;
     void *pixels;
@@ -431,17 +553,17 @@ static void draw_filter(int vh)
         made_h = shown.h;
     }
     SDL_SetTextureBlendMode(rows, SDL_BLENDMODE_MOD);
-    SDL_RenderCopy(renderer, rows, NULL, &shown);
+    SDL_RenderCopy(renderer, rows, NULL, full);
     if (port_settings.filter != 2)
         return;
-    if (made_w != shown.w && fit(&columns, SDL_TEXTUREACCESS_STREAMING, shown.w, 1) && !SDL_LockTexture(columns, NULL, &pixels, &pitch)) {
-        for (i = 0; i < shown.w; i++)
+    if (made_w != full->w && fit(&columns, SDL_TEXTUREACCESS_STREAMING, full->w, 1) && !SDL_LockTexture(columns, NULL, &pixels, &pitch)) {
+        for (i = 0; i < full->w; i++)
             ((Uint32 *)pixels)[i] = i % 3 == 0 ? 0xffffd0d0u : i % 3 == 1 ? 0xffd0ffd0u : 0xffd0d0ffu;
         SDL_UnlockTexture(columns);
-        made_w = shown.w;
+        made_w = full->w;
     }
     SDL_SetTextureBlendMode(columns, SDL_BLENDMODE_MOD);
-    SDL_RenderCopy(renderer, columns, NULL, &shown);
+    SDL_RenderCopy(renderer, columns, NULL, full);
 }
 
 /* the smooth text (smooth.c), SMOOTH times the screen's size; only the rows that have changed are made again */
@@ -508,7 +630,8 @@ void port_present(void)
     static Uint32 last;
     Uint32 now = SDL_GetTicks();
     void *pixels;
-    int pitch, vw, vh, k, wide, direct, smooth;
+    int pitch, vw, vh, tw, k, wide, direct, smooth;
+    SDL_FRect at;
 #ifdef __ANDROID__
     const Uint32 pause = 15;            /* a phone's battery: 60 pictures a second are enough */
 #else
@@ -518,36 +641,46 @@ void port_present(void)
     if (now - last < pause || !w32_screen)
         return;
     last = now;
-    wide = read_reef();
-    if (headless || !window)
+    if (headless || !window) {
+        read_reef();
         return;
+    }
     layout();
+    wide = read_reef();
     w16_cursor_scale((float)shown.h / (view.bottom - view.top));
     vw = view.right - view.left;
     vh = view.bottom - view.top;
     read_palette();
     smooth = port_settings.text && smooth_cells && shown.h >= vh * 2 && prepare_text(vw, vh);
-    if (!fit(&texture, SDL_TEXTUREACCESS_STREAMING, vw, vh))
+    tw = vw + 2 * extra;
+    if (!fit(&texture, SDL_TEXTUREACCESS_STREAMING, tw, vh))
         return;
     if (SDL_LockTexture(texture, NULL, &pixels, &pitch) == 0) {
-        to_rgb((Uint32 *)pixels, pitch, &view, wide, smooth);
+        to_rgb((Uint32 *)pixels + extra, pitch, &view, wide, smooth);
+        sides((Uint32 *)pixels, pitch, &view, wide);
         SDL_UnlockTexture(texture);
     }
     k = (shown.h + vh - 1) / vh;
     if (wide) {                 /* so that the reef's pixels come out whole too */
         int base = 1, least = k;
-        while (512 * base % reef.w && base < 6)
+        while (512 * base % reef.base && base < 6)
             base++;
-        if (reef.w == 1536)
+        if (reef.base == 1536)
             base = 3;
         for (k = base; k < least && k + base <= 8; k += base)
             ;
     }
+    while (k > 1 && tw * k > widest_texture())
+        k--;
+    at.w = (float)shown.w * tw / vw;
+    at.x = shown.x - (float)shown.w * extra / vw;
+    at.y = (float)shown.y;
+    at.h = (float)shown.h;
     direct = !wide && (port_settings.scaling == 1 || (shown.w % vw == 0 && shown.h % vh == 0));
     SDL_SetTextureScaleMode(texture, port_settings.scaling == 1 ? SDL_ScaleModeLinear : SDL_ScaleModeNearest);
     SDL_SetTextureBlendMode(texture, wide ? SDL_BLENDMODE_BLEND : SDL_BLENDMODE_NONE);
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
-    if (!direct && fit(&big, SDL_TEXTUREACCESS_TARGET, vw * k, vh * k) && SDL_SetRenderTarget(renderer, big) == 0) {
+    if (!direct && fit(&big, SDL_TEXTUREACCESS_TARGET, tw * k, vh * k) && SDL_SetRenderTarget(renderer, big) == 0) {
         SDL_RenderClear(renderer);
         if (wide)
             draw_reef(k);
@@ -557,11 +690,15 @@ void port_present(void)
     } else
         direct = 1;
     SDL_RenderClear(renderer);
-    SDL_RenderCopy(renderer, direct ? texture : big, NULL, &shown);
+    SDL_RenderCopyF(renderer, direct ? texture : big, NULL, &at);
     if (smooth)
         SDL_RenderCopy(renderer, text_tex, NULL, &shown);
-    if (port_settings.filter)
-        draw_filter(vh);
+    if (port_settings.filter) {
+        SDL_Rect full = shown;
+        full.x = (int)at.x;
+        full.w = (int)at.w;
+        draw_filter(vh, extra ? &full : &shown);
+    }
     touch_draw(renderer, &shown);
     SDL_RenderPresent(renderer);
 }
@@ -664,6 +801,16 @@ void port_check_quit(void)
             SDL_PushEvent(&e);
             break;
         }
+        case EV_PAD: {          /* a gamepad's button, as SDL numbers them */
+            SDL_Event e;
+            memset(&e, 0, sizeof e);
+            e.type = SDL_CONTROLLERBUTTONDOWN;
+            e.cbutton.button = (Uint8)events[i].vk;
+            SDL_PushEvent(&e);
+            e.type = SDL_CONTROLLERBUTTONUP;
+            SDL_PushEvent(&e);
+            break;
+        }
         case EV_TYPE:
             for (c = events[i].text; *c; c++)
                 w32_post_char((unsigned char)*c);
@@ -713,7 +860,7 @@ static int event_option(const char *opt)
         {"--rclick", EV_RCLICK}, {"--down", EV_DOWN}, {"--move", EV_MOVE},
         {"--fdown", EV_FDOWN}, {"--fmove", EV_FMOVE}, {"--fup", EV_FUP}, {"--gdown", EV_GDOWN},
         {"--gmove", EV_GMOVE}, {"--gup", EV_GUP}, {"--type", EV_TYPE},
-        {"--menu", EV_MENU}, {"--size", EV_SIZE}, {"--hold", EV_HOLD},
+        {"--menu", EV_MENU}, {"--pad", EV_PAD}, {"--size", EV_SIZE}, {"--hold", EV_HOLD},
         {"--release", EV_RELEASE}, {"--focus", EV_FOCUS}, {"--close", EV_CLOSE},
         {"--quit", EV_QUIT}};
     size_t i;

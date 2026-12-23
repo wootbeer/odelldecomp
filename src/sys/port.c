@@ -5,7 +5,11 @@
 #include "w32_internal.h"
 #include "sound.h"
 
-PortSettings port_settings = {0, 0, 0, 1, 1, 1};
+#ifdef __ANDROID__
+PortSettings port_settings = {0, 0, 0, 1, 1, 1, 1, 1};
+#else
+PortSettings port_settings = {0, 0, 0, 1, 1, 1, 1, 0};
+#endif
 
 /* --- actions ------------------------------------------------------------------------------- */
 
@@ -93,6 +97,8 @@ static const struct { const char *name; int *at, least, most; } values[] = {
     {"scaling", &port_settings.scaling, 0, 2},
     {"filter", &port_settings.filter, 0, 2},
     {"text", &port_settings.text, 0, 1},
+    {"wide", &port_settings.wide, 0, 1},
+    {"hidebar", &port_settings.hide_bar, 0, 1},
     {"speed", &port_settings.speed, 1, 4},
     {"reef", &reef_view, 0, 2},
     {"zoom", &reef_zoom, 0, REEF_ZOOMS - 1},
@@ -251,7 +257,7 @@ static void note_step(void)
 
 /* --- the menu ------------------------------------------------------------------------------ */
 
-enum { P_WHOLE = 0x7F10, P_SCROLL, P_SMOOTH, P_FULL, P_REWIND, P_CONTROLS, P_BITE, P_NEARER, P_FARTHER, P_BLEND, P_MARK, P_TOUCH, P_TEXT, P_ZOOM = 0x7F20, P_SCALE = 0x7F28,
+enum { P_WHOLE = 0x7F10, P_SCROLL, P_SMOOTH, P_FULL, P_REWIND, P_CONTROLS, P_BITE, P_NEARER, P_FARTHER, P_BLEND, P_MARK, P_TOUCH, P_TEXT, P_WIDE, P_BAR, P_ZOOM = 0x7F20, P_SCALE = 0x7F28,
        P_FILTER = 0x7F2C, P_SPEED = 0x7F30, P_SAVE = 0x7F38, P_LOAD = 0x7F40, P_VOLUME = 0x7F50 /* 3 x 8 */ };
 
 static const int volumes[] = {100, 80, 60, 40, 20, 0};
@@ -282,7 +288,10 @@ HMENU port_menu(void)
 #ifndef __ANDROID__
     w32_menu_add(m, P_FULL, "&Full screen\tF11", NULL);
 #endif
+    w32_menu_add(m, P_BAR, "H&ide the menu bar", NULL);
     s = w32_menu_new();
+    w32_menu_add(s, P_WIDE, "Wi&descreen", NULL);
+    w32_menu_add(s, 0, "", NULL);
     w32_menu_add(s, P_SCALE, "&Sharp", NULL);
     w32_menu_add(s, P_SCALE + 1, "S&mooth", NULL);
     w32_menu_add(s, P_SCALE + 2, "&Whole multiples only", NULL);
@@ -356,6 +365,8 @@ void port_menu_refresh(HMENU m)
     w32_EnableMenuItem(m, P_SMOOTH, reef_view == REEF_SCREENS ? MF_GRAYED : 0);
     tick(m, P_TOUCH, port_settings.touch);
     tick(m, P_TEXT, port_settings.text);
+    tick(m, P_WIDE, port_settings.wide);
+    tick(m, P_BAR, port_settings.hide_bar);
     tick(m, P_FULL, port_is_fullscreen());
     for (i = 0; i < REEF_ZOOMS; i++)
         tick(m, P_ZOOM + i, reef_zoom == i);
@@ -414,7 +425,19 @@ int port_command(int id)
         reef_mark = !reef_mark;
     else if (id == P_TOUCH)
         port_settings.touch = !port_settings.touch;
-    else if (id == P_TEXT)
+    else if (id == P_WIDE)
+        port_settings.wide = !port_settings.wide;
+    else if (id == P_BAR) {
+        port_settings.hide_bar = !port_settings.hide_bar;
+        if (port_settings.hide_bar) {
+#ifdef __ANDROID__
+            port_note("Back opens the menu");
+#else
+            snprintf(text, sizeof text, "%s opens the menu", act[ACT_MENU].key ? SDL_GetKeyName(act[ACT_MENU].key) : "Alt");
+            port_note(text);
+#endif
+        }
+    } else if (id == P_TEXT)
         port_settings.text = !port_settings.text;
     else if (id == P_FULL)
         port_toggle_fullscreen();
@@ -446,6 +469,11 @@ int port_command(int id)
 }
 
 void port_reef_changed(void) { save(); }
+
+int port_bar_hidden(void)
+{
+    return port_settings.hide_bar && Game_Ready() && Game_Running() && !w32_menu_open();
+}
 
 /* --- input --------------------------------------------------------------------------------- */
 
@@ -698,9 +726,12 @@ int port_event(const void *ev)
         return 1;
     case SDL_CONTROLLERBUTTONDOWN:
     case SDL_CONTROLLERBUTTONUP:
+        touch_pad();
         pad_button(e->cbutton.button, e->type == SDL_CONTROLLERBUTTONDOWN);
         return 1;
     case SDL_CONTROLLERAXISMOTION:
+        if (abs(e->caxis.value) > 10000)
+            touch_pad();
         pad_axis(e->caxis.axis, e->caxis.value);
         return 1;
     case SDL_KEYDOWN:
@@ -790,7 +821,7 @@ void port_input_step(void)
             left_x -= dx;
             left_y -= dy;
             w32_GetCursorPos(&p);
-            w32_view(&v);
+            w32_pointer_area(&v);
             p.x += dx;
             p.y += dy;
             p.x = p.x < v.left ? v.left : p.x >= v.right ? v.right - 1 : p.x;

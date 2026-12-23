@@ -30,6 +30,11 @@ meet. So the reef is a little livelier than in the original view, which is untou
 The game's window is filled with one unused colour where the reef belongs, and the reef is drawn there in as many
 pixels as the screen has. The nine paintings have different colours where they meet; "Blend the seams" evens that out.
 
+On a wide display (`layout` in `port_main.c`) the desktop's picture gets `extra` more pixels at each side. `sides` lets the
+menu bar and the line below the reef go on there, and `Reef_Frame` makes a wider picture: up to the reef's width, after which
+it is drawn again, darker. The game knows places in the reef from the pointer, so those next to its window work too
+(`w32_pointer_area`). Without `reef_wide`, `Game_Beside` has the painting or the title's reflection.
+
 Save states and rewind (`src/game/snapshot.c`) keep the reef's 119 creatures and the game's variables, not the
 sprites: these are made again. They work in and between all views.
 
@@ -61,7 +66,7 @@ plays by itself, `--speed N` runs the clock faster. With the sanitizers:
 
 `--set NAME=VALUE` changes a setting of `port.ini` for one run, such as `--set reef=2` for the whole reef.
 `--set touch=2` shows the touch buttons and large menus on a desktop; `--fdown`, `--fmove` and `--fup X,Y@MS` are a
-finger, in thousandths of the screen, and `--gdown`, `--gmove`, `--gup` a second one.
+finger, in thousandths of the screen, and `--gdown`, `--gmove`, `--gup` a second one; `--pad N@MS` presses a gamepad's button.
 
 The original EXE runs in Wine (32-bit, `WINEARCH=win32`; its About box and Info crash there), which is the way to compare
 the port with it. The port's Windows build runs in Wine too.

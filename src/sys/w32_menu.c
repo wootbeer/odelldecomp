@@ -737,6 +737,8 @@ LRESULT w32_menu_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
     return w32_DefWindowProc(h, msg, wp, lp);
 }
 
+int w32_menu_open(void) { return T.active; }
+
 void w32_menu_track(HWND owner, int item, int keyboard, int ch)
 {
     MSG m;

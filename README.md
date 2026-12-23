@@ -52,6 +52,10 @@ The game starts as it was in 1994. Everything new is in the **Port** menu, and i
 
 Port > Controls changes the keys and buttons.
 
+**On a wide display** the picture fills the screen: the scrolling reef and the whole reef show more of the reef, and with one
+screen at a time you see the painting next to it, darker. Port > Picture > Widescreen turns it off. Port > Hide the menu bar
+gives the reef that room too while you play: F10, Alt, or Start on a gamepad opens the menu.
+
 **On a touch screen** the fish follows your finger: tap a creature to bite it, spread or pinch two fingers to move
 the camera, and use the round buttons at the sides for the rest. Android's Back opens the menu.
 

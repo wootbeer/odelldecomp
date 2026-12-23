@@ -20,7 +20,7 @@ void sub_11_0012(POINT *a_6)
 
     v_a = 0;
     if (reef_wide) {
-        if (a_6->x < 0 || a_6->x >= 512 || a_6->y < 0 || a_6->y >= 320)
+        if (a_6->x < -reef_side || a_6->x >= 512 + reef_side || a_6->y < 0 || a_6->y >= 320)
             return;
         v_6 = Reef_SpriteAt(Reef_Point(*a_6), g_0cac == 3 ? 5 : 10, g_0cac == 3);
         if (g_0cac == 3) {
