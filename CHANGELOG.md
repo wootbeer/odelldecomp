@@ -9,6 +9,8 @@ Changelog
   in Windows 3.1, and the arrow keys (or the D-pad) choose the kind of game as soon as New Game opens;
   the field guide opens with OK chosen; the names of the Reef Rulers and the edges of the coral pictures are white, not red;
   Alt and then a letter opens that menu
+- The Windows version starts from its own folder: it took its own odell.exe for the game's ODELL.EXE
+- An icon for the program, the window and the Android app
 - The game starts without PRODUCT.PF
 
 0.2.0

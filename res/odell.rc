@@ -1,0 +1,2 @@
+/* the program's icon, which its window gets too; tools/mkicon.py draws it */
+1 ICON "odell.ico"
