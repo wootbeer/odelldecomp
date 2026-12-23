@@ -22,10 +22,17 @@ extern int reef_hole;           /* the colour the window has where the reef goes
 void Reef_SetView(int view);    /* at any time */
 void Reef_SetZoom(int zoom);
 
+extern int reef_side;           /* how much more than its 512 pixels the window shows on each side, on a wide display */
+
 /* The reef's picture now: 8-bit pixels in the game's palette, w + 1 by h + 1. The view is w by h of it, from fx, fy
    (0 to 1). shade: what to add to each pixel's red, green and blue (and one more byte), or NULL.
-   0 when the game's own picture is to be shown. */
-int Reef_Frame(const uint8_t **pix, const int8_t **shade, int *w, int *h, float *fx, float *fy);
+   The middle of it, `base` pixels, goes to the 512 of the game's window; the rest is for the sides. At most the whole
+   reef's width, 1536: beyond that it begins again. 0 when the game's own picture is to be shown. */
+int Reef_Frame(const uint8_t **pix, const int8_t **shade, int *w, int *h, int *base, float *fx, float *fy);
+
+/* a row of what belongs next to the game's own picture: n pixels to the left of it, the nearest first, or to the right.
+   Returns how bright it is there, at most 255, and in *fade how many pixels away it ends; 0: nothing */
+int Game_Beside(int y, int right, uint8_t *out, int n, int *fade);
 
 /* what the game is doing */
 int Game_Ready(void);           /* the program has started */

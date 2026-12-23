@@ -11,6 +11,10 @@ Changelog
   Alt and then a letter opens that menu
 - The program is now OdellDownUnder.exe (OdellDownUnder on Linux). It was odell.exe, which Windows takes for the game's own
   ODELL.EXE: it could not start from its folder, and either one could overwrite the other
+- Wide displays are filled: 16:9, 16:10 (Steam Deck), ultrawide and phones. The scrolling and the whole reef show more of the
+  reef, one screen at a time has the painting next to it, darker (Port > Picture > Widescreen)
+- The menu bar can be hidden in a game (Port > Hide the menu bar), and is on Android: the Menu button or Back opens it
+- The touch buttons go away while a gamepad is used, and come back with a touch
 - Smooth text at the display's own resolution (Port > Picture > Smooth text) and on the touch buttons, and evenly spaced letters
 - On a slow machine a window with a moving picture now always appears
 - Help > About Odell Port has links to the project and to wootbeer's page on GitHub

@@ -21,6 +21,7 @@ static struct {
     {"whole", "Reef", 0, 0.30f},
     {"fast", "Faster", 0, 0.55f},
     {"rewind", "Rewind", 0, 0.80f},
+    {"menu", "Menu", 1, 0.30f},         /* while there is no bar */
     {"special", "Special", 1, 0.55f},
     {"bite", "Bite", 1, 0.80f},
 };
@@ -28,6 +29,7 @@ static struct {
 #define BUTTONS (int)(sizeof buttons / sizeof buttons[0])
 
 static int seen;                /* a finger has touched the screen */
+static int pad;                 /* a gamepad is in use, since the last finger */
 static int size;                /* of a button */
 static int out_w, out_h;
 
@@ -47,14 +49,25 @@ int touch_big_menus(void)
 #endif
 }
 
+void touch_pad(void)
+{
+    if (!pad)
+        touch_release();
+    pad = 1;
+}
+
 static int visible(void)
 {
+    if (pad)
+        return 0;
 #ifdef __ANDROID__
     return port_settings.touch && Game_Playing() && !w32_modal();
 #else
     return (port_settings.touch == 2 || (port_settings.touch && seen)) && Game_Playing() && !w32_modal();
 #endif
 }
+
+static int shown_now(int i) { return strcmp(buttons[i].action, "menu") || port_bar_hidden(); }
 
 /* the letters' size: the same for all the names, and the longest fits */
 static float letters(void)
@@ -141,6 +154,8 @@ void touch_draw(SDL_Renderer *r, const SDL_Rect *shown)
     for (i = 0; i < BUTTONS; i++) {
         SDL_Rect at;
 
+        if (!shown_now(i))
+            continue;
         if (!buttons[i].tex)
             buttons[i].tex = make(r, buttons[i].label);
         if (!buttons[i].tex)
@@ -179,10 +194,11 @@ int touch_event(const SDL_Event *e)
         return 0;
     if (e->type == SDL_FINGERDOWN) {
         seen = 1;
+        pad = 0;
         if (visible())
             for (i = 0; i < BUTTONS; i++) {
                 float dx = x - buttons[i].px, dy = y - buttons[i].py, reach = size * 0.55f;
-                if (buttons[i].down || dx * dx + dy * dy > reach * reach)
+                if (!shown_now(i) || buttons[i].down || dx * dx + dy * dy > reach * reach)
                     continue;
                 buttons[i].down = 1;
                 buttons[i].finger = f->fingerId;
@@ -240,8 +256,11 @@ void touch_release(void)
 {
     int i;
 
-    for (i = 0; i < BUTTONS; i++)
+    for (i = 0; i < BUTTONS; i++) {
+        if (buttons[i].down)
+            port_touch_action(buttons[i].action, 0);
         buttons[i].down = 0;
+    }
     if (point[0].on)
         pointer(2);
     point[0].on = point[1].on = 0;

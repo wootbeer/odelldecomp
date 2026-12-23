@@ -227,6 +227,11 @@ void touch_draw(SDL_Renderer *r, const SDL_Rect *shown);
 void touch_forget(void);
 void touch_release(void);
 int touch_big_menus(void);
+void touch_pad(void);                  /* a gamepad is used: no buttons until a finger comes back */
+int w32_menu_open(void);
+int port_bar_hidden(void);             /* the menu bar isn't shown now */
+int port_sides(RECT *r);               /* where the game's window goes on at its sides, on a wide display; 0: nowhere */
+void w32_pointer_area(RECT *r);
 void port_from_pixels(float px, float py, int *x, int *y);      /* the renderer's, to the desktop */
 void port_note(const char *text);       /* a line over the game for a moment */
 
@@ -235,6 +240,8 @@ typedef struct {
     int speed;
     int touch;                  /* buttons: 0 none, 1 when a finger touched the screen, 2 always, with large menus */
     int text;                   /* smooth text (smooth.c) */
+    int wide;                   /* the picture fills a wide display */
+    int hide_bar;               /* no menu bar in a game, until the menu is opened */
 } PortSettings;
 extern PortSettings port_settings;
 

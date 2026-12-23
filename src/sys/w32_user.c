@@ -654,13 +654,19 @@ static void buffer_to_screen(LONG *x, LONG *y)
  * wider than it. */
 void w32_view(RECT *v)
 {
-    int i;
+    int i, bar = 0, top = 0;
+    RECT c;
 
     v->left = v->top = 0;
     v->right = 512;
     v->bottom = 362;
     if (w32_main_window)
         w32_window_rect_buffer(w32_main_window, v);
+    if (w32_main_window && port_bar_hidden()) {
+        bar = v->top;
+        w32_client_rect_screen(w32_main_window, &c);
+        top = v->top = c.top;
+    }
     for (i = 0; i < ntop; i++) {
         HWND h = top_order[i];
         RECT r;
@@ -673,6 +679,8 @@ void w32_view(RECT *v)
         if (r.right > v->right) v->right = r.right;
         if (r.bottom > v->bottom) v->bottom = r.bottom;
     }
+    if (v->top < top && v->top > bar)
+        v->top = bar;           /* not a part of the menu bar */
     if (v->left < 0) v->left = 0;
     if (v->top < 0) v->top = 0;
     if (v->right > w32_desktop_w) v->right = w32_desktop_w;
@@ -1214,7 +1222,11 @@ static void post_mouse(UINT msg, int x, int y, WPARAM keys)
 {
     HWND h = w32_GetCapture() ? capture : mouse_target(x, y);
     POINT p;
+    RECT s;
 
+    if (!h && w32_main_window && !w32_main_window->u.win.disabled && !w32_modal() && port_sides(&s) && x >= s.left &&
+        x < s.right && y >= s.top && y < s.bottom)
+        h = w32_main_window;
     w16_mouse_over(h);
 
     if (msg == WM_LBUTTONDOWN || msg == WM_RBUTTONDOWN)
@@ -1271,11 +1283,23 @@ void w32_post_down(int x, int y)
     post_mouse(WM_LBUTTONDOWN, x, y, MK_LBUTTON);
 }
 
+/* where the pointer can be: the picture, and the reef next to it */
+void w32_pointer_area(RECT *r)
+{
+    RECT s;
+
+    w32_view(r);
+    if (port_sides(&s)) {
+        if (s.left < r->left) r->left = s.left;
+        if (s.right > r->right) r->right = s.right;
+    }
+}
+
 void w32_post_touch(int x, int y, int phase)
 {
     RECT v;
 
-    w32_view(&v);               /* next to the picture: its edge */
+    w32_pointer_area(&v);       /* next to the picture: its edge */
     mouse_x = x < v.left ? v.left : x >= v.right ? v.right - 1 : x;
     mouse_y = y < v.top ? v.top : y >= v.bottom ? v.bottom - 1 : y;
     post_mouse(WM_MOUSEMOVE, mouse_x, mouse_y, phase ? 0 : MK_LBUTTON);

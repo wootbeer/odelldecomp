@@ -18,12 +18,14 @@ int reef_blend = 1;
 int reef_mark = 1;
 int reef_wide = 0;
 int reef_hole = 0;
+int reef_side = 0;
 
 static const struct { int w, h; } zooms[REEF_ZOOMS] = {
     { 512, 320 }, { 640, 400 }, { 768, 480 }, { 1024, 640 }, { 1280, 800 }
 };
 
 static u8 back[REEF_W * REEF_H];                /* the painting, with the sponges as they are */
+static int painted = -1;                        /* the g_0cc6 it is of */
 static u8 pix[(REEF_W + 1) * (REEF_H + 1)];
 
 static int8_t tint[REEF_W * REEF_H][4];             /* how the painting's colours change near its seams */
@@ -89,6 +91,7 @@ static void Load_Painting(void)
     int n, y;
     Image *img;
 
+    painted = g_0cc6;
     for (n = 0; n < 9; n++) {
         img = Res_Lock(g_0cae, MAKEINTRESOURCE(0x44c + n), "IMAGE");
         if (img == NULL)
@@ -577,7 +580,9 @@ static void View_Size(int *w, int *h)
     *h = reef_view == REEF_WHOLE ? REEF_H : zooms[reef_zoom].h;
 }
 
-int Reef_Frame(const uint8_t **out, const int8_t **add, int *vw, int *vh, float *fx, float *fy)
+static int frame_w = 512;                       /* the picture's width, with the sides */
+
+int Reef_Frame(const uint8_t **out, const int8_t **add, int *vw, int *vh, int *base, float *fx, float *fy)
 {
     int w, h, ox, oy, y, i, x, blend = reef_blend;
     float part;
@@ -587,6 +592,9 @@ int Reef_Frame(const uint8_t **out, const int8_t **add, int *vw, int *vh, float 
         return 0;
     part = Part();
     View_Size(&w, &h);
+    *base = w;
+    w += (reef_side * w + 511) / 512 * 2;
+    frame_w = w = w > REEF_W ? REEF_W : w;
     Camera(part, w, h);
     ox = (int)cam_x;
     oy = (int)cam_y;
@@ -627,7 +635,7 @@ int Reef_Frame(const uint8_t **out, const int8_t **add, int *vw, int *vh, float 
         x = g_stage->f_5a[i].left + img->frame[0].x - ox;
         y = g_stage->f_5a[i].top + img->frame[0].y - oy;
         Coral(img, w, h, x, y, ox, oy, blend);
-        if (x + img->frame[0].w < 0)
+        if (x < 0)                              /* its other end, or all of it */
             Coral(img, w, h, x + REEF_W, y, ox, oy, blend);
     }
     if (reef_mark && reef_view == REEF_WHOLE && g_fish->sprite != NULL && g_fish->sprite != (Sprite *)0xffff) {
@@ -638,15 +646,44 @@ int Reef_Frame(const uint8_t **out, const int8_t **add, int *vw, int *vh, float 
     return 1;
 }
 
+/* --- next to the game's own picture, on a wide display --- */
+
+int Game_Beside(int y, int right, uint8_t *out, int n, int *fade)
+{
+    int i;
+
+    if (!Game_Ready() || g_0cf0 == NULL)
+        return 0;
+    if (Game_Running()) {                       /* the reef goes on there, but nobody swims in it */
+        int screen = g_157a, x;
+
+        if (y >= 320 || screen < 0 || screen > 8 || reef_wide)
+            return 0;
+        if (painted != g_0cc6)
+            Load_Painting();
+        x = screen % 3 * 512 + (right ? 512 : REEF_W - 1);
+        for (i = 0; i < n; i++)
+            out[i] = back[(screen / 3 * 320 + y) * REEF_W + (x + (right ? i : REEF_W - i % REEF_W)) % REEF_W];
+        *fade = 900;
+        return 120;
+    }
+    if (g_0cac > 1 || y >= 342)
+        return 0;
+    for (i = 0; i < n; i++)                     /* the title: its reflection, for a little way */
+        out[i] = i < 512 ? g_0cf0->bits[(341 - y) * 512 + (right ? 511 - i : i)] : 0;
+    *fade = 150;
+    return 170;
+}
+
 /* --- the pointer --- */
 
-/* from the game's window, where the view fills 512 x 320, to the reef; x can be beyond its ends */
+/* from the game's window, where the view fills 512 x 320 and the sides, to the reef; x can be beyond its ends */
 static POINT In_View(POINT p)
 {
     int w, h;
 
     View_Size(&w, &h);
-    p.x = (i16)(cam_x + (p.x + 0.5f) * w / 512);
+    p.x = (i16)(cam_x + frame_w / 2 + (p.x + 0.5f - 256) * w / 512);
     p.y = (i16)(cam_y + (p.y + 0.5f) * h / 320);
     return p;
 }
@@ -656,7 +693,7 @@ POINT Reef_Point(POINT p)
 {
     if (reef_wide) {
         p = In_View(p);
-        p.x %= REEF_W;
+        p.x = (p.x % REEF_W + REEF_W) % REEF_W;
     }
     return p;
 }

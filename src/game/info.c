@@ -253,6 +253,10 @@ void sub_7_0a03(i16 a_6, POINT *a_8, char *a_c, char *a_10)
     v_2c = 143;
     v_2e = 8;
     v_30 = 0;
+    if (a_8->x < 0)                 /* next to the window, on a wide display: at its edge */
+        a_8->x = 0;
+    else if (a_8->x > 511)
+        a_8->x = 511;
     v_c = GetDC(a_6);
     g_1422.left = a_8->x + 2;
     g_1422.bottom = a_8->y - v_2e + 4;
