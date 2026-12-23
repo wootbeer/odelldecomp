@@ -9,6 +9,7 @@
 #include <SDL.h>
 
 #include "w32_internal.h"
+#include "smooth.h"
 #include "ne.h"
 
 #define MAX_CLASSES 16
@@ -253,8 +254,10 @@ const BYTE *w32_owner_map(void)
     for (i = 0; i < ntop; i++)
         map_window(top_order[i], &all);
     for (i = 0; i < owner_w * owner_h; i++)
-        if (!owner[i])
+        if (!owner[i]) {
             w32_screen[i] = 0;          /* the desktop is black */
+            smooth_clear((size_t)i, i / owner_w);
+        }
     return owner;
 }
 
@@ -1399,15 +1402,26 @@ static HWND find_paint(HWND h)
     return NULL;
 }
 
+static HWND next_paint(void)
+{
+    HWND p = NULL;
+    int i;
+
+    for (i = 0; i < ntop && !p; i++)
+        p = find_paint(top_order[i]);
+    return p;
+}
+
 BOOL w32_PeekMessage(MSG *m, HWND h, UINT lo, UINT hi, UINT flags)
 {
-    int i;
+    HWND p;
 
     (void)h, (void)lo, (void)hi;
     port_present();
     port_check_quit();
     w32_pump_events();
-    w16_timers();
+    if (!next_paint())          /* painting goes first, or on a slow machine the timers leave no time for it */
+        w16_timers();
     w16_music_poll();
     while (qhead != qtail) {
         *m = queue[qhead];
@@ -1425,14 +1439,12 @@ BOOL w32_PeekMessage(MSG *m, HWND h, UINT lo, UINT hi, UINT flags)
         m->wParam = (WPARAM)quit_code;
         return TRUE;
     }
-    for (i = 0; i < ntop; i++) {
-        HWND p = find_paint(top_order[i]);
-        if (p) {
-            memset(m, 0, sizeof *m);
-            m->hwnd = p;
-            m->message = WM_PAINT;
-            return TRUE;
-        }
+    p = next_paint();
+    if (p) {
+        memset(m, 0, sizeof *m);
+        m->hwnd = p;
+        m->message = WM_PAINT;
+        return TRUE;
     }
     return FALSE;
 }

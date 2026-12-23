@@ -11,6 +11,7 @@ ODELL.EXE. It calls Windows 3.1 by its own names (`src/sys/win16.h`), and these 
 | `ne.c` | reads the resources of ODELL.EXE and the game's DLLs, and checks that they are the known version |
 | `sound.c`, `opl_music.cpp` | sounds, and music on an emulated OPL3 (or on `soundfont.sf2` in the game's folder) |
 | `font_data.h` | the fonts, drawn by `tools/mkfont.py` from Liberation Sans |
+| `smooth.c` | the same text again at the display's resolution, from the letters' outlines (`font_outline.h`) |
 | `port.c`, `port.h` | what is new: the Port menu, the settings (`port.ini` in the user folder), keys and gamepad |
 | `touch.c` | fingers as the pointer, and the round buttons |
 | `port_main.c` | the program: finds the game, shows the picture, test options |

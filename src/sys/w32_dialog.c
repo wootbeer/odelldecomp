@@ -2285,7 +2285,7 @@ void w32_about_port(HWND owner)
         "\n"
         "Odell Down Under (1994) by MECC\n"
         "\n"
-        "Also: SDL2, Liberation Sans, ymfm, ymfmidi, DMXOPL, TinySoundFont\n"
+        "Also: SDL2, Liberation Sans, ymfm, ymfmidi, DMXOPL, TinySoundFont, stb_truetype\n"
         "(see the licenses folder)";
     HWND dlg;
     RECT tr, lr;

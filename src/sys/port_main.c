@@ -26,6 +26,7 @@
 #include "w32_internal.h"
 #include "ne.h"
 #include "sound.h"
+#include "smooth.h"
 #if !defined _WIN32 && !defined __ANDROID__
 #include "icon.h"
 #endif
@@ -236,8 +237,8 @@ static int read_reef(void)
     return 1;
 }
 
-/* the desktop; where the reef shows, transparent */
-static void to_rgb(Uint32 *out, int pitch, const RECT *v, int hole)
+/* the desktop, without the text that draw_text draws if `smooth`; where the reef shows, transparent */
+static void to_rgb(Uint32 *out, int pitch, const RECT *v, int hole, int smooth)
 {
     RECT over[16];
     BYTE key = w32_palmap[reef_hole];
@@ -248,6 +249,12 @@ static void to_rgb(Uint32 *out, int pitch, const RECT *v, int hole)
         const BYTE *s = w32_screen + (size_t)y * w32_screen_w;
         for (x = v->left; x < v->right; x++)
             o[x - v->left] = palette[s[x]];
+        if (smooth) {
+            const SmoothCell *c = smooth_cells + (size_t)y * w32_screen_w;
+            for (x = v->left; x < v->right; x++)
+                if (c[x].on)
+                    o[x - v->left] = palette[c[x].under];
+        }
     }
     if (!hole)
         return;
@@ -258,7 +265,8 @@ static void to_rgb(Uint32 *out, int pitch, const RECT *v, int hole)
         if (y < v->top || y >= v->bottom)
             continue;
         for (x = reef.hole.left; x < reef.hole.right; x++) {
-            if (s[x] != key || x < v->left || x >= v->right)
+            const SmoothCell *c = smooth ? &smooth_cells[(size_t)y * w32_screen_w + x] : NULL;
+            if ((c && c->on ? c->under : s[x]) != key || x < v->left || x >= v->right)
                 continue;
             for (i = 0; i < n; i++)
                 if (x >= over[i].left && x < over[i].right && y >= over[i].top && y < over[i].bottom)
@@ -309,7 +317,7 @@ static int save_bmp(const char *path)
     if (!s || !flat)
         return -1;
     read_palette();
-    to_rgb(flat, w * 4, &v, wide);
+    to_rgb(flat, w * 4, &v, wide, 0);
     SDL_LockSurface(s);
     for (y = 0; y < h * k; y++)
         for (x = 0; x < w * k; x++) {
@@ -436,6 +444,61 @@ static void draw_filter(int vh)
     SDL_RenderCopy(renderer, columns, NULL, &shown);
 }
 
+/* the smooth text (smooth.c), SMOOTH times the screen's size; only the rows that have changed are made again */
+static SDL_Texture *text_tex;
+
+static int prepare_text(int vw, int vh)
+{
+    static Uint32 was_palette[256], *line;
+    static RECT was_view;
+    static int line_w, whole;           /* whole: the colours are multiplied by the cover */
+    SDL_Texture *before = text_tex;
+    int x, y, i, k, w = vw * SMOOTH;
+
+    if (!fit(&text_tex, SDL_TEXTUREACCESS_STREAMING, w, vh * SMOOTH))
+        return 0;
+    if (text_tex != before || memcmp(was_palette, palette, sizeof palette) || memcmp(&was_view, &view, sizeof view)) {
+        whole = SDL_SetTextureBlendMode(text_tex, SDL_ComposeCustomBlendMode(
+            SDL_BLENDFACTOR_ONE, SDL_BLENDFACTOR_ONE_MINUS_SRC_ALPHA, SDL_BLENDOPERATION_ADD,
+            SDL_BLENDFACTOR_ONE, SDL_BLENDFACTOR_ONE_MINUS_SRC_ALPHA, SDL_BLENDOPERATION_ADD)) == 0;
+        if (!whole)
+            SDL_SetTextureBlendMode(text_tex, SDL_BLENDMODE_BLEND);
+        SDL_SetTextureScaleMode(text_tex, SDL_ScaleModeLinear);
+        memcpy(was_palette, palette, sizeof palette);
+        was_view = view;
+        memset(smooth_rows, 1, (size_t)w32_screen_h);
+    }
+    if (line_w < w) {
+        free(line);
+        line = (Uint32 *)malloc((size_t)w * SMOOTH * 4);
+        line_w = line ? w : 0;
+        if (!line)
+            return 0;
+    }
+    for (y = view.top; y < view.bottom; y++) {
+        const SmoothCell *c = smooth_cells + (size_t)y * w32_screen_w + view.left;
+        SDL_Rect r;
+        if (!smooth_rows[y])
+            continue;
+        smooth_rows[y] = 0;
+        memset(line, 0, (size_t)w * SMOOTH * 4);
+        for (x = 0; x < vw; x++, c++)
+            for (i = 0; c->on && i < SMOOTH * SMOOTH; i++) {
+                Uint32 a = c->cover[i], p = palette[c->colour];
+                k = i / SMOOTH * w + x * SMOOTH + i % SMOOTH;
+                if (whole)
+                    p = (p >> 16 & 255) * a / 255 << 16 | (p >> 8 & 255) * a / 255 << 8 | (p & 255) * a / 255;
+                line[k] = a << 24 | (p & 0xffffff);
+            }
+        r.x = 0;
+        r.y = (y - view.top) * SMOOTH;
+        r.w = w;
+        r.h = SMOOTH;
+        SDL_UpdateTexture(text_tex, &r, line, w * 4);
+    }
+    return 1;
+}
+
 /* The picture is enlarged a whole number of times first, with sharp pixels, and then smoothly to the window's size:
  * pixels stay crisp and even at any size. The reef's picture has more pixels than the game's, and goes into the
  * enlarged one. */
@@ -445,7 +508,7 @@ void port_present(void)
     static Uint32 last;
     Uint32 now = SDL_GetTicks();
     void *pixels;
-    int pitch, vw, vh, k, wide, direct;
+    int pitch, vw, vh, k, wide, direct, smooth;
 #ifdef __ANDROID__
     const Uint32 pause = 15;            /* a phone's battery: 60 pictures a second are enough */
 #else
@@ -463,10 +526,11 @@ void port_present(void)
     vw = view.right - view.left;
     vh = view.bottom - view.top;
     read_palette();
+    smooth = port_settings.text && smooth_cells && shown.h >= vh * 2 && prepare_text(vw, vh);
     if (!fit(&texture, SDL_TEXTUREACCESS_STREAMING, vw, vh))
         return;
     if (SDL_LockTexture(texture, NULL, &pixels, &pitch) == 0) {
-        to_rgb((Uint32 *)pixels, pitch, &view, wide);
+        to_rgb((Uint32 *)pixels, pitch, &view, wide, smooth);
         SDL_UnlockTexture(texture);
     }
     k = (shown.h + vh - 1) / vh;
@@ -494,6 +558,8 @@ void port_present(void)
         direct = 1;
     SDL_RenderClear(renderer);
     SDL_RenderCopy(renderer, direct ? texture : big, NULL, &shown);
+    if (smooth)
+        SDL_RenderCopy(renderer, text_tex, NULL, &shown);
     if (port_settings.filter)
         draw_filter(vh);
     touch_draw(renderer, &shown);

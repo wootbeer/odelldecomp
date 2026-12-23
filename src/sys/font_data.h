@@ -1,7 +1,7 @@
 /* Made by tools/mkfont.py from Liberation Sans (SIL Open Font License, licenses/). Don't edit. */
 
 typedef struct { signed char left; unsigned char width, advance; unsigned short at; } Glyph;
-typedef struct { int height, bold, italic; const Glyph *glyph; } Face;
+typedef struct { int height, bold, italic; const Glyph *glyph; int em, base, outline; } Face;
 
 /* MS Sans Serif 8 */
 static const Glyph glyphs0[224] = {
@@ -196,12 +196,12 @@ static const Glyph glyphs5[224] = {
 };
 
 static const Face faces[] = {
-    {13, 0, 0, glyphs0},  /* MS Sans Serif 8 */
-    {13, 0, 1, glyphs1},  /* MS Sans Serif 8 italic */
-    {16, 1, 0, glyphs2},  /* System */
-    {10, 0, 0, glyphs3},  /* Arial, 10 high */
-    {13, 1, 0, glyphs4},  /* MS Sans Serif 8 bold */
-    {20, 1, 0, glyphs5},  /* Arial bold, 20 high */
+    {13, 0, 0, glyphs0, 11, 10, 0},  /* MS Sans Serif 8 */
+    {13, 0, 1, glyphs1, 11, 10, 2},  /* MS Sans Serif 8 italic */
+    {16, 1, 0, glyphs2, 13, 12, 1},  /* System */
+    {10, 0, 0, glyphs3, 9, 8, 0},  /* Arial, 10 high */
+    {13, 1, 0, glyphs4, 11, 10, 0},  /* MS Sans Serif 8 bold */
+    {20, 1, 0, glyphs5, 18, 16, 1},  /* Arial bold, 20 high */
 };
 
 /* the letters' rows from the top, the leftmost pixel in the lowest bit */

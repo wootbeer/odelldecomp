@@ -90,7 +90,7 @@ Copy these from the game's `ODELL` folder into `gamefiles`:
 
 ## Credits
 - MECC, for the original game
-- [SDL2](https://libsdl.org), [ymfm](https://github.com/aaronsgiles/ymfm), ymfmidi, DMXOPL, TinySoundFont and Liberation Sans; see
+- [SDL2](https://libsdl.org), [ymfm](https://github.com/aaronsgiles/ymfm), ymfmidi, DMXOPL, TinySoundFont, stb_truetype and Liberation Sans; see
   [licenses](licenses)
 
 ## License

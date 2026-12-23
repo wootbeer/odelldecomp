@@ -57,7 +57,7 @@ set(GAME_SOURCES
 set(SYS_SOURCES
 	src/sys/w16.c src/sys/ne.c src/sys/sound.c src/sys/port_main.c src/sys/port.c src/sys/touch.c
 	src/sys/w32_user.c src/sys/w32_dialog.c src/sys/w32_menu.c src/sys/w32_draw.c src/sys/w32_gdi.c
-	src/sys/w32_filedlg.c src/sys/w32_kernel.c)
+	src/sys/w32_filedlg.c src/sys/w32_kernel.c src/sys/smooth.c)
 
 # OPL3 music: ymfm, ymfmidi and the DMXOPL bank (see licenses/)
 file(GLOB OPL_SOURCES src/sys/vendor/ymfm/*.cpp src/sys/vendor/ymfmidi/*.cpp)

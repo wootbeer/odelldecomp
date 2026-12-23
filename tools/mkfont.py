@@ -1,11 +1,14 @@
-"""Makes src/sys/font_data.h: Liberation Sans drawn at the sizes the game's Windows 3.1 fonts had.
+"""Makes src/sys/font_data.h (and src/sys/font_outline.h, below): Liberation Sans drawn at the sizes the game's Windows 3.1 fonts had.
 
     python tools/mkfont.py /usr/share/fonts/truetype/liberation
 
 Liberation Sans is as wide as Arial, letter for letter, and MS Sans Serif is close to it. The letters are drawn by
 its own hinting, without smoothing, as Windows 3.1 drew them. The small bold face is the plain one drawn twice, one
 pixel apart, which is how Windows 3.1 made it.
+
+font_outline.h has the outlines of the same letters, for smooth text (smooth.c). It needs fontTools.
 """
+import io
 import os
 import sys
 
@@ -23,9 +26,11 @@ FACES = [  # name, file, pixels per em, cell height, baseline from the top of th
     ('Arial bold, 20 high', 'Bold', 18, 20, 16),
 ]
 
+OUTLINES = ['Regular', 'Bold', 'Italic']
+
 out = ["/* Made by tools/mkfont.py from Liberation Sans (SIL Open Font License, licenses/). Don't edit. */", '',
        'typedef struct { signed char left; unsigned char width, advance; unsigned short at; } Glyph;',
-       'typedef struct { int height, bold, italic; const Glyph *glyph; } Face;', '']
+       'typedef struct { int height, bold, italic; const Glyph *glyph; int em, base, outline; } Face;', '']
 data, faces = [], []
 
 
@@ -79,9 +84,38 @@ for n, (name, style, em, height, base) in enumerate(FACES):
             data.append(bits)
     out += [f'/* {name} */', f'static const Glyph glyphs{n}[224] = {{']
     out += ['    ' + ', '.join(glyphs[i:i + 8]) + ',' for i in range(0, 224, 8)] + ['};', '']
-    faces.append(f'    {{{height}, {int(style in ("Bold", "Twice"))}, {int(style == "Italic")}, glyphs{n}}},  /* {name} */')
+    faces.append(f'    {{{height}, {int(style in ("Bold", "Twice"))}, {int(style == "Italic")}, glyphs{n}, {em}, {base}, {OUTLINES.index("Regular" if style == "Twice" else style)}}},  /* {name} */')
 out += ['static const Face faces[] = {'] + faces + ['};', '', "/* the letters' rows from the top, the leftmost pixel in the lowest bit */",
         f'static const unsigned int font_rows[{len(data)}] = {{']
 out += ['    ' + ','.join(map(str, data[i:i + 32])) + ',' for i in range(0, len(data), 32)] + ['};']
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'sys', 'font_data.h'), 'w', newline='\n') as f:
+    f.write('\n'.join(out) + '\n')
+
+
+def outline(style):
+    """the font with the letters of Windows' code page alone, without hinting, names and kerning"""
+    from fontTools import subset
+    options = subset.Options()
+    options.hinting = False
+    options.layout_features = []
+    options.name_IDs = []
+    options.notdef_outline = True
+    options.drop_tables += ['GDEF', 'GPOS', 'GSUB', 'kern', 'DSIG', 'post', 'OS/2', 'name', 'gasp']
+    font = subset.load_font(os.path.join(sys.argv[1], f'LiberationSans-{style}.ttf'), options)
+    s = subset.Subsetter(options)
+    s.populate(unicodes=[ord(ch) for c in range(32, 256) for ch in bytes([c]).decode('cp1252', 'ignore')])
+    s.subset(font)
+    font.recalcTimestamp = False
+    name = io.BytesIO()
+    font.save(name)
+    return name.getvalue()
+
+
+out = ["/* Made by tools/mkfont.py: the outlines of Liberation Sans' letters (SIL Open Font License, licenses/). */", '']
+for style in OUTLINES:
+    d = outline(style)
+    out += [f'static const unsigned char outline_{style.lower()}[{len(d)}] = {{']
+    out += [','.join(map(str, d[i:i + 32])) + ',' for i in range(0, len(d), 32)] + ['};', '']
+out += ['static const unsigned char *const outlines[] = {' + ', '.join('outline_' + s.lower() for s in OUTLINES) + '};']
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'sys', 'font_outline.h'), 'w', newline='\n') as f:
     f.write('\n'.join(out) + '\n')
