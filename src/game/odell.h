@@ -742,6 +742,7 @@ void Reef_Leave(void);
 void Reef_Draw(Stage *, i16 step);
 void Reef_Paint(HDC);
 POINT Reef_Point(POINT);
+int Reef_Over(POINT);
 void Reef_Pointer(POINT *);
 Sprite *Reef_SpriteAt(POINT, i16 margin, i16 player);
 i16 Reef_SpongeAt(POINT, i16 *fish);

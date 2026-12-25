@@ -50,6 +50,8 @@ int touch_big_menus(void)
 
 void touch_pad(void)
 {
+    if (port_settings.touch == 2)
+        return;
     if (!pad)
         touch_release();
     pad = 1;
@@ -63,7 +65,7 @@ static int visible(int i)
     int wanted = port_settings.touch == 2 || (port_settings.touch && seen);
 #endif
 
-    if (!wanted || pad || w32_modal())
+    if (!wanted || (pad && wanted != 2) || w32_modal())
         return 0;
     return strcmp(buttons[i].action, "menu") ? Game_Playing() : port_bar_hidden();
 }

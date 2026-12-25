@@ -37,6 +37,10 @@ menu bar and the line below the reef go on there, and `Reef_Frame` makes a wider
 it is drawn again, darker. The game knows places in the reef from the pointer, so those next to its window work too
 (`w32_pointer_area`). Without `reef_wide`, `Game_Beside` has the painting or the title's reflection.
 
+With Widescreen > Native (`reef_native`) the one-screen view is `reef_wide` too, with a camera that stands on the fish's screen.
+On a tall display `tall` more rows of reef come between the window's 320 and its status line. The desktop has no place for
+them, so for the pointer they are below the window: `port_row` and `port_row_back` convert, and `Row` in the game.
+
 Save states and rewind (`src/game/snapshot.c`) keep the reef's 119 creatures and the game's variables, not the
 sprites: these are made again. They work in and between all views.
 

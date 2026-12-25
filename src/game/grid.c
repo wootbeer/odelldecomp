@@ -20,7 +20,7 @@ void Stage_Click(POINT *at)
 
     done = 0;
     if (reef_wide) {
-        if (at->x < -reef_side || at->x >= SCREEN_W + reef_side || at->y < 0 || at->y >= SCREEN_H)
+        if (!Reef_Over(*at))
             return;
         sprite = Reef_SpriteAt(Reef_Point(*at), g_mode == MODE_PAUSED ? 5 : 10, g_mode == MODE_PAUSED);
         if (g_mode == MODE_PAUSED) {

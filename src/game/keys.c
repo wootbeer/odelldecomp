@@ -45,6 +45,13 @@ i16 Info_HideOutside(i16 hwnd)
     GetCursorPos(&mouse);
     GetWindowRect(hwnd, &rect);
     top = rect.top + GetSystemMetrics(SM_CYCAPTION) + GetSystemMetrics(SM_CYBORDER) + GetSystemMetrics(SM_CYMENU);
+    if (reef_wide) {
+        mouse.x -= rect.left;
+        mouse.y -= top;
+        if (!Reef_Over(mouse))
+            Info_Hide(hwnd);
+        return 1;
+    }
     if (PtInRect(&rect, mouse) == 0 || mouse.y < top || mouse.y - top > SCREEN_H)
         Info_Hide(hwnd);
     return 1;

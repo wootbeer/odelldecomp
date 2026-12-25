@@ -13,8 +13,11 @@ Changelog
   ODELL.EXE: it could not start from its folder, and either one could overwrite the other
 - Wide displays are filled: 16:9, 16:10 (Steam Deck), ultrawide and phones. The scrolling and the whole reef show more of the
   reef, one screen at a time has the painting next to it, darker (Port > Picture > Widescreen)
+- Native widescreen: the living reef goes on around the screen you are in, at any shape and size of the window. Tall windows
+  show more reef below instead of black bars. The picture's shape can be chosen too: 4:3, 16:10, 16:9, 21:9 or 32:9
 - The menu bar can be hidden in a game (Port > Hide the menu bar), and is on Android: the Menu button or Back opens it
-- The touch buttons go away while a gamepad is used, and come back with a touch
+- The touch buttons go away while a gamepad is used, and come back with a touch. Port > Touch buttons: automatic,
+  always or hidden
 - Smooth text at the display's own resolution (Port > Picture > Smooth text) and on the touch buttons, and evenly spaced letters
 - On a slow machine a window with a moving picture now always appears
 - Help > About Odell Port has links to the project and to wootbeer's page on GitHub
@@ -26,6 +29,7 @@ Changelog
 - The Menu button stays on the screen while the game is paused, the touch that brings the buttons back can't press one, and
   unplugging a gamepad lets go of its buttons and sticks
 - A file that isn't a saved game, or a damaged one, gives a message instead of a crash
+- A paused game keeps showing the name of a creature you click at the sides of a wide display
 - Pinching no longer jumps the camera when a finger is lifted and put back, or when the fingers are close together
 - Port > Controls names the Steam Deck's back buttons
 
