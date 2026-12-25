@@ -1054,10 +1054,8 @@ static void post_mouse(UINT msg, int x, int y, WPARAM keys)
 {
     HWND h = w32_GetCapture() ? capture : mouse_target(x, y);
     POINT p;
-    RECT s;
 
-    if (!h && w32_main_window && !w32_main_window->u.win.disabled && !w32_modal() && port_sides(&s) && x >= s.left &&
-        x < s.right && y >= s.top && y < s.bottom)
+    if (!h && w32_main_window && !w32_main_window->u.win.disabled && !w32_modal() && port_beyond(x, y))
         h = w32_main_window;
     w16_mouse_over(h);
 
@@ -1113,15 +1111,14 @@ void w32_post_down(int x, int y)
     post_mouse(WM_LBUTTONDOWN, x, y, MK_LBUTTON);
 }
 
-/* where the pointer can be: the picture, and the reef next to it */
+/* where the pointer can be: the picture, and the reef around it */
 void w32_pointer_area(RECT *r)
 {
-    RECT s;
-
     w32_view(r);
-    if (port_sides(&s)) {
-        if (s.left < r->left) r->left = s.left;
-        if (s.right > r->right) r->right = s.right;
+    if (reef_wide && Game_Running()) {
+        r->left -= reef_side;
+        r->right += reef_side;
+        r->bottom += reef_tall;
     }
 }
 

@@ -12,9 +12,11 @@ int reef_zoom = 2;
 int reef_smooth = 1;
 int reef_blend = 1;
 int reef_mark = 1;
+int reef_native = 0;
 int reef_wide = 0;
 int reef_hole = 0;
 int reef_side = 0;
+int reef_tall = 0;
 
 static const struct { int w, h; } zooms[REEF_ZOOMS] = {
     { 512, 320 }, { 640, 400 }, { 768, 480 }, { 1024, 640 }, { 1280, 800 }
@@ -440,22 +442,33 @@ int Game_Playing(void)
     return g_stage != NULL && g_mode == MODE_PLAYING;
 }
 
-void Reef_SetView(int view)
+static void Change(int view, int native)
 {
-    int wide = view != REEF_SCREENS;
+    int again = g_stage != NULL && (view != REEF_SCREENS || native) != reef_wide;
 
-    if (view == reef_view)
-        return;
-    if (g_stage != NULL && wide != reef_wide) {
+    if (again) {
         if (g_mode == MODE_INFO)
             Info_Hide(g_hwnd);
         Screen_Leave();
-        reef_view = view;
-        Screen_Enter();
     }
     reef_view = view;
+    reef_native = native;
     cam_set = 0;
+    if (again)
+        Screen_Enter();
     port_reef_changed();
+}
+
+void Reef_SetView(int view)
+{
+    if (view != reef_view)
+        Change(view, reef_native);
+}
+
+void Reef_SetNative(int on)
+{
+    if (on != reef_native)
+        Change(reef_view, on);
 }
 
 void Reef_SetZoom(int zoom)
@@ -535,6 +548,47 @@ static float Part(void)
     return !reef_smooth || part > 1 ? 1 : part;
 }
 
+/* how much of the reef the game's window shows */
+static void View_Size(int *w, int *h)
+{
+    int zoom = reef_view == REEF_SCREENS ? 0 : reef_zoom;
+
+    *w = reef_view == REEF_WHOLE ? REEF_W : zooms[zoom].w;
+    *h = reef_view == REEF_WHOLE ? REEF_H : zooms[zoom].h;
+}
+
+int Reef_MoreRows(void)
+{
+    int w, h;
+
+    View_Size(&w, &h);
+    return (REEF_H - h) * SCREEN_H / h;
+}
+
+/* Where the camera is to show one screen in the middle; on a tall display, at the top. It stays there until the fish
+ * leaves the picture, which is larger than the screen: changing at the screen's edge would take the pointer along. */
+static void Screen_Camera(float *x, float *y, int w, int h)
+{
+    static int screen;
+    float d;
+    int again;
+
+    if (!cam_set)
+        screen = g_fish->screen;
+    for (again = 0; again < 2; again++) {
+        *x = screen % 3 * SCREEN_W + SCREEN_W / 2 - w / 2;
+        *y = screen / 3 * SCREEN_H;
+        if (*y > REEF_H - h)
+            *y = REEF_H - h;
+        d = g_fish->pos.x - (*x + w / 2);
+        d -= REEF_W * floorf(d / REEF_W + 0.5f);
+        if (screen == g_fish->screen || (fabsf(d) < w / 2 && g_fish->pos.y >= *y && g_fish->pos.y < *y + h))
+            return;
+        screen = g_fish->screen;
+        Sound_Play(SOUND_NEW_SCREEN);
+    }
+}
+
 static void Camera(float part, int w, int h)
 {
     DWORD now = GetTickCount();
@@ -545,7 +599,9 @@ static void Camera(float part, int w, int h)
         cam_set = 0;
         return;
     }
-    if (g_fish->sprite != NULL && g_fish->sprite != (Sprite *)NOT_SHOWN) {
+    if (reef_view == REEF_SCREENS) {
+        Screen_Camera(&x, &y, w, h);
+    } else if (g_fish->sprite != NULL && g_fish->sprite != (Sprite *)NOT_SHOWN) {
         Sprite *s = g_fish->sprite;
         int sx, sy;
 
@@ -556,7 +612,7 @@ static void Camera(float part, int w, int h)
         x = g_fish->pos.x - w / 2;
         y = g_fish->pos.y - h / 2;
     }
-    if (!cam_set) {
+    if (!cam_set || (reef_view == REEF_SCREENS && !reef_smooth)) {
         cam_x = x;
         cam_y = y;
         cam_set = 1;
@@ -575,12 +631,6 @@ static void Camera(float part, int w, int h)
     cam_x -= REEF_W * floorf(cam_x / REEF_W);
 }
 
-static void View_Size(int *w, int *h)
-{
-    *w = reef_view == REEF_WHOLE ? REEF_W : zooms[reef_zoom].w;
-    *h = reef_view == REEF_WHOLE ? REEF_H : zooms[reef_zoom].h;
-}
-
 static int frame_w = SCREEN_W;                       /* the picture's width, with the sides */
 
 int Reef_Frame(const uint8_t **out, const int8_t **add, int *vw, int *vh, int *base, float *fx, float *fy)
@@ -596,6 +646,8 @@ int Reef_Frame(const uint8_t **out, const int8_t **add, int *vw, int *vh, int *b
     *base = w;
     w += (reef_side * w + 511) / SCREEN_W * 2;
     frame_w = w = w > REEF_W ? REEF_W : w;
+    h += (reef_tall * h + SCREEN_H - 1) / SCREEN_H;
+    h = h > REEF_H ? REEF_H : h;
     Camera(part, w, h);
     ox = (int)cam_x;
     oy = (int)cam_y;
@@ -684,11 +736,24 @@ int Game_Beside(int y, int right, uint8_t *out, int n, int *fade)
 
 /* --- the pointer --- */
 
-/* from the game's window, where the view fills 512 x 320 and the sides, to the reef; x can be beyond its ends */
+/* The rows of a tall display come after the status line for the pointer, but before it in the picture. */
+static i16 Row(i16 y)
+{
+    return y < SCREEN_H ? y : y < WINDOW_H ? y + reef_tall : y - (WINDOW_H - SCREEN_H);
+}
+
+/* a point of the window: does it show the reef? */
+int Reef_Over(POINT p)
+{
+    return p.x >= -reef_side && p.x < SCREEN_W + reef_side && p.y >= 0 && Row(p.y) < SCREEN_H + reef_tall;
+}
+
+/* from the game's window, where the view fills 512 x 320 and what is around it, to the reef; x can be beyond its ends */
 static POINT In_View(POINT p)
 {
     int w, h;
 
+    p.y = Row(p.y);
     View_Size(&w, &h);
     p.x = (i16)(cam_x + frame_w / 2 + (p.x + 0.5f - 256) * w / SCREEN_W);
     p.y = (i16)(cam_y + (p.y + 0.5f) * h / SCREEN_H);
@@ -708,7 +773,7 @@ POINT Reef_Point(POINT p)
 /* where the fish is to go, for Player_Move */
 void Reef_Pointer(POINT *p)
 {
-    i16 wx = p->x;
+    i16 wx = p->x, wy = Row(p->y);
 
     *p = In_View(*p);
     if (reef_view == REEF_WHOLE) {
@@ -722,6 +787,16 @@ void Reef_Pointer(POINT *p)
             p->x -= REEF_RIGHT;
         while (p->x - g_fish->pos.x < -REEF_RIGHT / 2)
             p->x += REEF_RIGHT;
+    }
+    if (reef_view == REEF_SCREENS) {            /* over the picture's edge, as in the original */
+        if (wx < 5 - reef_side)
+            p->x -= 100;
+        else if (wx > 507 + reef_side)
+            p->x += 100;
+        if (wy < 5)
+            p->y -= 100;
+        else if (wy > 315 + reef_tall)
+            p->y += 100;
     }
     if (p->y > REEF_H - 1)
         p->y = REEF_H - 1;

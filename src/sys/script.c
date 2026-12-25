@@ -139,8 +139,8 @@ static void play_randomly(void)
 {
     static const WPARAM keys[] = {VK_RETURN, VK_ESCAPE, VK_SPACE, VK_TAB, VK_DOWN, VK_UP, VK_LEFT, VK_RIGHT};
     /* the port's (port.c) and the game's; a new game (108) often, and not Exit (105) */
-    static const WPARAM menu[] = {0x7F10, 0x7F11, 0x7F14, 0x7F39, 0x7F41, 0x7F22, 108, 108, 108, 108, 101, 104,
-                                  120, 109, 110, 115, 116, 121, 119, 112, 117, 111, 113, 114};
+    static const WPARAM menu[] = {0x7F10, 0x7F11, 0x7F14, 0x7F70, 0x7F72, 0x7F72, 0x7F39, 0x7F41, 0x7F22, 108, 108, 108,
+                                  108, 101, 104, 120, 109, 110, 115, 116, 121, 119, 112, 117, 111, 113, 114};
     static Uint32 last;
     Uint32 now = SDL_GetTicks();
     RECT v;

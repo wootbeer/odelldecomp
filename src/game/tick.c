@@ -188,7 +188,7 @@ void Screen_Enter(void)
     i16 y;
     i16 i;
 
-    if (reef_view != REEF_SCREENS) {
+    if (reef_view != REEF_SCREENS || reef_native) {
         Reef_Enter();
         return;
     }

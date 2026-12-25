@@ -15,19 +15,24 @@ extern int reef_zoom;           /* how much of the reef the camera shows, 0 the 
 extern int reef_blend;          /* the nine paintings' colours meet */
 extern int reef_mark;           /* an arrow over the player's fish, in the whole reef */
 extern int reef_smooth;         /* creatures move between the game's 20 steps a second */
-extern int reef_wide;           /* the view now isn't REEF_SCREENS */
+extern int reef_native;         /* REEF_SCREENS too shows the living reef around the screen, on a display of another shape */
+extern int reef_wide;           /* now all nine screens are one stage: any of the above but the plain REEF_SCREENS */
 
 extern int reef_hole;           /* the colour that marks where the reef goes in the window */
 
 void Reef_SetView(int view);    /* at any time */
 void Reef_SetZoom(int zoom);
+void Reef_SetNative(int on);
 
 extern int reef_side;           /* pixels shown on each side beyond the window's 512, on a wide display */
+int Reef_MoreRows(void);        /* the most reef_tall that there is reef for */
+extern int reef_tall;           /* and rows below its 320, on a tall one. The pointer's come after the status line */
 
 /* The reef's picture, or 0 if the game's own is to be shown.
    pix: w + 1 by h + 1 pixels in the game's palette. The view is w by h of them, starting at fx, fy (0 to 1).
    shade: 4 bytes a pixel, to add to its red, green and blue (the last is unused), or NULL.
-   base: how much of w fills the game's window, in the middle. The rest is for the sides of a wide display. */
+   base: how much of w fills the game's window, in the middle. The rest is for the sides of a wide display.
+   h includes what reef_tall needs. */
 int Reef_Frame(const uint8_t **pix, const int8_t **shade, int *w, int *h, int *base, float *fx, float *fy);
 
 /* What to show beside the game's own picture in row y: n pixels, the nearest first. Returns the brightness (up to 255,

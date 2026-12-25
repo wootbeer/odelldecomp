@@ -6,9 +6,9 @@
 #include "sound.h"
 
 #ifdef __ANDROID__
-PortSettings port_settings = {0, 0, 0, 1, 1, 1, 1, 1};
+PortSettings port_settings = {0, 0, 0, 1, 1, 1, 1, 0, 1};
 #else
-PortSettings port_settings = {0, 0, 0, 1, 1, 1, 1, 0};
+PortSettings port_settings = {0, 0, 0, 1, 1, 1, 1, 0, 0};
 #endif
 
 /* --- actions ------------------------------------------------------------------------------- */
@@ -116,7 +116,8 @@ static const struct { const char *name; int *at, least, most; } values[] = {
     {"scaling", &port_settings.scaling, 0, 2},
     {"filter", &port_settings.filter, 0, 2},
     {"text", &port_settings.text, 0, 1},
-    {"wide", &port_settings.wide, 0, 1},
+    {"wide", &port_settings.wide, 0, 2},
+    {"shape", &port_settings.shape, 0, 5},
     {"hidebar", &port_settings.hide_bar, 0, 1},
     {"speed", &port_settings.speed, 1, 4},
     {"reef", &reef_view, 0, 2},
@@ -144,6 +145,7 @@ int port_setting(const char *line)
     for (i = 0; i < VALUES; i++)
         if (strlen(values[i].name) == n && !strncmp(values[i].name, line, n)) {
             *values[i].at = v < values[i].least ? values[i].least : v > values[i].most ? values[i].most : v;
+            reef_native = port_settings.wide == 2;
             return 1;
         }
     for (i = 0; i < ACTIONS; i++)       /* key.left=1073741904,97,13 */
@@ -279,18 +281,17 @@ static void note_step(void)
 /* --- the menu ------------------------------------------------------------------------------ */
 
 enum { P_WHOLE = 0x7F10, P_SCROLL, P_SMOOTH, P_FULL, P_REWIND, P_CONTROLS, P_BITE, P_NEARER, P_FARTHER, P_BLEND, P_MARK,
-       P_TOUCH, P_TEXT, P_WIDE, P_BAR,
+       P_TEXT, P_BAR,
        P_ZOOM = 0x7F20, P_SCALE = 0x7F28, P_FILTER = 0x7F2C, P_SPEED = 0x7F30, P_SAVE = 0x7F38, P_LOAD = 0x7F40,
-       P_VOLUME = 0x7F50 /* 8 for each of the three */ };
+       P_VOLUME = 0x7F50 /* 8 for each of the three */,
+       P_WIDE = 0x7F70, P_SHAPE = 0x7F74, P_TOUCH = 0x7F7C, P_END = 0x7F80 };
 
 /* the commands that only turn a setting on or off */
 static const struct { int id, *at; } toggles[] = {
     {P_SMOOTH, &reef_smooth},
     {P_BLEND, &reef_blend},
     {P_MARK, &reef_mark},
-    {P_TOUCH, &port_settings.touch},
     {P_TEXT, &port_settings.text},
-    {P_WIDE, &port_settings.wide},
     {P_BAR, &port_settings.hide_bar},
 };
 
@@ -303,6 +304,7 @@ static int *const volume[] = {&sound_settings.master, &sound_settings.effects, &
 HMENU port_menu(void)
 {
     static const char *const kinds[] = {"&All", "&Sounds", "&Music"};
+    static const char *const shapes[] = {"&Fill the window", "&4:3", "&16:10", "16:&9", "&21:9", "&32:9"};
     HMENU m = w32_menu_new(), s, v;
     int i, k;
     char text[40];
@@ -326,7 +328,14 @@ HMENU port_menu(void)
 #endif
     w32_menu_add(m, P_BAR, "H&ide the menu bar", NULL);
     s = w32_menu_new();
-    w32_menu_add(s, P_WIDE, "Wi&descreen", NULL);
+    v = w32_menu_new();
+    w32_menu_add(v, P_WIDE, "&Off", NULL);
+    w32_menu_add(v, P_WIDE + 1, "&Darker sides", NULL);
+    w32_menu_add(v, P_WIDE + 2, "&Native: the reef goes on", NULL);
+    w32_menu_add(v, 0, "", NULL);
+    for (i = 0; i < 6; i++)
+        w32_menu_add(v, P_SHAPE + i, shapes[i], NULL);
+    w32_menu_add(s, 0, "Wi&descreen", v);
     w32_menu_add(s, 0, "", NULL);
     w32_menu_add(s, P_SCALE, "&Sharp", NULL);
     w32_menu_add(s, P_SCALE + 1, "S&mooth", NULL);
@@ -367,7 +376,11 @@ HMENU port_menu(void)
     w32_menu_add(m, P_REWIND, "&Rewind 5 seconds", NULL);
     w32_menu_add(m, 0, "", NULL);
     w32_menu_add(m, P_CONTROLS, "Co&ntrols...", NULL);
-    w32_menu_add(m, P_TOUCH, "&Touch buttons", NULL);
+    s = w32_menu_new();
+    w32_menu_add(s, P_TOUCH + 1, "&Automatic: not with a gamepad", NULL);
+    w32_menu_add(s, P_TOUCH + 2, "Al&ways", NULL);
+    w32_menu_add(s, P_TOUCH, "&Hidden", NULL);
+    w32_menu_add(m, 0, "&Touch buttons", s);
     return m;
 }
 
@@ -393,9 +406,9 @@ void port_menu_refresh(HMENU m)
     key_text(m, P_REWIND, "&Rewind 5 seconds", ACT_REWIND);
     tick(m, P_WHOLE, reef_view == REEF_WHOLE);
     tick(m, P_SCROLL, reef_view == REEF_SCROLL);
-    w32_EnableMenuItem(m, P_BLEND, reef_view == REEF_SCREENS ? MF_GRAYED : 0);
+    w32_EnableMenuItem(m, P_BLEND, reef_view == REEF_SCREENS && !reef_native ? MF_GRAYED : 0);
     w32_EnableMenuItem(m, P_MARK, reef_view == REEF_WHOLE ? 0 : MF_GRAYED);
-    w32_EnableMenuItem(m, P_SMOOTH, reef_view == REEF_SCREENS ? MF_GRAYED : 0);
+    w32_EnableMenuItem(m, P_SMOOTH, reef_view == REEF_SCREENS && !reef_native ? MF_GRAYED : 0);
     tick(m, P_FULL, port_is_fullscreen());
     for (i = 0; i < TOGGLES; i++)
         tick(m, (UINT)toggles[i].id, *toggles[i].at);
@@ -409,6 +422,14 @@ void port_menu_refresh(HMENU m)
                 best = k;
         for (k = 0; k < 6; k++)
             tick(m, P_VOLUME + i * 8 + k, k == best);
+    }
+    for (i = 0; i < 3; i++) {
+        tick(m, P_WIDE + i, port_settings.wide == i);
+        tick(m, P_TOUCH + i, port_settings.touch == i);
+    }
+    for (i = 0; i < 6; i++) {
+        tick(m, P_SHAPE + i, port_settings.shape == i);
+        w32_EnableMenuItem(m, P_SHAPE + i, port_settings.wide ? 0 : MF_GRAYED);
     }
     for (i = 1; i <= 4; i++)
         tick(m, P_SPEED + i, port_settings.speed == i);
@@ -477,7 +498,7 @@ int port_command(int id)
 {
     int i;
 
-    if (id < P_WHOLE || id >= P_VOLUME + 24)
+    if (id < P_WHOLE || id >= P_END)
         return 0;
     if (!Game_Ready() || w32_modal())   /* a dialog may have opened since the key was pressed */
         return 1;
@@ -512,8 +533,16 @@ int port_command(int id)
             save_state(id - P_SAVE);
         else if (id >= P_LOAD && id <= P_LOAD + STATE_SLOTS)
             load_state(id - P_LOAD);
-        else if (id >= P_VOLUME && (id - P_VOLUME) % 8 < 6)
+        else if (id >= P_VOLUME && id < P_VOLUME + 24 && (id - P_VOLUME) % 8 < 6)
             *volume[(id - P_VOLUME) / 8] = volumes[(id - P_VOLUME) % 8];
+        else if (id >= P_WIDE && id < P_WIDE + 3) {
+            port_settings.wide = id - P_WIDE;
+            Reef_SetNative(port_settings.wide == 2);
+        } else if (id >= P_SHAPE && id < P_SHAPE + 6) {
+            port_settings.shape = id - P_SHAPE;
+            display_shape();
+        } else if (id >= P_TOUCH && id < P_TOUCH + 3)
+            port_settings.touch = id - P_TOUCH;
     }
     save();
     return 1;
@@ -871,7 +900,7 @@ void port_input_step(void)
     if ((look_x != 0 || look_y != 0) && t < 0.2f) {
         POINT p;
         RECT v;
-        int dx, dy;
+        int dx, dy, row;
 
         left_x += look_x * SDL_fabsf(look_x) * 450 * t;
         left_y += look_y * SDL_fabsf(look_y) * 450 * t;
@@ -883,9 +912,10 @@ void port_input_step(void)
             w32_GetCursorPos(&p);
             w32_pointer_area(&v);
             p.x += dx;
-            p.y += dy;
+            row = port_row(p.y) + dy;      /* as they are on the display */
             p.x = p.x < v.left ? v.left : p.x >= v.right ? v.right - 1 : p.x;
-            p.y = p.y < v.top ? v.top : p.y >= v.bottom ? v.bottom - 1 : p.y;
+            row = row < v.top ? v.top : row >= v.bottom ? v.bottom - 1 : row;
+            p.y = port_row_back(p.x, row);
             w32_post_move(p.x, p.y);
             port_warp_mouse(p.x, p.y);
             steered = 0;

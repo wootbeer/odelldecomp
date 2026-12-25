@@ -230,7 +230,9 @@ int touch_big_menus(void);
 void touch_pad(void);                  /* a gamepad is used: no buttons until a finger comes back */
 int w32_menu_open(void);
 int port_bar_hidden(void);             /* the menu bar isn't shown now */
-int port_sides(RECT *r);               /* where the game's window goes on at its sides, on a wide display; 0: nowhere */
+int port_beyond(int x, int y);         /* a place where the reef goes on outside the game's window, on a wide or tall display */
+int port_row(int y);                   /* a row of the desktop, to one of the picture with the rows of a tall display ... */
+int port_row_back(int x, int row);     /* ... and back */
 void w32_pointer_area(RECT *r);
 void port_from_pixels(float px, float py, int *x, int *y);      /* the renderer's, to the desktop */
 void port_note(const char *text);       /* a line over the game for a moment */
@@ -238,9 +240,10 @@ void port_note(const char *text);       /* a line over the game for a moment */
 typedef struct {
     int fullscreen, scaling, filter;    /* scaling: 0 sharp, 1 smooth, 2 whole multiples */
     int speed;
-    int touch;                  /* buttons: 0 none, 1 when a finger touched the screen, 2 always, with large menus */
+    int touch;                  /* buttons: 0 none, 1 when a finger was used last, 2 always, with large menus */
     int text;                   /* smooth text (smooth.c) */
-    int wide;                   /* the picture fills a wide display */
+    int wide;                   /* the picture fills the display: 0 no, 1 darker sides, 2 the living reef in every view */
+    int shape;                  /* 0: the window's; or one of the list in display.c */
     int hide_bar;               /* no menu bar in a game, until the menu is opened */
 } PortSettings;
 extern PortSettings port_settings;
@@ -249,6 +252,7 @@ extern PortSettings port_settings;
 extern int port_headless;               /* there is none, for tests */
 int display_open(int scale, int full);  /* scale 0: what fits. 0: failed */
 void display_resize(int w, int h);
+void display_shape(void);               /* port_settings.shape was chosen: the window takes it */
 int display_save(const char *path);     /* a .bmp; 0: failed */
 void port_present(void);
 void port_textures_lost(void);
