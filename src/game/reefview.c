@@ -7,10 +7,6 @@
 
 #include "odell.h"
 
-#define REEF_W 1536
-#define REEF_H 960
-#define AROUND 1535             /* the reef's x comes round after this much (Reef_WrapPoint) */
-
 int reef_view = REEF_SCREENS;
 int reef_zoom = 2;
 int reef_smooth = 1;
@@ -169,7 +165,7 @@ static void Load_Sponges(void)
         for (i = 0; i < 10; i++)
             sponge[n].fish[i] = sponge[n].stage[i] = -1;
     }
-    for (k = 50; k < 119; k++) {
+    for (k = SWIMMERS; k < CREATURES; k++) {
         POINT p;
 
         if (g_fish[k].species != SP_SPONGE)
@@ -424,6 +420,7 @@ void Reef_Leave(void)
 {
     if (reef_wide) {
         Free_Sponges();
+        painted = -1;                           /* it has the sponges as they were eaten */
         reef_wide = 0;
     }
 }
@@ -499,10 +496,10 @@ void Reef_Draw(Stage *stage, i16 step)
             }
             moved[i].x0 = moved[i].x1;
             moved[i].y0 = moved[i].y1;
-            if (x - moved[i].x0 > AROUND / 2)           /* it came round the reef's end */
-                moved[i].x0 += AROUND;
-            else if (x - moved[i].x0 < -AROUND / 2)
-                moved[i].x0 -= AROUND;
+            if (x - moved[i].x0 > REEF_RIGHT / 2)           /* it came round the reef's end */
+                moved[i].x0 += REEF_RIGHT;
+            else if (x - moved[i].x0 < -REEF_RIGHT / 2)
+                moved[i].x0 -= REEF_RIGHT;
             if (abs(x - moved[i].x0) > 60 || abs(y - moved[i].y0) > 60) {   /* it turned: its picture jumps */
                 moved[i].x0 = x;
                 moved[i].y0 = y;
@@ -718,13 +715,13 @@ void Reef_Pointer(POINT *p)
         if (wx < 5)                             /* over the edge and round, as between the screens */
             p->x = -100;
         else if (wx > 507)
-            p->x = AROUND + 100;
+            p->x = REEF_RIGHT + 100;
     } else {
         /* the view may lie across the reef's end */
-        while (p->x - g_fish->pos.x > AROUND / 2)
-            p->x -= AROUND;
-        while (p->x - g_fish->pos.x < -AROUND / 2)
-            p->x += AROUND;
+        while (p->x - g_fish->pos.x > REEF_RIGHT / 2)
+            p->x -= REEF_RIGHT;
+        while (p->x - g_fish->pos.x < -REEF_RIGHT / 2)
+            p->x += REEF_RIGHT;
     }
     if (p->y > REEF_H - 1)
         p->y = REEF_H - 1;
@@ -800,13 +797,13 @@ void Game_BiteNearest(void)
     if (!Game_Playing() || !(g_fish->state & STATE_PLAYER))
         return;
     me = Species_Get(g_fish->species);
-    for (i = 1; i < 119; i++) {
+    for (i = 1; i < CREATURES; i++) {
         i16 d;
 
         if (g_fish[i].state & (STATE_HIDDEN | STATE_DEAD) || g_fish[i].species >= SPECIES ||
             (!reef_wide && g_fish[i].screen != g_fish->screen))
             continue;
-        if (me->eats[g_fish[i].species] != 1 && me->eats[g_fish[i].species] != 11)
+        if (me->eats[g_fish[i].species] != BITE_FOOD && me->eats[g_fish[i].species] != BITE_CHUNK)
             continue;
         d = Reef_Distance(g_fish->pos, g_fish[i].pos);
         if (d < least) {
