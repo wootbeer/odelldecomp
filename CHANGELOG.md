@@ -25,6 +25,9 @@ Changelog
   (it could crash the help)
 - The Menu button stays on the screen while the game is paused, the touch that brings the buttons back can't press one, and
   unplugging a gamepad lets go of its buttons and sticks
+- A file that isn't a saved game, or a damaged one, gives a message instead of a crash
+- Pinching no longer jumps the camera when a finger is lifted and put back, or when the fingers are close together
+- Port > Controls names the Steam Deck's back buttons
 
 0.2.0
 -----

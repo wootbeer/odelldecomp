@@ -396,26 +396,59 @@ void Save_Fish(u8 *b, Fish *fish, i16 load)
     }
 }
 
+/* 1 if this is a saved game: any file can be chosen, and a damaged one would crash the game */
+int Save_Sane(const u8 *head, const u8 *saved)
+{
+    static Fish fish[CREATURES];
+    const i16 *h = (const i16 *)head;       /* as in Save_Head */
+    const i16 *own = (const i16 *)(head + 50);  /* from g_ownShape */
+    int i;
+
+    if (h[0] < 0 || h[0] > GAME_CREATE || h[1] < DAY || h[1] > DAY_AND_NIGHT || h[2] < 0 || h[2] >= SPECIES ||
+        (h[0] == GAME_CHALLENGE && h[2] > CHALLENGE_FISH))
+        return 0;
+    for (i = 3; i < 7; i++)
+        if (h[i] < 0 || h[i] > SPECIES)
+            return 0;
+    Save_Fish((u8 *)saved, fish, 1);
+    if (fish[0].custom != 0 && (own[0] < 0 || own[0] > 6 || own[1] < 0 || own[1] > 2 || own[2] < 0 ||
+                                own[2] > ABILITY_POISONOUS || own[5] < DAY || own[5] > DAY_AND_NIGHT ||
+                                own[6] < 0 || own[6] > 4))
+        return 0;
+    for (i = 0; i < CREATURES; i++) {
+        const Fish *f = &fish[i];
+
+        if (f->species >= SPECIES)
+            return 0;
+        if (i != 0 && f->state & STATE_DEAD)    /* a free slot */
+            continue;
+        if (f->screen < 0 || f->screen > 8 || f->other < 0 || (f->other >= CREATURES && f->other != NONE) ||
+            f->custom < 0 || f->custom >= SPECIES || f->pos.x < 0 || f->pos.x > REEF_RIGHT || f->pos.y < 0 ||
+            f->pos.y >= REEF_H)
+            return 0;
+    }
+    return 1;
+}
+
 /* 5:0a37 */
 i16 File_Read(void)
 {
-    i16 size;
     i16 file;
-    i16 got;
-    u8 buf[5712] = { 0 };
+    i16 ok;
+    u8 head[64], buf[5712];
 
-    size = 5712;
     if (g_fish == NULL && g_fish == NULL) {
         L_0a59:
         return 0;
     }
     if ((file = _lopen(g_saveFile, OF_SHARE_DENY_WRITE | OF_READ)) == -1)
         goto L_0a59;
-    got = _lread(file, buf, 64);
-    Save_Head(buf, 1);
-    got = _lread(file, buf, size);
-    Save_Fish(buf, g_fish, 1);
+    ok = _lread(file, head, sizeof head) == sizeof head && _lread(file, buf, sizeof buf) == sizeof buf;
     _lclose(file);
+    if (!ok || !Save_Sane(head, buf))
+        goto L_0a59;
+    Save_Head(head, 1);
+    Save_Fish(buf, g_fish, 1);
     Reef_Attach(g_fish);
     return 1;
 }

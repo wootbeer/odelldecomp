@@ -71,12 +71,13 @@ int port_action_count(void) { return ACTIONS; }
 static const char *pad_name(int pad)
 {
     static const char *const names[] = {"A", "B", "X", "Y", "Back", "Guide", "Start", "L stick", "R stick", "LB", "RB",
-                                        "D-pad up", "D-pad down", "D-pad left", "D-pad right"};
+                                        "D-pad up", "D-pad down", "D-pad left", "D-pad right", "extra", "paddle 1",
+                                        "paddle 2", "paddle 3", "paddle 4", "touchpad"};
     if (pad == PAD_LT)
         return "LT";
     if (pad == PAD_RT)
         return "RT";
-    return pad >= 0 && pad < 15 ? names[pad] : "";
+    return pad >= 0 && pad < (int)(sizeof names / sizeof names[0]) ? names[pad] : "";
 }
 
 /* "Swim left: Left, A, D-pad left", "Bite the nearest: Return, E, pad A" */
@@ -478,7 +479,7 @@ int port_command(int id)
 
     if (id < P_WHOLE || id >= P_VOLUME + 24)
         return 0;
-    if (!Game_Ready())
+    if (!Game_Ready() || w32_modal())   /* a dialog may have opened since the key was pressed */
         return 1;
     for (i = 0; i < TOGGLES; i++)
         if (id == toggles[i].id)

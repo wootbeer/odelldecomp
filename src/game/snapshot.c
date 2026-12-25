@@ -47,23 +47,9 @@ static void Take(Snapshot *s)
 /* a file may be damaged */
 static int Sane(const Snapshot *s)
 {
-    static Fish fish[119];
-    int i;
-
-    if (s->more[4] < 0 || s->more[4] > 1 || (s->more[4] != 0 && (s->more[5] < 0 || s->more[5] > 81)))
+    if (s->more[4] < 0 || s->more[4] > 1 || (s->more[4] != 0 && (s->more[5] < 0 || s->more[5] >= SPECIES)))
         return 0;
-    if (*(const i16 *)s->head < 0 || *(const i16 *)s->head > 3)
-        return 0;
-    Save_Fish((u8 *)s->fish, fish, 1);
-    for (i = 0; i < 119; i++) {
-        const Fish *f = &fish[i];
-
-        if (f->species > SPECIES || f->screen < 0 || f->screen > 8 || f->other < 0 ||
-            (f->other > 118 && f->other != NONE) || f->custom < 0 || f->custom > 81 || f->pos.x < 0 ||
-            f->pos.x > 1535 || f->pos.y < 0 || f->pos.y > 959)
-            return 0;
-    }
-    return 1;
+    return Save_Sane(s->head, s->fish);
 }
 
 static void Menu_Saving(void)

@@ -209,10 +209,9 @@ int touch_event(const SDL_Event *e)
         point[i].id = f->fingerId;
         point[i].x = x;
         point[i].y = y;
-        if (i) {
-            apart = distance();
+        apart = distance();
+        if (i)
             return 0;
-        }
         pointer(1);
         return 1;
     }
@@ -235,8 +234,8 @@ int touch_event(const SDL_Event *e)
     else if (point[0].on && point[1].on) {
         float d = distance(), least = out_h * 0.05f;
 
-        if (apart < least)
-            apart = least;
+        d = d < least ? least : d;      /* fingers this close only tremble */
+        apart = apart < least ? least : apart;
         if (d > apart * 1.3f || d < apart / 1.3f) {
             port_camera(d > apart ? 1 : -1);
             apart = d;

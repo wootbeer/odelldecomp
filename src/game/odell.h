@@ -751,3 +751,4 @@ i16 Reef_Shift(i16 from, i16 to);
 void Game_Begin(void);
 i16 Save_Head(u8 *, i16 load);
 void Save_Fish(u8 *, Fish *, i16 load);
+int Save_Sane(const u8 *head, const u8 *saved);
