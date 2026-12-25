@@ -7,10 +7,10 @@ int far Species_LoadPictures(int species)
     int res;
 
     ok = 0;
-    res = LoadResource(g_dataRes, FindResource(g_dataRes, (LPSTR)(unsigned)(species + 0xbb8), MAKEINTRESOURCE(10)));
+    res = LoadResource(g_dataRes, FindResource(g_dataRes, (LPSTR)(unsigned)(species + RC_ANIMS), RT_RCDATA));
     if (res != 0) {
         g_species[species].frames = LockResource(res);
-        g_species[species].image = Res_Lock(g_fishRes, (LPSTR)(unsigned)(species + 0x7d0), "IMAGE");
+        g_species[species].image = Res_Lock(g_fishRes, (LPSTR)(unsigned)(species + IMG_SPECIES), "IMAGE");
         if (g_species[species].frames != NULL && g_species[species].image != NULL)
             ok = 1;
     }

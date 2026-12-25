@@ -486,12 +486,15 @@ static LRESULT static_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
             vline(dc, r.right - 1, r.top, r.bottom, c);
             break;
         }
-        case SS_ICON:
+        case SS_ICON: {
+            HICON icon = w32_LoadIcon(NULL, h->u.win.text);
             b = ctl_brush(h, dc, WM_CTLCOLORSTATIC);
             if (b)
                 w32_FillRect(dc, &r, b);
-            w32_DrawIcon(dc, 0, 0, w32_LoadIcon(NULL, h->u.win.text));
+            w32_DrawIcon(dc, 0, 0, icon);
+            free(icon);
             break;
+        }
         default:
             b = ctl_brush(h, dc, WM_CTLCOLORSTATIC);
             if (b)

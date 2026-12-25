@@ -28,7 +28,7 @@ i16 Img_CellHeight(Image *img, i16 cell)
 {
     ImgFrame *f;
 
-    f = &img[0].frame[cell & 0x7fff];
+    f = &img[0].frame[cell & CELL_NUMBER];
     return f->height;
 }
 
@@ -39,7 +39,7 @@ i16 Img_CellWidth(Image *img, i16 cell)
 {
     ImgFrame *f;
 
-    f = &img[0].frame[cell & 0x7fff];
+    f = &img[0].frame[cell & CELL_NUMBER];
     return f->width;
 }
 
@@ -48,7 +48,7 @@ void Img_GetOrigin(Image *img, i16 cell, i16 *origin)
 {
     ImgFrame *f;
 
-    f = &img[0].frame[cell & 0x7fff];
+    f = &img[0].frame[cell & CELL_NUMBER];
     *origin = f->x;
     origin[1] = f->y;
 }
@@ -58,7 +58,7 @@ void Img_GetRect(Image *img, i16 cell, i16 *rect)
 {
     ImgFrame *f;
 
-    f = &img[0].frame[cell & 0x7fff];
+    f = &img[0].frame[cell & CELL_NUMBER];
     rect[1] = f->top;
     rect[3] = f->h;
     *rect = f->left;
@@ -73,7 +73,7 @@ i16 Img_Draw(Dib *dib, Image *img, i16 cell, i16 srcX, i16 srcY, i16 w, i16 h, i
     u8 *dst;
     u16 row;
 
-    if (srcX < 0 || srcX > 512 || srcY < 0 || srcY > 342)
+    if (srcX < 0 || srcX > SCREEN_W || srcY < 0 || srcY > WINDOW_H)
         return 0;
     f = &img[0].frame[cell];
     src = (char *)img + f->bits;
@@ -129,7 +129,7 @@ i16 Img_DrawOnImage(Image *onto, i16 ontoCell, Image *img, i16 cell, i16 srcX, i
 
     f = &img[0].frame[cell];
     src = (char *)img + f->bits;
-    ontoF = &onto[0].frame[ontoCell & 0x7fff];
+    ontoF = &onto[0].frame[ontoCell & CELL_NUMBER];
     dst = (char *)((char *)onto + ontoF->bits) + 4;
     x += f->x;
     y += f->y;
@@ -166,11 +166,11 @@ static void Dib_FillEdge(Dib *dib)
 {
     i16 y;
 
-    if (dib != g_screenDib || (g_mode != 0 && g_mode != 1))
+    if (dib != g_screenDib || (g_mode != MODE_TITLE && g_mode != MODE_RULERS))
         return;
-    for (y = 0; y < 342; y++)
-        dib->bits[y * 512 + 511] = dib->bits[y * 512 + 510];
-    memcpy(dib->bits, dib->bits + 512, 512);        /* the lowest row is the first */
+    for (y = 0; y < WINDOW_H; y++)
+        dib->bits[y * SCREEN_W + 511] = dib->bits[y * SCREEN_W + 510];
+    memcpy(dib->bits, dib->bits + SCREEN_W, SCREEN_W);        /* the lowest row is the first */
 }
 
 /* 2:12a3 */
@@ -189,8 +189,9 @@ i16 Dib_Show(u16 dc, Dib *dib, i16 srcX, i16 srcY, i16 x, i16 y, i16 w, i16 h)
         w = LOWORD(dib->bmi.biWidth);
     if (h == 0)
         h = LOWORD(dib->bmi.biHeight);
-    if (LOWORD(dib->bmi.biWidth) != 512)
-        lines = StretchDIBits(dc, x, y, w, h, srcX, height - srcY - h, w, h, dib->bits, &dib->bmi, 1, 0xcc0020);
+    if (LOWORD(dib->bmi.biWidth) != SCREEN_W)
+        lines = StretchDIBits(dc, x, y, w, h, srcX, height - srcY - h, w, h, dib->bits, &dib->bmi, DIB_PAL_COLORS,
+            SRCCOPY);
     else {
         y += h;
         srcY = LOWORD(dib->bmi.biHeight) - srcY - h + 4;
@@ -200,15 +201,15 @@ i16 Dib_Show(u16 dc, Dib *dib, i16 srcX, i16 srcY, i16 x, i16 y, i16 w, i16 h)
             rows = 128 - srcY;
             y -= rows;
             dib->bmi.biHeight = 128;
-            lines = StretchDIBits(dc, x, y, w, rows, srcX, srcY, w, rows, (u8 *)dib + part * 0x10000, &dib->bmi, 1,
-                0xcc0020);
+            lines = StretchDIBits(dc, x, y, w, rows, srcX, srcY, w, rows, (u8 *)dib + part * 0x10000, &dib->bmi,
+                DIB_PAL_COLORS, SRCCOPY);
             h -= rows;
             srcY = 0;
         }
         dib->bmi.biHeight = srcY + h;
         if (h != 0)
-            lines = StretchDIBits(dc, x, y - h, w, h, srcX, srcY, w, h, (u8 *)dib + part * 0x10000, &dib->bmi, 1,
-                0xcc0020);
+            lines = StretchDIBits(dc, x, y - h, w, h, srcX, srcY, w, h, (u8 *)dib + part * 0x10000, &dib->bmi,
+                DIB_PAL_COLORS, SRCCOPY);
         dib->bmi.biHeight = height;
     }
     return 0;
@@ -224,26 +225,26 @@ i16 Dib_CreateDC(Dib *dib)
 Dib *Dib_Create(i16 w, i16 h)
 {
     i16 mem;
-    void *dib;
+    Dib *dib;
     i16 i;
 
-    mem = GlobalAlloc(64, (i32)h * ((i32)(u16)(w + 3 & -4)) + 0x804);
+    mem = GlobalAlloc(GMEM_ZEROINIT, (i32)h * ((i32)(u16)(w + 3 & -4)) + 2052);
     if (mem != 0) {
         dib = GlobalLock(mem);
-        *(i16 *)((char *)dib + 982) = mem;
-        *(i32 *)((char *)dib + 984) = 40;
-        *(i16 *)((char *)dib + 996) = 1;
-        *(i16 *)((char *)dib + 998) = 8;
-        *(i32 *)((char *)dib + 1000) = 0;
-        *(i32 *)((char *)dib + 1004) = 0;
-        *(i32 *)((char *)dib + 1008) = 0xb13;
-        *(i32 *)((char *)dib + 1012) = 0xb13;
-        *(i32 *)((char *)dib + 1016) = 0;
-        *(i32 *)((char *)dib + 1020) = 0;
-        *(i32 *)((char *)dib + 988) = (i32)(u16)(w + 3 & -4);
-        *(i32 *)((char *)dib + 992) = h;
+        dib->handle = mem;
+        dib->bmi.biSize = sizeof(BITMAPINFOHEADER);
+        dib->bmi.biPlanes = 1;
+        dib->bmi.biBitCount = 8;
+        dib->bmi.biCompression = 0;
+        dib->bmi.biSizeImage = 0;
+        dib->bmi.biXPelsPerMeter = 2835;
+        dib->bmi.biYPelsPerMeter = 2835;
+        dib->bmi.biClrUsed = 0;
+        dib->bmi.biClrImportant = 0;
+        dib->bmi.biWidth = (i32)(u16)(w + 3 & -4);
+        dib->bmi.biHeight = h;
         for (i = 0; i < 256; i++)
-            *(i16 *)((char *)dib + 1024 + i * 2) = i;
+            ((i16 *)dib->colors)[i] = i;
     } else
         return 0;
     return dib;

@@ -20,24 +20,25 @@ Image far *g_guideWater;
 /* 7:11ac */
 int far GuideFish_Open(int dlg)
 {
-    g_guideBrush = CreateSolidBrush(0xffffff);
+    g_guideBrush = CreateSolidBrush(RGB(255, 255, 255));
     g_infoRes = LoadLibrary("INFORES.DLL");
-    g_guideSpeciesRes = LoadResource(g_fishRes, FindResource(g_fishRes, MAKEINTRESOURCE(0xbb9), MAKEINTRESOURCE(10)));
+    g_guideSpeciesRes = LoadResource(g_fishRes, FindResource(g_fishRes, MAKEINTRESOURCE(RC_GUIDE_SPECIES),
+        RT_RCDATA));
     g_guideSpecies = LockResource(g_guideSpeciesRes);
     g_guideDib = Dib_Create(310, 275);
-    g_guideWater = Res_Lock(g_fishRes, MAKEINTRESOURCE(0xbb8), "IMAGE");
-    g_guideBottom = Res_Lock(g_fishRes, MAKEINTRESOURCE(0xbbc), "IMAGE");
+    g_guideWater = Res_Lock(g_fishRes, MAKEINTRESOURCE(IMG_GUIDE_WATER), "IMAGE");
+    g_guideBottom = Res_Lock(g_fishRes, MAKEINTRESOURCE(IMG_GUIDE_BOTTOM), "IMAGE");
     GuideFish_Layout();
-    Music_Select(0);
+    Music_Select(TUNE_INFO);
     Music_Start();
     g_guideFish = -1;
-    SetTimer(dlg, 900, 100, 0);
-    g_guideFont = (int)SendMessage(dlg, 49, 0, 0);
+    SetTimer(dlg, TIMER_ANIMATE, 100, 0);
+    g_guideFont = (int)SendMessage(dlg, WM_GETFONT, 0, 0);
     if (g_guideFont != 0 && GetObject(g_guideFont, 50, (LPSTR)&g_guideLogFont) != 0) {
         g_guideLogFont.lfItalic = 1;
         g_guideFont = CreateFontIndirect(&g_guideLogFont);
         if (g_guideFont != 0)
-            SendDlgItemMessage(dlg, 0x41d, 48, g_guideFont, 0);
+            SendDlgItemMessage(dlg, ID_PAGE_SCIENTIFIC, WM_SETFONT, g_guideFont, 0);
     }
     return g_infoRes;
 }
@@ -46,11 +47,11 @@ int far GuideFish_Open(int dlg)
 int far GuideFish_Colours(int dc, long lParam)
 {
     switch (HIWORD(lParam)) {
-    case 4:
+    case CTLCOLOR_DLG:
         return g_guideBrush;
-    case 6:
+    case CTLCOLOR_STATIC:
         SetTextColor(dc, 0);
-        SetBkColor(dc, 0xffffff);
+        SetBkColor(dc, RGB(255, 255, 255));
         return g_guideBrush;
     }
     return 0;
@@ -59,8 +60,8 @@ int far GuideFish_Colours(int dc, long lParam)
 /* 7:1318 */
 int far GuideFish_Timer(int dlg, int timer)
 {
-    if (timer == 900) {
-        if (g_mode != 5 && g_guideFish >= 0)
+    if (timer == TIMER_ANIMATE) {
+        if (g_mode != MODE_MINIMISED && g_guideFish >= 0)
             GuideFish_Animate(dlg);
         return 0;
     } else
@@ -102,7 +103,7 @@ void far GuideFish_Show(int dlg)
 void far GuideFish_Close(int dlg)
 {
     DeleteObject(g_guideBrush);
-    KillTimer(dlg, 900);
+    KillTimer(dlg, TIMER_ANIMATE);
     GlobalUnlock(g_guideSpeciesRes);
     FreeResource(g_guideSpeciesRes);
     if (g_guideFish >= 0)
@@ -111,7 +112,7 @@ void far GuideFish_Close(int dlg)
         Res_Free(g_guideWater);
     if (g_guideBottom != NULL)
         Res_Free(g_guideBottom);
-    if (g_infoRes > 32)
+    if (g_infoRes > HINSTANCE_ERROR)
         FreeLibrary(g_infoRes);
     Dib_Free(g_guideDib);
     DeleteObject(g_guideFont);
@@ -124,15 +125,15 @@ void far GuideFish_Pick(int dlg, int n)
     void far *text;
     char line[36];
 
-    LoadString(g_infoRes, n + 168, &line, 35);
-    SetWindowText(GetDlgItem(dlg, 0x41d), &line);
-    LoadString(g_infoRes, n + (g_metric != 0 ? 376 : 272), &line, 35);
-    SetWindowText(GetDlgItem(dlg, 0x41f), &line);
-    LoadString(g_infoRes, n + 480, &line, 35);
-    SetWindowText(GetDlgItem(dlg, 0x41e), &line);
-    res = LoadResource(g_infoRes, FindResource(g_infoRes, (LPCSTR)(n + 500), MAKEINTRESOURCE(10)));
+    LoadString(g_infoRes, n + STR_GUIDE_SCIENTIFIC, &line, 35);
+    SetWindowText(GetDlgItem(dlg, ID_PAGE_SCIENTIFIC), &line);
+    LoadString(g_infoRes, n + (g_metric != 0 ? STR_GUIDE_METRIC : STR_GUIDE_INCHES), &line, 35);
+    SetWindowText(GetDlgItem(dlg, ID_PAGE_LENGTH), &line);
+    LoadString(g_infoRes, n + STR_GUIDE_ACTIVE, &line, 35);
+    SetWindowText(GetDlgItem(dlg, ID_PAGE_ACTIVE), &line);
+    res = LoadResource(g_infoRes, FindResource(g_infoRes, (LPCSTR)(n + TXT_GUIDE), RT_RCDATA));
     text = LockResource(res);
-    SetWindowText(GetDlgItem(dlg, 0x41b), text);
+    SetWindowText(GetDlgItem(dlg, ID_PAGE_TEXT), text);
     GlobalUnlock(res);
     FreeResource(res);
     GuideFish_Start(dlg, n);
@@ -164,7 +165,7 @@ void far GuideFish_Start(int dlg, int n)
         GuideFish_Unload(g_guideFish);
     g_guideFish = g_guideSpecies[n];
     g_guideWait = 5;
-    if (g_guideFish & -0x8000) {
+    if (g_guideFish & GUIDE_STILL) {
         GuideFish_DrawStill();
         GuideFish_Show(dlg);
         g_guideFish = -1;
@@ -172,16 +173,18 @@ void far GuideFish_Start(int dlg, int n)
         if (g_species[g_guideFish].loaded == 0)
             Species_LoadPictures(g_guideFish);
         switch (g_species[g_guideFish].movement) {
-        case 0:
+        case MOVE_SWIMS:
             g_guidePos.y = 30;
             g_guidePos.x = 9;
             break;
-        case 1:
-            g_guidePos.y = g_guideRect.bottom - g_guideRect.top - 12 - Img_CellHeight(g_species[g_guideFish].image, 0);
+        case MOVE_BOTTOM:
+            g_guidePos.y = g_guideRect.bottom - g_guideRect.top - 12 -
+                Img_CellHeight(g_species[g_guideFish].image, 0);
             g_guidePos.x = 9;
             break;
-        case 2:
-            g_guidePos.y = g_guideRect.bottom - g_guideRect.top - 60 - Img_CellHeight(g_species[g_guideFish].image, 0);
+        case MOVE_FIXED:
+            g_guidePos.y = g_guideRect.bottom - g_guideRect.top - 60 -
+                Img_CellHeight(g_species[g_guideFish].image, 0);
             g_guidePos.x = g_guideRect.left + 50;
             break;
         }
@@ -195,13 +198,13 @@ void far GuideFish_Start(int dlg, int n)
 /* 7:1797 */
 void far GuideFish_Animate(int dlg)
 {
-    if (g_species[g_guideFish].movement == 2) {
+    if (g_species[g_guideFish].movement == MOVE_FIXED) {
         if (g_guideWait++ < 5)
             return;
         else
             g_guideWait = 0;
     }
-    if (g_species[g_guideFish].movement == 0) {
+    if (g_species[g_guideFish].movement == MOVE_SWIMS) {
         if (g_guideWater != NULL)
             Img_Draw(g_guideDib, g_guideWater, 0, 0, 0, 0, 0, 0, 0, -1, 0);
     } else if (g_guideBottom != NULL)
@@ -211,7 +214,7 @@ void far GuideFish_Animate(int dlg)
             g_guideStep = *g_species[g_guideFish].frames;
             g_guideTurning = 0;
         }
-    } else if (g_species[g_guideFish].movement != 2) {
+    } else if (g_species[g_guideFish].movement != MOVE_FIXED) {
         g_guidePos.x += 3 - g_guideFlip * 6;
         if (g_guideFlip == 0 && g_guideRect.right - Img_CellWidth(g_species[g_guideFish].image,
             g_species[g_guideFish].frames[g_guideStep]) - g_guideRect.left <= g_guidePos.x) {
@@ -235,9 +238,10 @@ void far GuideFish_Animate(int dlg)
     } else if (g_species[g_guideFish].frames[1] <= g_guideStep)
         g_guideStep = *g_species[g_guideFish].frames;
     if (g_species[g_guideFish].image != NULL) {
-        if (g_species[g_guideFish].frames[g_guideStep] & -0x8000)
+        if (g_species[g_guideFish].frames[g_guideStep] & CELL_TURNS)
             g_guideFlip = !g_guideFlip;
-        Img_Draw(g_guideDib, g_species[g_guideFish].image, g_species[g_guideFish].frames[g_guideStep] & 0x7fff, 0, 0,
+        Img_Draw(g_guideDib, g_species[g_guideFish].image, g_species[g_guideFish].frames[g_guideStep] & CELL_NUMBER,
+            0, 0,
             0, 0, g_guidePos.x, g_guidePos.y, 0, g_guideFlip);
         g_guideStep++;
     }
@@ -257,7 +261,7 @@ void far GuideFish_DrawStill(void)
 
     dc = Dib_CreateDC(g_guideDib);
     if (dc != 0) {
-        brush = CreateSolidBrush(0x10000e2);
+        brush = CreateSolidBrush(PALETTEINDEX(226));
         oldBrush = SelectObject(dc, brush);
         rect.top = 0;
         rect.left = 0;
@@ -268,7 +272,7 @@ void far GuideFish_DrawStill(void)
         DeleteObject(brush);
         DeleteDC(dc);
     }
-    img = Res_Lock(g_fishRes, (LPCSTR)((g_guideFish & 0x7fff) + 0x834), "IMAGE");
+    img = Res_Lock(g_fishRes, (LPCSTR)((g_guideFish & GUIDE_NUMBER) + IMG_GUIDE_STILLS), "IMAGE");
     if (img != NULL) {
         x = g_guideRect.right - g_guideRect.left - Img_CellWidth(img, 0) >> 1;
         y = g_guideRect.bottom - g_guideRect.top - Img_CellHeight(img, 0) >> 1;

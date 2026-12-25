@@ -7,5 +7,6 @@ fixes, only names and comments may change. Run `python decomp/tools/link.py` aft
 
 How it is built: [docs/MATCHING.md](../../docs/MATCHING.md). Function by function: [STATUS.md](STATUS.md).
 
-The names of functions, variables and fields are ours. The tag `byte-match` has the source as it was when it first
+`CONSTS.H` names the numbers: creatures, what they are doing, bites, sounds, messages, dialogs. Creatures, sounds and
+messages are called what the game and its manual call them; the rest of the names are ours. The tag `byte-match` has the source as it was when it first
 matched, before most of them had names.

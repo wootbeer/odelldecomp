@@ -2,6 +2,7 @@
    A global's address in the original is in the comment after it. */
 #include <time.h>
 
+#include "consts.h"
 #include "win16.h"
 #include "port.h"
 
@@ -13,23 +14,8 @@ typedef struct {
     DWORD score;
 } RulerEntry;             /* RULE.LST: three lists of ten */
 
-/* Fish.state, bits (0: idle)
-     0x000001 wandering            0x000800 cleaning another
-     0x000002 fleeing              0x001000 joining a school
-     0x000004 pursuing             0x002000 going to another screen
-     0x000008 after a painted      0x004000 going to clean another
-              thing, at target     0x008000 dying, on the screen shown
-     0x000010 attacking            0x020000 eating
-     0x000020 being cleaned        0x040000 taking a bite
-     0x000040 looking for a        0x080000 has bitten: Fish_Bite is next
-              cleaner              0x100000 the player, in control
-     0x000080 using its ability    0x200000 caught
-     0x000100 hidden               0x800000 being lured
-     0x000200 looking for a       0x1000000 the player, just put in the reef
-              hiding place
-     0x000400 dead, the slot is free */
 typedef struct {
-    u32 state;                  /* what it is doing, bits */
+    u32 state;                  /* STATE_... */
     u16 species;
     i16 other;                  /* prey, enemy, cleaner; 0xff none */
     i16 screen;                 /* 0-8 */
@@ -50,13 +36,12 @@ typedef struct {
 } Fish;
 
 typedef struct {
-    i16 eats[82];               /* what happens when it bites species n */
-    i16 whenAttacked[82];       /* by species n: 1 fights back, 2 flees, 3 hides, 4 special ability, 6 cleans */
-    i16 whenNear[82];           /* species n comes near: 1 hunts it, 2 flees, 3 hides, 4 special ability */
-    i16 specialOn[82];          /* what its ability does to species n: 1, 3 scares; 4 kills; 6 lures; 7 hurts */
-    i16 special;                /* 1 blade, 2 shock, 4 claws, 5 puffs up, 6 ink, 7 cleaner, 8 lure, 9 light,
-                                   10 sting, 11 sonic blast */
-    i16 region;                 /* where it lives */
+    i16 eats[82];               /* BITE_..., when it bites species n */
+    i16 whenAttacked[82];       /* REACT_..., by species n */
+    i16 whenNear[82];           /* REACT_..., when species n comes near */
+    i16 specialOn[82];          /* EFFECT_..., of its special ability on species n */
+    i16 special;                /* SPECIAL_... */
+    i16 region;                 /* where it lives: g_regions, REGION_4_OR_6 */
     i16 slowSpeed;              /* wandering */
     i16 speed;                  /* chasing */
     i16 fastSpeed;              /* attacking and fleeing */
@@ -64,11 +49,11 @@ typedef struct {
     i16 schools;                /* follows its own kind */
     i16 cleaner;                /* takes parasites from others */
     i16 needsCleaning;          /* its health goes down */
-    i16 active;                 /* 1 day, 2 night, 3 both */
+    i16 active;                 /* DAY, NIGHT, DAY_AND_NIGHT */
     i16 unused_2a4;
     u16 endurance;
     i16 camouflaged;            /* a fish on its way to hide does not see it */
-    i16 movement;               /* 0 swims, 1 stays in its region on the bottom, 2 does not move */
+    i16 movement;               /* MOVE_... */
     u16 count;                  /* how many at once */
     i16 unused_2ae;
     struct Image *image;        /* the picture for the field guide */
@@ -179,6 +164,21 @@ typedef struct {
     i16 flip;
 } Cell;
 
+typedef struct {                /* a resource */
+    i16 count;
+    Cell cell[1];
+} CellList;
+
+typedef struct {                /* what is painted on a screen, a resource */
+    i16 count;
+    i16 first[1];               /* rectangle of each in g_paintedRects; one more at the end */
+} PaintedList;
+
+typedef struct {                /* the PALETTE resource, a .PAL file */
+    char riff[20];
+    LOGPALETTE pal;
+} PaletteFile;
+
 typedef struct {                /* a figure on the title screen */
     HGLOBAL res;
     RECT rect;
@@ -261,7 +261,7 @@ extern POINT *g_centres;                /* 1582 */
 extern u16 g_centresRes;                /* 1580 */
 extern u16 g_spriteResMem;              /* 157e */
 extern u16 g_stageMem;                  /* 157c */
-extern i16 g_screenShown;               /* 157a */ /* 0-8, or 10 */
+extern i16 g_screenShown;               /* 157a */ /* 0-8, NO_SCREEN */
 extern i32 g_bonusTotal;                /* 1576 */
 extern i32 g_bonusScore;                /* 1572 */
 extern i32 g_bonusLeft;                 /* 156e */
@@ -395,16 +395,15 @@ extern u16 g_ownAgility;                /* 0ce0 */
 extern u16 g_ownEndurance;              /* 0cde */
 extern u16 g_ownSpeed;                  /* 0cdc */
 extern char g_ownName[20];              /* 0cc8 */
-extern u16 g_extras;                    /* 0cc6 */ /* bits: painted extras on screens 0 and 8 */
+extern u16 g_extras;                    /* 0cc6 */ /* EXTRA_... */
 extern i32 g_goal;                      /* 0cc2 */
 extern i32 g_score;                     /* 0cbe */
 extern i16 g_challengeFish[4];          /* 0cb6 */ /* Challenge: the four fish; Tournament: [0] is how many there are */
 extern i16 g_fishNumber;                /* 0cb4 */ /* how many fish the player has had in this game */
-extern i16 g_dayNight;                  /* 0cb2 */ /* 1 day, 2 night */
-extern i16 g_gameKind;                  /* 0cb0 */ /* 0 Practice, 1 Challenge, 2 Tournament, 3 Create-A-Fish */
+extern i16 g_dayNight;                  /* 0cb2 */ /* DAY, NIGHT */
+extern i16 g_gameKind;                  /* 0cb0 */ /* GAME_... */
 extern u16 g_imgRes;                    /* 0cae */ /* IMGRES.DLL */
-extern i16 g_mode;                      /* 0cac */ /* 0 title, 1 Reef Rulers display, 2 playing, 3 paused,
-    4 info window, 5 minimised */
+extern i16 g_mode;                      /* 0cac */ /* MODE_... */
 extern Image *g_backdrop;               /* 0ca6 */
 extern i16 g_metric;                    /* 0ca4 */
 extern u16 g_cursorArrow;               /* 0ca2 */
@@ -429,21 +428,21 @@ extern i16 g_moveY;                     /* 0610 */
 extern i16 g_moveX;                     /* 060e */
 extern i16 g_healthWarned;              /* 060c */
 extern i32 g_drainedAt;                 /* 0608 */ /* when moving last cost energy */
-extern void *g_paintedKinds;            /* 0574 */
-extern void *g_paintedFirst;            /* 0570 */ /* how many things, then the first rectangle of each */
+extern i16 *g_paintedKinds;             /* 0574 */
+extern PaintedList *g_paintedFirst;     /* 0570 */
 extern RECT *g_paintedRects;            /* 056c */
 extern i16 g_ownSpecies;                /* 056a */ /* the species it lives as */
 extern i16 g_ownFish;                   /* 0568 */ /* the player's fish is a Create-A-Fish */
 extern i16 g_killer;                    /* 0566 */ /* species */
-extern i16 g_deathCause;                /* 0564 */ /* a number like g_biteResult, or 28 starved, 29 infected */
+extern i16 g_deathCause;                /* 0564 */ /* BITE_..., DEATH_... */
 extern i16 g_bitten;                    /* 0562 */ /* what species it was */
-extern u16 g_biteResult;                /* 0560 */ /* of the player's bite, Species.eats; +100 when it is to be shown */
+extern u16 g_biteResult;                /* 0560 */ /* BITE_... of the player's bite */
 extern POINT g_coralPlaces[11];         /* 0534 */
 extern POINT g_algaePlaces[6];          /* 051c */
 extern POINT g_grassPlaces[5];          /* 0508 */
 extern POINT g_spongePlaces[12];        /* 04d8 */
 extern RECT g_regions[20];              /* 0438 */ /* where species live */
-extern i32 g_hidingPlaces[60];          /* 0348 */ /* POINTs */
+extern POINT g_hidingPlaces[60];        /* 0348 */
 extern i16 g_reefReady;                 /* 0346 */
 extern i16 g_hidingPlaceCount;          /* 0344 */
 extern i32 g_musicPosition;             /* 0330 */ /* where the music goes on */
@@ -536,7 +535,7 @@ BOOL DlgPickRulerList(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam);
 void Rulers_DrawList(i16 dc, i16 list, RECT *rect);
 i16 Rulers_Rank(i32 score, i16 perRank);
 BOOL DlgPickAFish(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam);
-void PickFish_Done(i16 dlg, void *list);
+void PickFish_Done(i16 dlg, u16 *list);
 void PickFish_DrawItem(DRAWITEMSTRUCT *item, u16 *list);
 BOOL DlgCreateAFish(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam);
 void CreateFish_LoadForGame(void);
@@ -650,8 +649,8 @@ i16 Mouse_Button(i16 hwnd, i16 msg, i32 lParam, i16 buttons);
 i16 Info_HideOutside(i16 hwnd);
 i16 Key_Down(i32 lParam, i16 key);
 i16 Cursor_Set(i32 lParam, i16 buttons);
-void Mouse_ToWindow(i16 hwnd, void *at);
-void Mouse_ToReef(void *at);
+void Mouse_ToWindow(i16 hwnd, POINT *at);
+void Mouse_ToReef(POINT *at);
 i16 GuideFish_Open(i16 dlg);
 i16 GuideFish_Colours(i16 dc, i32 lParam);
 i16 GuideFish_Timer(i16 dlg, i16 timer);
@@ -700,8 +699,8 @@ void Stage_Remove(Stage *stage, Sprite *sprite);
 void Sprite_UpdateRect(Sprite *sprite);
 void Sprite_MoveBy(Stage *stage, Sprite *sprite, i16 dx, i16 dy);
 i16 Sprite_MouthTouches(Sprite *sprite, Sprite *other, i16 *area);
-void Sprite_Show(void *sprite);
-void Sprite_Hide(void *sprite);
+void Sprite_Show(Sprite *sprite);
+void Sprite_Hide(Sprite *sprite);
 void Dirty_Reset(void);
 void Dirty_Restore(Dib *dib, Image *backdrop);
 void Dirty_RestoreNew(Dib *dib, Image *backdrop);

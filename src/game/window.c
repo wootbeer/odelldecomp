@@ -5,15 +5,15 @@ i16 App_RegisterClass(i16 instance)
 {
     WNDCLASS wc;
 
-    wc.style = 64;
+    wc.style = CS_CLASSDC;
     wc.lpfnWndProc = MainWndProc;
     wc.cbClsExtra = 0;
     wc.cbWndExtra = 0;
     wc.hInstance = instance;
-    wc.hIcon = LoadIcon(wc.hInstance, MAKEINTRESOURCE(101));
+    wc.hIcon = LoadIcon(wc.hInstance, MAKEINTRESOURCE(ICON_ODELL));
     wc.hCursor = 0;
     wc.hbrBackground = GetStockObject(0);
-    wc.lpszMenuName = (char *)102;
+    wc.lpszMenuName = (char *)MENU_ODELL;
     wc.lpszClassName = g_appName;
     return RegisterClass(&wc);
 }
@@ -24,17 +24,19 @@ i16 App_CreateWindow(i16 instance, i16 show)
     i16 dc;
     FARPROC proc;
 
-    g_hwnd = CreateWindow(g_appName, g_appName, 0xca0000, GetSystemMetrics(0) - (GetSystemMetrics(5) + 512) >> 1,
-        GetSystemMetrics(1) - (GetSystemMetrics(6) + GetSystemMetrics(15) + 342) >> 1, 512,
-        GetSystemMetrics(4) + GetSystemMetrics(6) + GetSystemMetrics(15) + 342, 0, 0, instance, NULL);
+    g_hwnd = CreateWindow(g_appName, g_appName, WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX,
+        GetSystemMetrics(SM_CXSCREEN) - (GetSystemMetrics(SM_CXBORDER) + SCREEN_W) >> 1,
+        GetSystemMetrics(SM_CYSCREEN) - (GetSystemMetrics(SM_CYBORDER) + GetSystemMetrics(SM_CYMENU) + WINDOW_H) >> 1,
+        SCREEN_W, GetSystemMetrics(SM_CYCAPTION) + GetSystemMetrics(SM_CYBORDER) + GetSystemMetrics(SM_CYMENU) +
+        WINDOW_H, 0, 0, instance, NULL);
     if (IsWindow(g_hwnd) != 0) {
         dc = GetDC(g_hwnd);
         if (dc != 0) {
-            Pal_Load(133, 0, dc);
+            Pal_Load(PAL_ODELL, 0, dc);
             ReleaseDC(g_hwnd, dc);
         }
         proc = MakeProcInstance((FARPROC)DlgSplash, g_instance);
-        DialogBox(g_instance, MAKEINTRESOURCE(143), 0, proc);
+        DialogBox(g_instance, MAKEINTRESOURCE(DLG_SPLASH), 0, proc);
         FreeProcInstance(proc);
         ShowWindow(g_hwnd, show);
         UpdateWindow(g_hwnd);

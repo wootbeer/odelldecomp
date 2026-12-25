@@ -19,54 +19,54 @@ BOOL DlgCreateAFish(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam)
     i16 refused;
     i16 len;
     i16 res;
-    void *models;
+    i16 *models;
     POINT at;
     /* the compiler's temporary for a switch is at switch_temp_1e */
     /* the compiler's temporary for a switch is at switch_temp_1c */
 
     switch (msg) {
-    case 272:
+    case WM_INITDIALOG:
         g_unread_0d90 = 1;
         g_ownDib = Dib_Create(310, 275);
-        g_ownBackdrop = Res_Lock(g_fishRes, MAKEINTRESOURCE(0xbb8), "IMAGE");
+        g_ownBackdrop = Res_Lock(g_fishRes, MAKEINTRESOURCE(IMG_GUIDE_WATER), "IMAGE");
         if (g_ownBackdrop != NULL)
             Img_Draw(g_ownDib, g_ownBackdrop, 0, 0, 0, 0, 0, 0, 0, -1, 0);
-        g_colours = Res_Lock(g_imgRes, MAKEINTRESOURCE(0x3eb), "IMAGE");
+        g_colours = Res_Lock(g_imgRes, MAKEINTRESOURCE(IMG_COLOURS), "IMAGE");
         CreateFish_Layout();
         g_ownSpeed = 0;
         g_ownEndurance = 0;
         g_ownAgility = 0;
-        g_ownDayNight = 1;
+        g_ownDayNight = DAY;
         g_ownSize = 0;
-        g_ownAbility = 0;
+        g_ownAbility = ABILITY_NONE;
         g_ownShape = CreateFish_Shape();
         lstrcpy(g_ownName, "My Fish");
-        g_pointsTotal = 0x5dc;
+        g_pointsTotal = CREATE_POINTS;
         g_ownColour = 0;
         for (i = 0; i < 3; i++)
-            SendDlgItemMessage(dlg, 0x40d, 0x403, 0, 0);
-        SendDlgItemMessage(dlg, 0x40d, 0x40e, 0, 0);
+            SendDlgItemMessage(dlg, ID_CREATE_SIZE, CB_ADDSTRING, 0, 0);
+        SendDlgItemMessage(dlg, ID_CREATE_SIZE, CB_SETCURSEL, 0, 0);
         for (i = 0; i < 5; i++)
-            SendDlgItemMessage(dlg, 0x40e, 0x403, 0, 0);
-        SendDlgItemMessage(dlg, 0x40e, 0x40e, 0, 0);
-        SendDlgItemMessage(dlg, 0x40f, 0x401, 1, 0);
-        bar = GetDlgItem(dlg, 0x40c);
-        SetScrollRange(bar, 2, 1, 11, 1);
-        SetScrollPos(bar, 2, 0, 1);
-        SetWindowText(GetDlgItem(dlg, 0x3f7), itoa(g_ownSpeed, g_numberText, 10));
-        bar = GetDlgItem(dlg, 0x413);
-        SetScrollRange(bar, 2, 1, 11, 1);
-        SetScrollPos(bar, 2, 0, 1);
-        SetWindowText(GetDlgItem(dlg, 0x3f8), itoa(g_ownEndurance, g_numberText, 10));
-        bar = GetDlgItem(dlg, 0x415);
-        SetScrollRange(bar, 2, 1, 11, 1);
-        SetScrollPos(bar, 2, 0, 1);
-        SetWindowText(GetDlgItem(dlg, 0x3f9), itoa(g_ownAgility, g_numberText, 10));
-        SendDlgItemMessage(dlg, 0x40f, 0x401, 1, 0);
+            SendDlgItemMessage(dlg, ID_CREATE_ABILITY, CB_ADDSTRING, 0, 0);
+        SendDlgItemMessage(dlg, ID_CREATE_ABILITY, CB_SETCURSEL, 0, 0);
+        SendDlgItemMessage(dlg, ID_CREATE_DAY, BM_SETCHECK, 1, 0);
+        bar = GetDlgItem(dlg, ID_CREATE_SPEED);
+        SetScrollRange(bar, SB_CTL, 1, 11, 1);
+        SetScrollPos(bar, SB_CTL, 0, 1);
+        SetWindowText(GetDlgItem(dlg, ID_CREATE_SPEED_COST), itoa(g_ownSpeed, g_numberText, 10));
+        bar = GetDlgItem(dlg, ID_CREATE_ENDURANCE);
+        SetScrollRange(bar, SB_CTL, 1, 11, 1);
+        SetScrollPos(bar, SB_CTL, 0, 1);
+        SetWindowText(GetDlgItem(dlg, ID_CREATE_ENDURANCE_COST), itoa(g_ownEndurance, g_numberText, 10));
+        bar = GetDlgItem(dlg, ID_CREATE_AGILITY);
+        SetScrollRange(bar, SB_CTL, 1, 11, 1);
+        SetScrollPos(bar, SB_CTL, 0, 1);
+        SetWindowText(GetDlgItem(dlg, ID_CREATE_AGILITY_COST), itoa(g_ownAgility, g_numberText, 10));
+        SendDlgItemMessage(dlg, ID_CREATE_DAY, BM_SETCHECK, 1, 0);
         g_pointsUsed = CreateFish_CountPoints(dlg, g_pointsTotal);
-        SendDlgItemMessage(dlg, 0x3fa, 12, 0, g_ownName);
-        SendDlgItemMessage(dlg, 0x3fa, 0x415, 20, 0);
-        SetTimer(dlg, 900, 100, 0);
+        SendDlgItemMessage(dlg, ID_CREATE_NAME, WM_SETTEXT, 0, g_ownName);
+        SendDlgItemMessage(dlg, ID_CREATE_NAME, EM_LIMITTEXT, 20, 0);
+        SetTimer(dlg, TIMER_ANIMATE, 100, 0);
         g_ownPos.x = 9;
         g_ownPos.y = 30;
         g_ownFlip = 0;
@@ -75,18 +75,18 @@ BOOL DlgCreateAFish(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam)
         g_ownStep = 6;
         CreateFish_ChangeShape(dlg, g_colours);
         g_colourPicked = 0;
-        SetFocus(GetDlgItem(dlg, 0x3fa));
-        Music_Select(2);
+        SetFocus(GetDlgItem(dlg, ID_CREATE_NAME));
+        Music_Select(TUNE_CREATE);
         Music_Start();
         Dlg_Centre(dlg);
         return 0;
-    case 8:
+    case WM_KILLFOCUS:
         Music_Stop();
         break;
-    case 513:
-    case 516:
-    case 519:
-        if (GetActiveWindow() != dlg || g_mode != 5) {
+    case WM_LBUTTONDOWN:
+    case WM_RBUTTONDOWN:
+    case WM_MBUTTONDOWN:
+        if (GetActiveWindow() != dlg || g_mode != MODE_MINIMISED) {
             at.x = LOWORD(lParam);
             at.y = HIWORD(lParam);
             pos = -1;
@@ -108,14 +108,14 @@ BOOL DlgCreateAFish(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam)
             }
         } else
             return 1;
-    case 275:
-        if (wParam == 900) {
-            if (g_mode != 5 && g_ownLoaded >= 0)
+    case WM_TIMER:
+        if (wParam == TIMER_ANIMATE) {
+            if (g_mode != MODE_MINIMISED && g_ownLoaded >= 0)
                 CreateFish_Animate(dlg);
             break;
         } else
             return 1;
-    case 15:
+    case WM_PAINT:
         {
         PAINTSTRUCT ps;
         
@@ -126,70 +126,70 @@ BOOL DlgCreateAFish(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam)
         EndPaint(dlg, &ps);
         break;
         }
-    case 43:
-        if (wParam == 0x40e || wParam == 0x40d) {
+    case WM_DRAWITEM:
+        if (wParam == ID_CREATE_ABILITY || wParam == ID_CREATE_SIZE) {
             CreateFish_DrawItem((DRAWITEMSTRUCT *)lParam);
             return 1;
         } else
             break;
-    case 273:
+    case WM_COMMAND:
         switch (wParam) {
-        case 1:
+        case IDOK:
             EndDialog(dlg, 1);
-            len = (i16)SendDlgItemMessage(dlg, 0x3fa, 0x414, 0, g_ownName);
+            len = (i16)SendDlgItemMessage(dlg, ID_CREATE_NAME, EM_GETLINE, 0, g_ownName);
             if (len == 0)
                 lstrcpy(g_ownName, "Unknown Fish");
             else
                 g_ownName[len] = 0;
-            i = (i16)SendDlgItemMessage(dlg, 0x411, 0x400, 0, 0);
+            i = (i16)SendDlgItemMessage(dlg, ID_CREATE_NIGHT, BM_GETCHECK, 0, 0);
             g_ownDayNight = i + 1;
             switch (g_ownAbility) {
-            case 0:
-                g_ownSpecial = 0;
+            case ABILITY_NONE:
+                g_ownSpecial = SPECIAL_NONE;
                 break;
-            case 1:
-                g_ownSpecial = 11;
+            case ABILITY_SONIC_BLAST:
+                g_ownSpecial = SPECIAL_SONIC;
                 break;
-            case 2:
-                g_ownSpecial = 2;
+            case ABILITY_ELECTRIC_SHOCK:
+                g_ownSpecial = SPECIAL_ELECTRIC;
                 break;
-            case 3:
-                g_ownSpecial = 6;
+            case ABILITY_SQUIRT_INK:
+                g_ownSpecial = SPECIAL_INK;
                 break;
-            case 4:
-                g_ownAbility = 0;
+            case ABILITY_POISONOUS:
+                g_ownAbility = ABILITY_NONE;
                 break;
             }
-            res = LoadResource(g_instance, FindResource(g_instance, MAKEINTRESOURCE(146), MAKEINTRESOURCE(10)));
+            res = LoadResource(g_instance, FindResource(g_instance, MAKEINTRESOURCE(RC_OWN_MODELS), RT_RCDATA));
             if (res != 0) {
                 models = LockResource(res);
-                i = g_ownSize + (g_ownShape + (g_ownAbility == 4)) * 3 + (g_ownDayNight - 1 << 3) * 3;
-                g_ownModel = *(i16 *)((char *)models + i * 2);
+                i = g_ownSize + (g_ownShape + (g_ownAbility == ABILITY_POISONOUS)) * 3 + (g_ownDayNight - 1 << 3) * 3;
+                g_ownModel = models[i];
                 GlobalUnlock(res);
                 FreeResource(res);
             }
             return 0;
-        case 2:
+        case IDCANCEL:
             if (g_ownImage != NULL)         /* the original tests a variable it never set here */
                 CreateFish_Recolour(g_ownImage, g_colours, 0);
             EndDialog(dlg, 0);
             if (g_ownLoaded >= 0)
                 CreateFish_Free();
             return 0;
-        case 0x40d:
-        case 0x40e:
+        case ID_CREATE_SIZE:
+        case ID_CREATE_ABILITY:
             if (HIWORD(lParam) == 1) {
-                pos = (i16)SendMessage(LOWORD(lParam), 0x407, 0, 0);
+                pos = (i16)SendMessage(LOWORD(lParam), CB_GETCURSEL, 0, 0);
                 refused = 0;
                 switch (wParam) {
-                case 0x40d:
+                case ID_CREATE_SIZE:
                     if (pos >= g_sizesLeft) {
                         pos = g_ownSize;
                         refused = 1;
                     } else
                         g_ownSize = pos;
                     break;
-                case 0x40e:
+                case ID_CREATE_ABILITY:
                     if (pos >= g_abilitiesLeft) {
                         pos = g_ownAbility;
                         refused = 1;
@@ -200,10 +200,10 @@ BOOL DlgCreateAFish(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam)
                     break;
                 }
                 if (refused != 0)
-                    SendMessage(LOWORD(lParam), 0x40e, pos, 0);
+                    SendMessage(LOWORD(lParam), CB_SETCURSEL, pos, 0);
                 else {
                     g_pointsUsed = CreateFish_CountPoints(dlg, g_pointsTotal);
-                    if (wParam == 0x40d) {
+                    if (wParam == ID_CREATE_SIZE) {
                         g_ownShape = CreateFish_Shape();
                         CreateFish_ChangeShape(dlg, g_colours);
                     }
@@ -212,29 +212,29 @@ BOOL DlgCreateAFish(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam)
             return 0;
         }
         break;
-    case 276:
-        pos = GetScrollPos(HIWORD(lParam), 2);
+    case WM_HSCROLL:
+        pos = GetScrollPos(HIWORD(lParam), SB_CTL);
         old = pos;
         switch (wParam) {
-        case 0:
+        case SB_LINEUP:
             pos--;
             break;
-        case 1:
+        case SB_LINEDOWN:
             pos++;
             break;
-        case 2:
+        case SB_PAGEUP:
             pos -= 3;
             break;
-        case 3:
+        case SB_PAGEDOWN:
             pos += 3;
             break;
-        case 6:
+        case SB_TOP:
             pos = 1;
             break;
-        case 7:
+        case SB_BOTTOM:
             pos = 11;
             break;
-        case 4:
+        case SB_THUMBPOSITION:
             pos = LOWORD(lParam);
             break;
         }
@@ -247,14 +247,14 @@ BOOL DlgCreateAFish(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam)
                 pos--;
         }
         if (pos != old) {
-            SetScrollPos(HIWORD(lParam), 2, pos, 1);
+            SetScrollPos(HIWORD(lParam), SB_CTL, pos, 1);
             g_pointsUsed = CreateFish_CountPoints(dlg, g_pointsTotal);
             g_ownShape = CreateFish_Shape();
             CreateFish_ChangeShape(dlg, g_colours);
         }
         break;
-    case 2:
-        KillTimer(dlg, 900);
+    case WM_DESTROY:
+        KillTimer(dlg, TIMER_ANIMATE);
         if (g_ownBackdrop != NULL)
             Res_Free(g_ownBackdrop);
         if (g_colours != NULL)
@@ -272,11 +272,11 @@ void CreateFish_LoadForGame(void)
     i16 colour;
     void *colours;
 
-    colours = Res_Lock(g_imgRes, MAKEINTRESOURCE(0x3eb), "IMAGE");
-    res = LoadResource(g_dataRes, FindResource(g_dataRes, MAKEINTRESOURCE(g_ownShape + 0xc1c), MAKEINTRESOURCE(10)));
+    colours = Res_Lock(g_imgRes, MAKEINTRESOURCE(IMG_COLOURS), "IMAGE");
+    res = LoadResource(g_dataRes, FindResource(g_dataRes, MAKEINTRESOURCE(g_ownShape + RC_OWN_ANIMS), RT_RCDATA));
     if (res != 0) {
         g_ownFrames = LockResource(res);
-        g_ownImage = Res_Lock(g_fishRes, MAKEINTRESOURCE(g_ownShape + g_ownSize * 7 + 0x898), "IMAGE");
+        g_ownImage = Res_Lock(g_fishRes, MAKEINTRESOURCE(g_ownShape + g_ownSize * 7 + IMG_OWN), "IMAGE");
         if (g_ownColour != 0) {
             colour = g_ownColour;
             g_ownColour = 0;
@@ -303,9 +303,9 @@ void CreateFish_DrawItem(DRAWITEMSTRUCT *item)
     oldText = GetTextColor(item->hDC);
     back = GetBkColor(item->hDC);
     oldBack = back;
-    if (item->itemState & 1) {
-        SetTextColor(item->hDC, GetSysColor(14));
-        back = GetSysColor(13);
+    if (item->itemState & ODS_SELECTED) {
+        SetTextColor(item->hDC, GetSysColor(COLOR_HIGHLIGHTTEXT));
+        back = GetSysColor(COLOR_HIGHLIGHT);
         SetBkColor(item->hDC, back);
     }
     brush = CreateSolidBrush(back);
@@ -313,13 +313,13 @@ void CreateFish_DrawItem(DRAWITEMSTRUCT *item)
     DeleteObject(brush);
     grey = 0;
     switch (item->CtlID) {
-    case 0x40d:
+    case ID_CREATE_SIZE:
         strcpy(name, sizes[item->itemID]);
         itoa(g_sizeCost[item->itemID], cost, 10);
         if (item->itemID >= g_sizesLeft)
             grey = 1;
         break;
-    case 0x40e:
+    case ID_CREATE_ABILITY:
         strcpy(name, abilities[item->itemID]);
         itoa(g_abilityCost[item->itemID], cost, 10);
         if (item->itemID >= g_abilitiesLeft)
@@ -327,9 +327,9 @@ void CreateFish_DrawItem(DRAWITEMSTRUCT *item)
         break;
     }
     if (grey != 0)
-        SetTextColor(item->hDC, GetSysColor(17));
+        SetTextColor(item->hDC, GetSysColor(COLOR_GRAYTEXT));
     DrawText(item->hDC, name, lstrlen(name), &item->rcItem, 0);
-    DrawText(item->hDC, cost, lstrlen(cost), &item->rcItem, 2);
+    DrawText(item->hDC, cost, lstrlen(cost), &item->rcItem, DT_RIGHT);
     SetTextColor(item->hDC, oldText);
     SetBkColor(item->hDC, oldBack);
 }
@@ -341,18 +341,18 @@ i16 CreateFish_CountPoints(i16 dlg, i16 total)
     i16 size;
     i16 ability;
 
-    g_ownSpeed = (GetScrollPos(GetDlgItem(dlg, 0x40c), 2) - 1) * 50;
+    g_ownSpeed = (GetScrollPos(GetDlgItem(dlg, ID_CREATE_SPEED), SB_CTL) - 1) * 50;
     used = g_ownSpeed;
-    SetWindowText(GetDlgItem(dlg, 0x3f7), itoa(g_ownSpeed, g_numberText, 10));
-    g_ownEndurance = (GetScrollPos(GetDlgItem(dlg, 0x413), 2) - 1) * 50;
+    SetWindowText(GetDlgItem(dlg, ID_CREATE_SPEED_COST), itoa(g_ownSpeed, g_numberText, 10));
+    g_ownEndurance = (GetScrollPos(GetDlgItem(dlg, ID_CREATE_ENDURANCE), SB_CTL) - 1) * 50;
     used = used + g_ownEndurance;
-    SetWindowText(GetDlgItem(dlg, 0x3f8), itoa(g_ownEndurance, g_numberText, 10));
-    g_ownAgility = (GetScrollPos(GetDlgItem(dlg, 0x415), 2) - 1) * 50;
+    SetWindowText(GetDlgItem(dlg, ID_CREATE_ENDURANCE_COST), itoa(g_ownEndurance, g_numberText, 10));
+    g_ownAgility = (GetScrollPos(GetDlgItem(dlg, ID_CREATE_AGILITY), SB_CTL) - 1) * 50;
     used = used + g_ownAgility;
-    SetWindowText(GetDlgItem(dlg, 0x3f9), itoa(g_ownAgility, g_numberText, 10));
-    size = (i16)SendDlgItemMessage(dlg, 0x40d, 0x407, 0, 0);
+    SetWindowText(GetDlgItem(dlg, ID_CREATE_AGILITY_COST), itoa(g_ownAgility, g_numberText, 10));
+    size = (i16)SendDlgItemMessage(dlg, ID_CREATE_SIZE, CB_GETCURSEL, 0, 0);
     used += g_sizeCost[size];
-    ability = (i16)SendDlgItemMessage(dlg, 0x40e, 0x407, 0, 0);
+    ability = (i16)SendDlgItemMessage(dlg, ID_CREATE_ABILITY, CB_GETCURSEL, 0, 0);
     used += g_abilityCost[ability];
     g_sizesLeft = size;
     while (g_sizesLeft < 3 && used - g_sizeCost[size] + g_sizeCost[g_sizesLeft] <= total)
@@ -360,7 +360,7 @@ i16 CreateFish_CountPoints(i16 dlg, i16 total)
     g_abilitiesLeft = ability;
     while (g_abilitiesLeft < 5 && used - g_abilityCost[ability] + g_abilityCost[g_abilitiesLeft] <= total)
         g_abilitiesLeft++;
-    SetWindowText(GetDlgItem(dlg, 0x3fb), itoa(total - used, g_numberText, 10));
+    SetWindowText(GetDlgItem(dlg, ID_CREATE_POINTS), itoa(total - used, g_numberText, 10));
     return used;
 }
 
@@ -391,10 +391,10 @@ void CreateFish_ChangeShape(i16 dlg, void *colours)
     if (g_ownLoaded >= 0)
         CreateFish_Free();
     g_ownLoaded = g_ownShape;
-    res = LoadResource(g_dataRes, FindResource(g_dataRes, MAKEINTRESOURCE(g_ownLoaded + 0xc1c), MAKEINTRESOURCE(10)));
+    res = LoadResource(g_dataRes, FindResource(g_dataRes, MAKEINTRESOURCE(g_ownLoaded + RC_OWN_ANIMS), RT_RCDATA));
     if (res != 0) {
         g_ownFrames = LockResource(res);
-        g_ownImage = Res_Lock(g_fishRes, MAKEINTRESOURCE(g_ownLoaded + g_ownSize * 7 + 0x898), "IMAGE");
+        g_ownImage = Res_Lock(g_fishRes, MAKEINTRESOURCE(g_ownLoaded + g_ownSize * 7 + IMG_OWN), "IMAGE");
         if (g_ownColour != 0) {
             colour = g_ownColour;
             g_ownColour = 0;
@@ -436,9 +436,9 @@ void CreateFish_Animate(i16 dlg)
             g_ownStep = *g_ownFrames;
     }
     if (g_ownImage != NULL) {
-        if (g_ownFrames[g_ownStep] & -0x8000)
+        if (g_ownFrames[g_ownStep] & CELL_TURNS)
             g_ownFlip = !g_ownFlip;
-        Img_Draw(g_ownDib, g_ownImage, g_ownFrames[g_ownStep] & 0x7fff, 0, 0, 0, 0, g_ownPos.x, g_ownPos.y, 0,
+        Img_Draw(g_ownDib, g_ownImage, g_ownFrames[g_ownStep] & CELL_NUMBER, 0, 0, 0, 0, g_ownPos.x, g_ownPos.y, 0,
             g_ownFlip);
         g_ownStep++;
     }
@@ -536,11 +536,11 @@ void CreateFish_DrawColour(i16 n, i16 dc, Image *colours)
     if (n == g_colourPicked)
         pen = CreatePen(0, 3, 0);
     else {
-        face = GetSysColor(5);
+        face = GetSysColor(COLOR_WINDOW);
         pen = CreatePen(0, 3, face);
     }
     oldPen = SelectObject(dc, pen);
-    brush = GetStockObject(5);
+    brush = GetStockObject(NULL_BRUSH);
     oldBrush = SelectObject(dc, brush);
     Rectangle(dc, g_colourRects[n].left - 2, g_colourRects[n].top - 2, g_colourRects[n].right + 2,
         g_colourRects[n].bottom + 2);

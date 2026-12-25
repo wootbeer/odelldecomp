@@ -8,15 +8,15 @@ void Screen_LoadBackdrop(void)
     if (g_backdrop != NULL)
         Res_Free(g_backdrop);
     switch (g_mode) {
-    case 0:
-        id = 0x3e8;
+    case MODE_TITLE:
+        id = IMG_TITLE;
         break;
-    case 1:
-        id = 0x3ea;
+    case MODE_RULERS:
+        id = IMG_RULERS;
         break;
     default:
         Dirty_Reset();
-        id = g_fish->screen + 0x44c;
+        id = g_fish->screen + IMG_SCREENS;
         break;
     }
     g_backdrop = Res_Lock(g_imgRes, MAKEINTRESOURCE(id), "IMAGE");

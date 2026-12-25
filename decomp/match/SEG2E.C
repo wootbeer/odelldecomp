@@ -21,19 +21,19 @@ void far Help_Command(int hwnd, int command)
     FARPROC proc;
 
     switch (command) {
-    case 110:
+    case CMD_INTRODUCTION:
         proc = MakeProcInstance((FARPROC)DlgIntroduction, g_instance);
-        DialogBox(g_instance, MAKEINTRESOURCE(112), hwnd, proc);
+        DialogBox(g_instance, MAKEINTRESOURCE(DLG_INTRODUCTION), hwnd, proc);
         FreeProcInstance(proc);
         return;
-    case 111:
+    case CMD_INSTRUCTIONS:
         proc = MakeProcInstance((FARPROC)DlgHelp, g_instance);
-        DialogBoxParam(g_instance, MAKEINTRESOURCE(114), hwnd, proc, 0);
+        DialogBoxParam(g_instance, MAKEINTRESOURCE(DLG_HELP), hwnd, proc, 0);
         FreeProcInstance(proc);
         break;
-    case 114:
+    case CMD_ABOUT:
         proc = MakeProcInstance((FARPROC)DlgAbout, g_instance);
-        DialogBox(g_instance, MAKEINTRESOURCE(107), hwnd, proc);
+        DialogBox(g_instance, MAKEINTRESOURCE(DLG_ABOUT), hwnd, proc);
         FreeProcInstance(proc);
         break;
     }
@@ -52,10 +52,10 @@ int FAR PASCAL DlgAbout(unsigned dlg, unsigned msg, unsigned wParam, long lParam
     unitX = (int)GetDialogBaseUnits();
     unitY = HIWORD(GetDialogBaseUnits());
     switch (msg) {
-    case 272:
-        g_aboutBrush = CreateSolidBrush(0xffffff);
+    case WM_INITDIALOG:
+        g_aboutBrush = CreateSolidBrush(RGB(255, 255, 255));
         g_aboutDib = Dib_Create(250, 75);
-        g_aboutImage = Res_Lock(g_instance, MAKEINTRESOURCE(23), "IMAGE");
+        g_aboutImage = Res_Lock(g_instance, MAKEINTRESOURCE(IMG_MECC), "IMAGE");
         if (g_aboutImage != NULL)
             Img_Draw(g_aboutDib, g_aboutImage, 0, 0, 0, 0, 0, 0, 0, -1, 0);
         g_aboutFirstLine = 0;
@@ -71,24 +71,24 @@ int FAR PASCAL DlgAbout(unsigned dlg, unsigned msg, unsigned wParam, long lParam
         Dlg_Centre(dlg);
         About_ReadProduct(dlg, 0);
         return 1;
-    case 25:
+    case WM_CTLCOLOR:
         switch (HIWORD(lParam)) {
-        case 3:
+        case CTLCOLOR_BTN:
             if (GetDlgItem(dlg, -1) == LOWORD(lParam)) {
                 SetTextColor(wParam, 0);
-                SetBkColor(wParam, 0xffffff);
+                SetBkColor(wParam, RGB(255, 255, 255));
                 return g_aboutBrush;
             } else
                 return 0;
-        case 4:
+        case CTLCOLOR_DLG:
             return g_aboutBrush;
-        case 6:
+        case CTLCOLOR_STATIC:
             SetTextColor(wParam, 0);
-            SetBkColor(wParam, 0xffffff);
+            SetBkColor(wParam, RGB(255, 255, 255));
             return g_aboutBrush;
         }
         return 0;
-    case 15:
+    case WM_PAINT:
         {
         PAINTSTRUCT ps;
         char line[36];
@@ -99,19 +99,19 @@ int FAR PASCAL DlgAbout(unsigned dlg, unsigned msg, unsigned wParam, long lParam
             Dib_Show(dc, g_aboutDib, 0, 0, 10, 20, 210, 55);
         lstrcpy(text, "\0");
         for (i = g_aboutFirstLine; i < g_aboutEndLine; i++) {
-            LoadString(g_instance, i + 10, line, 35);
+            LoadString(g_instance, i + STR_CREDITS, line, 35);
             lstrcat(text, line);
             lstrcat(text, "\r\n");
         }
-        DrawText(dc, text, lstrlen(text), &g_aboutRect, 576);
+        DrawText(dc, text, lstrlen(text), &g_aboutRect, DT_EXTERNALLEADING | DT_EXPANDTABS);
         EndPaint(dlg, &ps);
         return 0;
         }
-    case 273:
+    case WM_COMMAND:
         if (wParam == 1)
             EndDialog(dlg, 1);
         return 0;
-    case 2:
+    case WM_DESTROY:
         DeleteObject(g_aboutBrush);
         if (g_aboutImage != NULL)
             Res_Free(g_aboutImage);
@@ -129,18 +129,19 @@ int FAR PASCAL DlgIntroduction(unsigned dlg, unsigned msg, unsigned wParam, long
     void far *text;
 
     switch (msg) {
-    case 272:
-        g_introText = LoadResource(g_instance, FindResource(g_instance, MAKEINTRESOURCE(113), MAKEINTRESOURCE(10)));
+    case WM_INITDIALOG:
+        g_introText = LoadResource(g_instance, FindResource(g_instance, MAKEINTRESOURCE(TXT_INTRODUCTION),
+            RT_RCDATA));
         text = LockResource(g_introText);
-        SetWindowText(GetDlgItem(dlg, 0x3fe), text);
+        SetWindowText(GetDlgItem(dlg, ID_INTRO_TEXT), text);
         Dlg_Centre(dlg);
         return 1;
-    case 273:
-        if (wParam == 1 || wParam == 2) {
+    case WM_COMMAND:
+        if (wParam == IDOK || wParam == IDCANCEL) {
             EndDialog(dlg, 1);
             break;
         }
-    case 2:
+    case WM_DESTROY:
         GlobalUnlock(g_introText);
         FreeResource(g_introText);
         return 1;
@@ -161,71 +162,71 @@ int FAR PASCAL DlgHelp(unsigned dlg, unsigned msg, unsigned wParam, long lParam)
     i = 0;
     n = 0;
     switch (msg) {
-    case 272:
+    case WM_INITDIALOG:
         g_helpPages = 3;
         if (lParam == 1) {
-            g_helpText[n] = LoadResource(g_instance, FindResource(g_instance, MAKEINTRESOURCE(117),
-                MAKEINTRESOURCE(10)));
+            g_helpText[n] = LoadResource(g_instance, FindResource(g_instance, MAKEINTRESOURCE(TXT_CHOOSE_GAME),
+                RT_RCDATA));
             n++;
             g_helpPages = 4;
         }
         for (i = 0; i < 3; i++) {
-            g_helpText[n] = LoadResource(g_instance, FindResource(g_instance, (LPSTR)(unsigned)(i + 114),
-                MAKEINTRESOURCE(10)));
+            g_helpText[n] = LoadResource(g_instance, FindResource(g_instance, (LPSTR)(unsigned)(i + TXT_HELP),
+                RT_RCDATA));
             n++;
         }
-        button = GetDlgItem(dlg, 0x3f7);
+        button = GetDlgItem(dlg, ID_HELP_NEXT);
         SetFocus(button);
         g_helpPage = 0;
-        g_helpTitle = 0x59f - g_helpPages + 1;
+        g_helpTitle = STR_LAST_HELP_TITLE - g_helpPages + 1;
         i = LoadString(g_instance, g_helpTitle + g_helpPage, &title, 35);
-        SetWindowText(GetDlgItem(dlg, 0x3fd), &title);
+        SetWindowText(GetDlgItem(dlg, ID_HELP_TITLE), &title);
         text = LockResource(g_helpText[g_helpPage]);
-        SetWindowText(GetDlgItem(dlg, 0x3e8), text);
+        SetWindowText(GetDlgItem(dlg, ID_HELP_TEXT), text);
         GlobalUnlock(g_helpText[g_helpPage]);
         Dlg_Centre(dlg);
         return 0;
-    case 273:
+    case WM_COMMAND:
         switch (wParam) {
-        case 2:
-        case 0x3f8:
+        case IDCANCEL:
+        case ID_HELP_DONE:
             EndDialog(dlg, 1);
             break;
-        case 0x3f6:
+        case ID_HELP_BACK:
             g_helpPage--;
-            button = GetDlgItem(dlg, 0x3f7);
+            button = GetDlgItem(dlg, ID_HELP_NEXT);
             EnableWindow(button, 1);
             if (g_helpPage == 0) {
-                button = GetDlgItem(dlg, 0x3f6);
+                button = GetDlgItem(dlg, ID_HELP_BACK);
                 EnableWindow(button, 0);
-                button = GetDlgItem(dlg, 0x3f7);
+                button = GetDlgItem(dlg, ID_HELP_NEXT);
                 SetFocus(button);
             }
             LoadString(g_instance, g_helpTitle + g_helpPage, &title, 35);
-            SetWindowText(GetDlgItem(dlg, 0x3fd), &title);
+            SetWindowText(GetDlgItem(dlg, ID_HELP_TITLE), &title);
             text = LockResource(g_helpText[g_helpPage]);
-            SetWindowText(GetDlgItem(dlg, 0x3e8), text);
+            SetWindowText(GetDlgItem(dlg, ID_HELP_TEXT), text);
             GlobalUnlock(g_helpText[g_helpPage]);
             return 1;
-        case 0x3f7:
+        case ID_HELP_NEXT:
             g_helpPage++;
-            button = GetDlgItem(dlg, 0x3f6);
+            button = GetDlgItem(dlg, ID_HELP_BACK);
             EnableWindow(button, 1);
             if (g_helpPages - 2 < g_helpPage) {
-                button = GetDlgItem(dlg, 0x3f7);
+                button = GetDlgItem(dlg, ID_HELP_NEXT);
                 EnableWindow(button, 0);
-                button = GetDlgItem(dlg, 0x3f8);
+                button = GetDlgItem(dlg, ID_HELP_DONE);
                 SetFocus(button);
                 }
             LoadString(g_instance, g_helpTitle + g_helpPage, &title, 35);
-            SetWindowText(GetDlgItem(dlg, 0x3fd), &title);
+            SetWindowText(GetDlgItem(dlg, ID_HELP_TITLE), &title);
             text = LockResource(g_helpText[g_helpPage]);
-            SetWindowText(GetDlgItem(dlg, 0x3e8), text);
+            SetWindowText(GetDlgItem(dlg, ID_HELP_TEXT), text);
             GlobalUnlock(g_helpText[g_helpPage]);
             return 1;
         }
         return 1;
-    case 2:
+    case WM_DESTROY:
         for (i = 0; i < g_helpPages; i++)
             FreeResource(g_helpText[i]);
         return 1;
@@ -240,27 +241,27 @@ int FAR PASCAL DlgSplash(unsigned dlg, unsigned msg, unsigned wParam, long lPara
     /* the compiler's temporary for a switch is at switch_temp_6 */
 
     switch (msg) {
-    case 272:
-        g_splashBrush = CreateSolidBrush(0xffffff);
+    case WM_INITDIALOG:
+        g_splashBrush = CreateSolidBrush(RGB(255, 255, 255));
         g_splashDib = Dib_Create(250, 75);
-        g_splashImage = Res_Lock(g_instance, MAKEINTRESOURCE(23), "IMAGE");
+        g_splashImage = Res_Lock(g_instance, MAKEINTRESOURCE(IMG_MECC), "IMAGE");
         if (g_splashImage != NULL)
             Img_Draw(g_splashDib, g_splashImage, 0, 0, 0, 0, 0, 0, 0, 0, 0);
         Dlg_Centre(dlg);
         About_ReadProduct(dlg, 1);
-        SetTimer(dlg, 399, 0xfa0, 0);
+        SetTimer(dlg, TIMER_SPLASH, 4000, 0);
         return 1;
-    case 25:
+    case WM_CTLCOLOR:
         switch (HIWORD(lParam)) {
-        case 4:
+        case CTLCOLOR_DLG:
             return g_splashBrush;
-        case 6:
+        case CTLCOLOR_STATIC:
             SetTextColor(wParam, 0);
-            SetBkColor(wParam, 0xffffff);
+            SetBkColor(wParam, RGB(255, 255, 255));
             return g_splashBrush;
         }
         return 0;
-    case 15:
+    case WM_PAINT:
         {
         PAINTSTRUCT ps;
         
@@ -270,18 +271,18 @@ int FAR PASCAL DlgSplash(unsigned dlg, unsigned msg, unsigned wParam, long lPara
         EndPaint(dlg, &ps);
         return 0;
         }
-    case 256:
-    case 257:
-    case 273:
-    case 275:
-    case 513:
-    case 514:
-    case 516:
-    case 517:
-        KillTimer(dlg, 399);
+    case WM_KEYDOWN:
+    case WM_KEYUP:
+    case WM_COMMAND:
+    case WM_TIMER:
+    case WM_LBUTTONDOWN:
+    case WM_LBUTTONUP:
+    case WM_RBUTTONDOWN:
+    case WM_RBUTTONUP:
+        KillTimer(dlg, TIMER_SPLASH);
         EndDialog(dlg, 1);
         return 0;
-    case 2:
+    case WM_DESTROY:
         DeleteObject(g_splashBrush);
         if (g_splashImage != NULL)
             Res_Free(g_splashImage);

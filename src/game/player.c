@@ -28,7 +28,8 @@ void Player_Move(Fish *fish, Sprite *sprite)
     GetWindowRect(g_hwnd, &window);
     GetCursorPos(&g_mouse);
     g_mouse.x -= window.left;
-    g_mouse.y += -window.top - GetSystemMetrics(4) - GetSystemMetrics(6) - GetSystemMetrics(15);
+    g_mouse.y += -window.top - GetSystemMetrics(SM_CYCAPTION) - GetSystemMetrics(SM_CYBORDER) -
+        GetSystemMetrics(SM_CYMENU);
     steered = port_steer(&steer_x, &steer_y);
     if (steered) {
         g_mouse.x = fish->pos.x + (i16)(steer_x * 300);
@@ -37,14 +38,14 @@ void Player_Move(Fish *fish, Sprite *sprite)
         Reef_Pointer(&g_mouse);
         steered = 1;
     }
-    if (fish->state & 32)
-        Sound_Play(310);
-    if (sprite != NULL && fish->state & 0x100000) {
+    if (fish->state & STATE_BEING_CLEANED)
+        Sound_Play(SOUND_CLEANED);
+    if (sprite != NULL && fish->state & STATE_PLAYER) {
         energy = fish->energy;
-        if (energy < 0x7d0)
-            energy = 0x7d0;
-        if (fish->energy > 0x2710)
-            energy = fish->energy = 0x2710;
+        if (energy < 2000)
+            energy = 2000;
+        if (fish->energy > FULL_ENERGY)
+            energy = fish->energy = FULL_ENERGY;
         if (!steered) {
             if (g_mouse.x < 5)
                 g_mouse.x -= 100;
@@ -77,11 +78,11 @@ void Player_Move(Fish *fish, Sprite *sprite)
             signY = g_moveY < 0 ? -1 : 1;
             if (g_ownFish != 0) {
                 speed = g_ownSpeed / 15 + 15;
-                if (energy < 0xbb8)
+                if (energy < 3000)
                     speed = (speed << 1) / 3;
             } else {
                 speed = (u16)sp->speed >> 1;
-                if (energy < 0xbb8)
+                if (energy < 3000)
                     speed = (u16)sp->speed / 3;
             }
             g_moveX = g_moveX < 0 ? -g_moveX : g_moveX;
@@ -94,7 +95,7 @@ void Player_Move(Fish *fish, Sprite *sprite)
                 g_moveY = speed;
             signX *= g_moveX;
             signY *= g_moveY;
-            if (sprite->anim != 1) {
+            if (sprite->anim != ANIM_TURN) {
                 fish->pos.y += signY;
                 fish->pos.x += signX;
                 Fish_UpdateScreen(0);
@@ -111,19 +112,19 @@ void Player_Move(Fish *fish, Sprite *sprite)
             if ((i32)speed > energy)
                 energy = speed;
             fish->energy -= energy + 5;
-            if (fish->health > 0x1edc)
+            if (fish->health > 7900)
                 g_healthWarned = 0;
-            else if (fish->health < 0xa6a && g_healthWarned == 0) {
+            else if (fish->health < 2666 && g_healthWarned == 0) {
                 g_healthWarned = 1;
                 lstrcpy(text, "Your health is getting low! Better find a cleaner fish!");
-                MessageBox(g_hwnd, text, "Alert!", 0);
+                MessageBox(g_hwnd, text, "Alert!", MB_OK);
             }
             energyLeft = LOWORD(fish->energy);
-            if (energyLeft > 0x2328)
+            if (energyLeft > 9000)
                 fish->health -= 10;
-            else if (energyLeft > 0x1770)
+            else if (energyLeft > 6000)
                 energyLeft -= 15;
-            else if (energyLeft > 0xbb8)
+            else if (energyLeft > 3000)
                 fish->health -= 20;
             else
                 fish->health -= 25;
@@ -135,14 +136,14 @@ void Player_Move(Fish *fish, Sprite *sprite)
 /* 8:0438 */
 void Player_Attack(i16 slot)
 {
-    if (!(g_fish->state & 0x100000))
+    if (!(g_fish->state & STATE_PLAYER))
         return;
-    if (g_fish[slot].state & 0x400)
+    if (g_fish[slot].state & STATE_DEAD)
         return;
-    g_fish->state = 4;
+    g_fish->state = STATE_PURSUING;
     g_fish->other = slot;
     if (Fish_CanCatch(0, slot) != 0)
-        g_fish[slot].state = 0x200000;
+        g_fish[slot].state = STATE_CAUGHT;
 }
 
 /* 8:04a4 */
@@ -151,31 +152,31 @@ void Player_AttackPainted(POINT *at, i16 kind)
     Fish *fish;
 
     fish = g_fish;
-    if (kind == 22)
+    if (kind == PAINTED_CAVE)
         return;
     {
         fish->target.x = at->x;
         fish->target.y = at->y;
-        fish->state = 12;
-        if (kind <= 18) {
-        fish->other = 108;
+        fish->state = STATE_PURSUING | STATE_PAINTED;
+        if (kind <= PAINTED_LAST_CORAL) {
+        fish->other = SLOT_CORAL;
         return;
     }
     {
             switch (kind) {
-            case 19:
-                fish->other = 97;
+            case PAINTED_ALGAE:
+                fish->other = SLOT_ALGAE;
                 return;
-            case 20:
-                fish->other = 103;
+            case PAINTED_GRASS:
+                fish->other = SLOT_GRASS;
                 return;
-            case 21:
-                fish->other = 70;
+            case PAINTED_SPONGE:
+                fish->other = SLOT_SPONGE;
                 return;
-            case 24:
-            case 25:
-            case 26:
-                fish->other = 108;
+            case PAINTED_MIXED:
+            case PAINTED_SEA_PEN:
+            case PAINTED_ZOOANTHIDS:
+                fish->other = SLOT_CORAL;
                 return;
             }
         }
@@ -188,15 +189,15 @@ void Player_UseSpecial(void)
     Fish *fish;
 
     fish = g_fish;
-    if (fish->state & 0x60010)
+    if (fish->state & (STATE_ATTACKING | STATE_EATING | STATE_BITING))
         return;
     {
-        if (fish->state & 128)
-            fish->state = 0x100000;
+        if (fish->state & STATE_SPECIAL)
+            fish->state = STATE_PLAYER;
         else {
-            fish->state = 0x100080;
-            if (g_ownFish != 0 && g_ownSpecial == 11)
-                Sound_Play(318);
+            fish->state = STATE_SPECIAL | STATE_PLAYER;
+            if (g_ownFish != 0 && g_ownSpecial == SPECIAL_SONIC)
+                Sound_Play(SOUND_SONIC);
         }
     }
 }
@@ -208,12 +209,12 @@ i16 Fish_InInk(i16 slot, i16 other)
     Sprite *ink;
 
     sprite = g_fish[other].sprite;
-    if (sprite == (Sprite *)0xffff)
+    if (sprite == (Sprite *)NOT_SHOWN)
         return 0;
     if (sprite != NULL) {
         ink = g_stage->first;
         while (ink != NULL) {
-            if (ink->species == 87 && ink->cur.rect.left <= sprite->cur.rect.right &&
+            if (ink->species == SPRITE_INK && ink->cur.rect.left <= sprite->cur.rect.right &&
                 sprite->cur.rect.left <= ink->cur.rect.right && ink->cur.rect.top <= sprite->cur.rect.bottom &&
                 sprite->cur.rect.top <= ink->cur.rect.bottom)
                 return 1;
@@ -236,7 +237,7 @@ void Player_CheckHiding(Stage *stage, Sprite *sprite)
     i16 size;
 
     body = sprite->cur.rect;
-    g_fish->state &= -257;
+    g_fish->state &= ~STATE_HIDDEN;
     count = stage->corals;
     for (i = 0; i < count; i++) {
         coral.top = stage[0].coralRect[i].top;
@@ -249,7 +250,7 @@ void Player_CheckHiding(Stage *stage, Sprite *sprite)
                 break;
             size = (body.right - body.left) * (body.bottom - body.top);
             if (size / 2 < covered && g_fish->last.x == g_fish->pos.x && g_fish->last.y == g_fish->pos.y) {
-                g_fish->state |= 256;
+                g_fish->state |= STATE_HIDDEN;
                 return;
             }
         }

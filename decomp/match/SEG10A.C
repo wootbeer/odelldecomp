@@ -1,7 +1,7 @@
 #include "ODELL.H"
 
 int g_titleDelay = 100;
-RECT g_windowRect = { 0, 0, 512, 342 };
+RECT g_windowRect = { 0, 0, SCREEN_W, WINDOW_H };
 long g_titleNext = 0;
 long g_rulersUntil;
 int g_bannerCell;
@@ -35,20 +35,20 @@ void far Title_Start(int rulers, int list)
     font.lfWidth = 0;
     font.lfEscapement = 0;
     font.lfOrientation = 0;
-    font.lfWeight = 700;
+    font.lfWeight = FW_BOLD;
     font.lfItalic = 0;
     font.lfUnderline = 0;
     font.lfStrikeOut = 0;
     font.lfCharSet = 0;
-    font.lfOutPrecision = 4;
+    font.lfOutPrecision = OUT_TT_PRECIS;
     font.lfClipPrecision = 0;
-    font.lfQuality = 2;
-    font.lfPitchAndFamily = 32;
+    font.lfQuality = PROOF_QUALITY;
+    font.lfPitchAndFamily = FF_SWISS;
     strncpy(font.lfFaceName, "Arial", 31);
     g_titleFont = CreateFontIndirect(&font);
     Dirty_Reset();
     g_attRes = LoadLibrary("ATTRES.DLL");
-    g_mode = 0;
+    g_mode = MODE_TITLE;
     if (rulers == 1) {
         g_titlePart = list;
         g_titleChange = 1;
@@ -72,7 +72,7 @@ void far Title_Stop(void)
     if (g_bannerLoaded != 0)
         Res_Free(g_banner);
     Title_Free();
-    if (g_attRes > 32)
+    if (g_attRes > HINSTANCE_ERROR)
         FreeLibrary(g_attRes);
     DeleteObject(g_titleFont);
 }
@@ -91,7 +91,7 @@ void far Title_ShowRulers(int list)
             g_bannerUp = 0;
         }
     }
-    g_mode = 0;
+    g_mode = MODE_TITLE;
     g_titleChange = 1;
     Title_Tick();
 }
@@ -103,10 +103,10 @@ void far Title_Tick(void)
     int dc;
 
     if (g_titleChange != 0) {
-        if (g_titleChange > 1 && g_mode == 1)
-            g_mode = 0;
-        if (g_mode == 0) {
-            g_mode = 1;
+        if (g_titleChange > 1 && g_mode == MODE_RULERS)
+            g_mode = MODE_TITLE;
+        if (g_mode == MODE_TITLE) {
+            g_mode = MODE_RULERS;
             Screen_LoadBackdrop();
             if (g_backdrop != NULL)
                 Img_Draw(g_screenDib, g_backdrop, 0, 0, 0, 0, 0, 0, 0, -1, 0);
@@ -114,7 +114,7 @@ void far Title_Tick(void)
             g_titleNext = GetTickCount();
             g_titleChange = 0;
         } else {
-            g_mode = 0;
+            g_mode = MODE_TITLE;
             g_titleChange = 0;
             Screen_LoadBackdrop();
             if (g_backdrop != NULL)
@@ -122,7 +122,7 @@ void far Title_Tick(void)
             InvalidateRect(g_hwnd, &g_windowRect, 0);
         }
     }
-    if (g_mode == 0) {
+    if (g_mode == MODE_TITLE) {
         if (GetTickCount() < g_titleNext)
             return;
         g_titleNext = GetTickCount() + (long)g_titleDelay;
@@ -146,7 +146,7 @@ void far Title_Tick(void)
         }
         g_titleNext = GetTickCount() + (long)g_titleDelay;
         if (g_bannerLoaded == 0) {
-            g_banner = Res_Lock(g_fishRes, MAKEINTRESOURCE(0xbbb), "IMAGE");
+            g_banner = Res_Lock(g_fishRes, MAKEINTRESOURCE(IMG_BANNER), "IMAGE");
             g_bannerCell = 0;
             g_bannerPos.x = 60;
             g_bannerPos.y = 330;
@@ -159,7 +159,7 @@ void far Title_Tick(void)
                 g_bannerPos.y -= 3;
             else if (g_bannerUp == 0) {
                 g_bannerUp = 1;
-                g_rulersUntil = GetTickCount() + 0xfa0;
+                g_rulersUntil = GetTickCount() + 4000;
             }
             dc = GetDC(g_hwnd);
             Dirty_Restore(g_screenDib, g_backdrop);
@@ -178,7 +178,7 @@ void far Title_Tick(void)
 /* 10:04a9 */
 void far Title_Load(int first)
 {
-    void far *cells;
+    CellList far *cells;
     void far *steps;
     int i;
     int track;
@@ -188,12 +188,12 @@ void far Title_Load(int first)
     int cellsRes;
     int found;
 
-    g_titleCellsMem = GlobalAlloc(66, 0x640);
+    g_titleCellsMem = GlobalAlloc(GHND, 1600);
     g_titleCells = GlobalLock(g_titleCellsMem);
-    g_titleTracksMem = GlobalAlloc(66, 420);
+    g_titleTracksMem = GlobalAlloc(GHND, 420);
     g_titleTracks = GlobalLock(g_titleTracksMem);
-    for (track = 1; track < 30; track++) {
-        found = FindResource(g_attRes, (LPSTR)(unsigned)(first + track + 0xfa1), MAKEINTRESOURCE(10));
+    for (track = 1; track < TITLE_TRACKS; track++) {
+        found = FindResource(g_attRes, (LPSTR)(unsigned)(first + track + RC_TITLE_TRACKS), RT_RCDATA);
         if (found != 0)
             res = LoadResource(g_attRes, found);
         if (res != 0 && found != 0) {
@@ -206,21 +206,21 @@ void far Title_Load(int first)
         } else
             g_titleTracks[track].loaded = 0;
     }
-    if (g_mode == 0) {
-        for (i = 0; i < 5; i++)
-            g_titleFronts[i] = Res_Lock(g_fishRes, (LPSTR)(unsigned)(i + 0xc80), "IMAGE");
+    if (g_mode == MODE_TITLE) {
+        for (i = 0; i < TITLE_FRONTS; i++)
+            g_titleFronts[i] = Res_Lock(g_fishRes, (LPSTR)(unsigned)(i + IMG_TITLE_FRONTS), "IMAGE");
     }
-    for (i = 0; i < 89; i++)
+    for (i = 0; i < TITLE_IMAGES; i++)
         g_titleImages[i].loaded = 0;
-    cellsRes = LoadResource(g_attRes, FindResource(g_attRes, (LPSTR)(unsigned)(first + 0xbb8), MAKEINTRESOURCE(10)));
+    cellsRes = LoadResource(g_attRes, FindResource(g_attRes, (LPSTR)(unsigned)(first + RC_TITLE_CELLS), RT_RCDATA));
     cells = LockResource(cellsRes);
-    for (i = 0; i < *(int far *)cells; i++) {
-        cell = *(int far *)((char far *)cells + 2 + i * 8);
-        g_titleCells[cell] = *(Cell far *)((char far *)cells + 2 + i * 8);
-        image = *(int far *)((char far *)cells + 4 + i * 8);
+    for (i = 0; i < cells->count; i++) {
+        cell = cells->cell[i].number;
+        g_titleCells[cell] = cells->cell[i];
+        image = cells->cell[i].image;
         if (g_titleImages[image].loaded == 0) {
             g_titleImages[image].loaded = 1;
-            g_titleImages[image].image = Res_Lock(g_fishRes, (LPSTR)(unsigned)(image + 0x7d0), "IMAGE");
+            g_titleImages[image].image = Res_Lock(g_fishRes, (LPSTR)(unsigned)(image + IMG_SPECIES), "IMAGE");
         }
     }
     GlobalUnlock(cellsRes);
@@ -234,17 +234,17 @@ void far Title_Free(void)
 
     GlobalUnlock(g_titleCellsMem);
     GlobalFree(g_titleCellsMem);
-    for (i = 1; i < 30; i++) {
+    for (i = 1; i < TITLE_TRACKS; i++) {
         if (g_titleTracks[i].res != 0) {
             GlobalUnlock(g_titleTracks[i].res);
             FreeResource(g_titleTracks[i].res);
         }
     }
-    if (g_mode == 0) {
-        for (i = 0; i < 5; i++)
+    if (g_mode == MODE_TITLE) {
+        for (i = 0; i < TITLE_FRONTS; i++)
             Res_Free(g_titleFronts[i]);
     }
-    for (i = 0; i < 89; i++) {
+    for (i = 0; i < TITLE_IMAGES; i++) {
         if (g_titleImages[i].loaded != 0) {
             g_titleImages[i].loaded = 0;
             if (g_titleImages[i].image != NULL)
@@ -289,7 +289,7 @@ void far Title_DrawFigures(void)
         }
     }
     Img_Draw(dib, g_titleFronts[0], 0, 0, 0, 0, 0, frontX[0], frontY[0], 0, 0);
-    for (i = 1; i < 30; i++) {
+    for (i = 1; i < TITLE_TRACKS; i++) {
         if ((i != 17 || g_titleStep <= 131 || g_titleStep >= 137) && g_titleTracks[i].loaded != 0) {
             steps = LockResource(g_titleTracks[i].res);
             g_titleSteps[i] = (Step far *)(steps + 1);
@@ -338,7 +338,7 @@ void far Title_DrawImage(Image far *img, int cell, int x, int y, RECT far *rect,
     else
         x += f->x;
     y += f->y;
-    if (g_mode == 0) {
+    if (g_mode == MODE_TITLE) {
         x = x - ((unsigned)f->width >> 1);
         y = y - ((unsigned)f->height >> 1);
     }

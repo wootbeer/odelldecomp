@@ -19,40 +19,40 @@ int FAR PASCAL DlgFieldGuide(unsigned dlg, unsigned msg, unsigned wParam, long l
     /* the compiler's temporary for a switch is at switch_temp_c */
 
     switch (msg) {
-    case 272:
-        SendDlgItemMessage(dlg, 0x414, 0x401, 1, 0);
+    case WM_INITDIALOG:
+        SendDlgItemMessage(dlg, ID_GUIDE_FISH, BM_SETCHECK, 1, 0);
         Dlg_Centre(dlg);
         return 1;
-    case 273:
+    case WM_COMMAND:
         switch (wParam) {
-        case 1:
-            button = 0x414;
-            while (button <= 0x417 && SendDlgItemMessage(dlg, button, 0x400, 0, 0) != 1)
+        case IDOK:
+            button = ID_GUIDE_FISH;
+            while (button <= ID_GUIDE_OTHERS + 1 && SendDlgItemMessage(dlg, button, BM_GETCHECK, 0, 0) != 1)
                 button++;
             switch (button) {
-            case 0x414:
-                page = 131;
+            case ID_GUIDE_FISH:
+                page = RC_GUIDE_FISH;
                 break;
-            case 0x415:
-                page = 128;
+            case ID_GUIDE_CORALS:
+                page = RC_GUIDE_CORALS;
                 break;
-            case 0x416:
-                page = 130;
+            case ID_GUIDE_OTHERS:
+                page = RC_GUIDE_OTHERS;
                 break;
             default:
                 break;
             }
             EndDialog(dlg, page);
             return 1;
-        case 2:
+        case IDCANCEL:
             EndDialog(dlg, -1);
             return 1;
-        case 3:
-            EndDialog(dlg, 124);
+        case ID_GUIDE_INDEX:
+            EndDialog(dlg, RC_GUIDE_INDEX);
             return 1;
-        case 0x413:
+        case ID_GUIDE_GLOSSARY:
             proc = MakeProcInstance((FARPROC)DlgGlossary, g_instance);
-            DialogBox(g_instance, MAKEINTRESOURCE(144), dlg, proc);
+            DialogBox(g_instance, MAKEINTRESOURCE(DLG_GLOSSARY), dlg, proc);
             FreeProcInstance(proc);
             return 1;
         }
@@ -69,45 +69,45 @@ int FAR PASCAL DlgFieldGuidePage(unsigned dlg, unsigned msg, unsigned wParam, lo
     /* the compiler's temporary for a switch is at switch_temp_a */
 
     switch (msg) {
-    case 272:
+    case WM_INITDIALOG:
         g_pageNames = GuideFish_Open(dlg);
         g_pageListRes = LoadResource(g_instance, FindResource(g_instance, (LPSTR)(unsigned)LOWORD(lParam),
-            MAKEINTRESOURCE(10)));
+            RT_RCDATA));
         g_pageList = LockResource(g_pageListRes);
         count = *g_pageList;
         for (i = 1; i <= count; i++) {
             char name[36];
             
-            LoadString(g_pageNames, g_pageList[i] + 64, name, 35);
-            SendDlgItemMessage(dlg, 0x415, 0x403, 0, name);
+            LoadString(g_pageNames, g_pageList[i] + STR_GUIDE_NAME, name, 35);
+            SendDlgItemMessage(dlg, ID_PAGE_LIST, CB_ADDSTRING, 0, name);
         }
-        SendDlgItemMessage(dlg, 0x415, 0x40e, HIWORD(lParam), 0);
-        pick = (int)SendDlgItemMessage(dlg, 0x415, 0x407, 0, 0);
+        SendDlgItemMessage(dlg, ID_PAGE_LIST, CB_SETCURSEL, HIWORD(lParam), 0);
+        pick = (int)SendDlgItemMessage(dlg, ID_PAGE_LIST, CB_GETCURSEL, 0, 0);
         pick = g_pageList[pick + 1];
         GuideFish_Pick(dlg, pick);
         Dlg_Centre(dlg);
         return 1;
-    case 25:
+    case WM_CTLCOLOR:
         return GuideFish_Colours(wParam, lParam);
-    case 8:
+    case WM_KILLFOCUS:
         Music_Stop();
         break;
-    case 275:
+    case WM_TIMER:
         return GuideFish_Timer(dlg, wParam);
-    case 15:
+    case WM_PAINT:
         GuideFish_Paint(dlg);
         break;
-    case 273:
+    case WM_COMMAND:
         switch (wParam) {
-        case 1:
+        case IDOK:
             EndDialog(dlg, 0);
             return 1;
-        case 2:
+        case IDCANCEL:
             EndDialog(dlg, -1);
             return 1;
-        case 0x415:
+        case ID_PAGE_LIST:
             if (HIWORD(lParam) == 1) {
-                pick = (int)SendDlgItemMessage(dlg, 0x415, 0x407, 0, 0);
+                pick = (int)SendDlgItemMessage(dlg, ID_PAGE_LIST, CB_GETCURSEL, 0, 0);
                 pick = g_pageList[pick + 1];
                 GuideFish_Pick(dlg, pick);
                 return 1;
@@ -115,7 +115,7 @@ int FAR PASCAL DlgFieldGuidePage(unsigned dlg, unsigned msg, unsigned wParam, lo
             break;
         }
         break;
-    case 2:
+    case WM_DESTROY:
         GlobalUnlock(g_pageListRes);
         FreeResource(g_pageListRes);
         GuideFish_Close(dlg);
@@ -141,21 +141,21 @@ int FAR PASCAL DlgGlossary(unsigned dlg, unsigned msg, unsigned wParam, long lPa
     unitX = (int)GetDialogBaseUnits();
     unitY = HIWORD(GetDialogBaseUnits());
     switch (msg) {
-    case 272:
+    case WM_INITDIALOG:
         g_glossaryLib = LoadLibrary("INFORES.DLL");
         for (i = 0; i < 5; i++) {
-            g_glossaryText[n] = LoadResource(g_glossaryLib, FindResource(g_glossaryLib, (LPSTR)(unsigned)(i + 700),
-                MAKEINTRESOURCE(10)));
+            g_glossaryText[n] = LoadResource(g_glossaryLib, FindResource(g_glossaryLib,
+                (LPSTR)(unsigned)(i + TXT_GLOSSARY), RT_RCDATA));
             n++;
         }
-        SetFocus(GetDlgItem(dlg, 0x3f7));
+        SetFocus(GetDlgItem(dlg, ID_HELP_NEXT));
         g_glossaryPage = 0;
         text = LockResource(g_glossaryText[g_glossaryPage]);
-        SetWindowText(GetDlgItem(dlg, 0x3e8), text);
-        ShowWindow(GetDlgItem(dlg, 0x406), 0);
+        SetWindowText(GetDlgItem(dlg, ID_HELP_TEXT), text);
+        ShowWindow(GetDlgItem(dlg, ID_GLOSSARY_PARTS), SW_HIDE);
         GlobalUnlock(g_glossaryText[g_glossaryPage]);
         g_glossaryDib = Dib_Create(400, 200);
-        g_glossaryImage = Res_Lock(g_imgRes, MAKEINTRESOURCE(0x3e9), "IMAGE");
+        g_glossaryImage = Res_Lock(g_imgRes, MAKEINTRESOURCE(IMG_FISH_PARTS), "IMAGE");
         if (g_glossaryImage != NULL)
             Img_Draw(g_glossaryDib, g_glossaryImage, 0, 0, 0, 0, 0, 0, 0, -1, 0);
         units = (long)unitY * 10;
@@ -170,7 +170,7 @@ int FAR PASCAL DlgGlossary(unsigned dlg, unsigned msg, unsigned wParam, long lPa
         g_glossaryRect.right = g_glossaryRect.left + Img_CellWidth(g_glossaryImage, 0);
         Dlg_Centre(dlg);
         return 1;
-    case 15:
+    case WM_PAINT:
         {
         PAINTSTRUCT ps;
         
@@ -184,54 +184,54 @@ int FAR PASCAL DlgGlossary(unsigned dlg, unsigned msg, unsigned wParam, long lPa
         EndPaint(dlg, &ps);
         break;
         }
-    case 273:
+    case WM_COMMAND:
         switch (wParam) {
-        case 2:
-        case 0x3f8:
+        case IDCANCEL:
+        case ID_HELP_DONE:
             EndDialog(dlg, 1);
             return 1;
-        case 0x3f6:
+        case ID_HELP_BACK:
             g_glossaryPage--;
-            EnableWindow(GetDlgItem(dlg, 0x3f7), 1);
+            EnableWindow(GetDlgItem(dlg, ID_HELP_NEXT), 1);
             if (g_glossaryPage == 0) {
-                EnableWindow(GetDlgItem(dlg, 0x3f6), 0);
-                SetFocus(GetDlgItem(dlg, 0x3f7));
+                EnableWindow(GetDlgItem(dlg, ID_HELP_BACK), 0);
+                SetFocus(GetDlgItem(dlg, ID_HELP_NEXT));
             }
-            ShowWindow(GetDlgItem(dlg, 0x406), 0);
-            ShowWindow(GetDlgItem(dlg, 0x3e8), 5);
+            ShowWindow(GetDlgItem(dlg, ID_GLOSSARY_PARTS), SW_HIDE);
+            ShowWindow(GetDlgItem(dlg, ID_HELP_TEXT), SW_SHOW);
             text = LockResource(g_glossaryText[g_glossaryPage]);
-            SetWindowText(GetDlgItem(dlg, 0x3e8), text);
+            SetWindowText(GetDlgItem(dlg, ID_HELP_TEXT), text);
             GlobalUnlock(g_glossaryText[g_glossaryPage]);
             InvalidateRect(dlg, &g_glossaryRect, 0);
             break;
-        case 0x3f7:
+        case ID_HELP_NEXT:
             g_glossaryPage++;
-            EnableWindow(GetDlgItem(dlg, 0x3f6), 1);
+            EnableWindow(GetDlgItem(dlg, ID_HELP_BACK), 1);
             if (g_glossaryPage > 4) {
-                EnableWindow(GetDlgItem(dlg, 0x3f7), 0);
-                SetFocus(GetDlgItem(dlg, 0x3f8));
+                EnableWindow(GetDlgItem(dlg, ID_HELP_NEXT), 0);
+                SetFocus(GetDlgItem(dlg, ID_HELP_DONE));
             }
             if (g_glossaryPage == 5) {
-                ShowWindow(GetDlgItem(dlg, 0x3e8), 0);
-                ShowWindow(GetDlgItem(dlg, 0x406), 5);
-                SetWindowText(GetDlgItem(dlg, 0x3e8), "The Basic Fish Parts:");
+                ShowWindow(GetDlgItem(dlg, ID_HELP_TEXT), SW_HIDE);
+                ShowWindow(GetDlgItem(dlg, ID_GLOSSARY_PARTS), SW_SHOW);
+                SetWindowText(GetDlgItem(dlg, ID_HELP_TEXT), "The Basic Fish Parts:");
                 InvalidateRect(dlg, NULL, 1);
             } else {
-                ShowWindow(GetDlgItem(dlg, 0x3e8), 5);
+                ShowWindow(GetDlgItem(dlg, ID_HELP_TEXT), SW_SHOW);
                 text = LockResource(g_glossaryText[g_glossaryPage]);
-                SetWindowText(GetDlgItem(dlg, 0x3e8), text);
+                SetWindowText(GetDlgItem(dlg, ID_HELP_TEXT), text);
                 GlobalUnlock(g_glossaryText[g_glossaryPage]);
             }
             break;
         }
         break;
-    case 2:
+    case WM_DESTROY:
         for (i = 0; i < 5; i++)
             FreeResource(g_glossaryText[i]);
         if (g_glossaryImage != NULL)
             Res_Free(g_glossaryImage);
         Dib_Free(g_glossaryDib);
-        if (g_glossaryLib > 32) {
+        if (g_glossaryLib > HINSTANCE_ERROR) {
             FreeLibrary(g_glossaryLib);
             return 1;
         }

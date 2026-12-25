@@ -10,15 +10,15 @@ int far Rulers_AddScore(int inst, int hwnd, int list, DWORD score, int how)
     if (Rulers_Load() == 0)
         return 0;
     if (Rulers_IsHighScore(score, list) != 0) {
-        if (g_gameKind == 2 && how != 3 && how != 4) {
+        if (g_gameKind == GAME_TOURNAMENT && how != END_CLOSED && how != END_WON) {
             proc = MakeProcInstance((FARPROC)DlgCongratulations, inst);
-            ok = DialogBox(inst, MAKEINTRESOURCE(111), hwnd, proc);
+            ok = DialogBox(inst, MAKEINTRESOURCE(DLG_CONGRATULATIONS), hwnd, proc);
             FreeProcInstance(proc);
         } else
             ok = 1;
         if (ok != 0) {
             proc = MakeProcInstance((FARPROC)DlgEnterName, inst);
-            ok = DialogBox(inst, MAKEINTRESOURCE(109), hwnd, proc);
+            ok = DialogBox(inst, MAKEINTRESOURCE(DLG_ENTER_NAME), hwnd, proc);
             FreeProcInstance(proc);
             if (ok != 0)
                 Rulers_SaveScore(score, list, g_rulerName);
@@ -37,15 +37,15 @@ int far Rulers_AddScore(int inst, int hwnd, int list, DWORD score, int how)
 int FAR PASCAL DlgCongratulations(unsigned dlg, unsigned msg, unsigned wParam, long lParam)
 {
     switch (msg) {
-    case 272:
+    case WM_INITDIALOG:
         Dlg_Centre(dlg);
         return 0;
-    case 273:
+    case WM_COMMAND:
         switch (wParam) {
-        case 0x405:
+        case ID_CONTINUE_ON:
             EndDialog(dlg, 0);
             break;
-        case 0x404:
+        case ID_ADD_NAME:
             EndDialog(dlg, 1);
             break;
         default:
@@ -62,24 +62,24 @@ int FAR PASCAL DlgEnterName(unsigned dlg, unsigned msg, unsigned wParam, long lP
     int edit;
 
     switch (msg) {
-    case 272:
-        edit = GetDlgItem(dlg, 0x3f2);
+    case WM_INITDIALOG:
+        edit = GetDlgItem(dlg, ID_RULER_NAME);
         SetFocus(edit);
-        SendDlgItemMessage(dlg, 0x3f2, 0x415, 15, 0);
+        SendDlgItemMessage(dlg, ID_RULER_NAME, EM_LIMITTEXT, RULER_NAME - 1, 0);
         Dlg_Centre(dlg);
         return 0;
-    case 273:
+    case WM_COMMAND:
         switch (wParam) {
-        case 1:
-            *(int far *)g_rulerName = 15;
-            len = (int)SendDlgItemMessage(dlg, 0x3f2, 0x414, 0, g_rulerName);
+        case IDOK:
+            *(int far *)g_rulerName = RULER_NAME - 1;
+            len = (int)SendDlgItemMessage(dlg, ID_RULER_NAME, EM_GETLINE, 0, g_rulerName);
             if (len == 0)
                 lstrcpy(g_rulerName, "Unknown Fish");
             else
                 g_rulerName[len] = 0;
             EndDialog(dlg, 1);
             return 0;
-        case 2:
+        case IDCANCEL:
             EndDialog(dlg, 0);
         }
         break;

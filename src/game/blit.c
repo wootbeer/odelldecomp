@@ -46,7 +46,8 @@ static void Blit_Clear(u8 *s, i32 srcx, u8 *d, i32 srcw, i32 dstw, i32 w, i32 h,
 void Blit_Draw(void *src, i32 srcx, i32 srcy, void *dst, i32 dstx, i32 dsty, i32 srcw, i32 dstw, i32 w, i32 h,
     i16 clear)
 {
-    Blit_Clear((u8 *)src + srcy * srcw, srcx, (u8 *)dst + (dsty + h - 1) * dstw + dstx, srcw, dstw, w, h, (u8)clear, 0);
+    Blit_Clear((u8 *)src + srcy * srcw, srcx, (u8 *)dst + (dsty + h - 1) * dstw + dstx, srcw, dstw, w, h, (u8)clear,
+        0);
 }
 
 /* mirrored */
@@ -63,5 +64,6 @@ void Blit_DrawFlipped(void *src, i32 srcx, i32 srcy, void *dst, i32 dstx, i32 ds
 void Blit_DrawDown(void *src, i32 srcx, i32 srcy, void *dst, i32 dstx, i32 dsty, i32 srcw, i32 dstw, i32 w, i32 h,
     i16 clear)
 {
-    Blit_Clear((u8 *)src + srcy * srcw, srcx, (u8 *)dst + (dsty - 1) * dstw + dstx, srcw, dstw, w, h, (u8)clear, DOWN);
+    Blit_Clear((u8 *)src + srcy * srcw, srcx, (u8 *)dst + (dsty - 1) * dstw + dstx, srcw, dstw, w, h, (u8)clear,
+        DOWN);
 }

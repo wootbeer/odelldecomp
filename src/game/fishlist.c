@@ -6,21 +6,21 @@ BOOL DlgPickRulerList(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam)
     /* the compiler's temporary for a switch is at switch_temp_4 */
 
     switch (msg) {
-    case 272:
+    case WM_INITDIALOG:
         Dlg_Centre(dlg);
         return 1;
-    case 273:
+    case WM_COMMAND:
         switch (wParam) {
-        case 0x3f5:
+        case ID_LIST_CHALLENGE:
             EndDialog(dlg, 0);
             break;
-        case 0x3f6:
+        case ID_LIST_TOURNAMENT:
             EndDialog(dlg, 1);
             break;
-        case 0x3f7:
+        case ID_LIST_CREATE:
             EndDialog(dlg, 2);
             break;
-        case 2:
+        case IDCANCEL:
             EndDialog(dlg, -1);
             break;
         default:
@@ -49,21 +49,22 @@ void Rulers_DrawList(i16 dc, i16 list, RECT *rect)
     char *titles[3] = { "Challenge", "Tournament", "Create-A-Fish" };
 
 
-    if (g_gameKind == 1)
+    if (g_gameKind == GAME_CHALLENGE)
         perRank = 500;
-    else if (g_gameKind == 2)
-        perRank = 0x7d0;
+    else if (g_gameKind == GAME_TOURNAMENT)
+        perRank = 2000;
     else
-        perRank = 0x1388;
+        perRank = 5000;
     if (Rulers_Load() != 0) {
         GetTextMetrics(dc, &tm);
         oldMode = GetBkMode(dc);
         SetBkMode(dc, 1);
         oldColour = GetTextColor(dc);
-        SetTextColor(dc, 0x10000e2);
+        SetTextColor(dc, PALETTEINDEX(226));
         lstrcpy(text, titles[list]);
         lstrcat(text, " Reef Rulers");
-        DrawText(dc, text, lstrlen(text), rect, 0xb11);
+        DrawText(dc, text, lstrlen(text), rect, DT_NOPREFIX | DT_EXTERNALLEADING | DT_NOCLIP | DT_WORDBREAK |
+            DT_CENTER);
         y = rect->top + 40;
         entry = Rulers_GetList(list);
         for (; i < 10; i++) {
@@ -76,8 +77,9 @@ void Rulers_DrawList(i16 dc, i16 list, RECT *rect)
                     rect->bottom);
                 any = 1;
                 lstrcpy(text, ltoa(*(i32 *)entry, digits, 10));
-                DrawText(dc, text, lstrlen(text), &box, 0xb12);
-                LoadString(g_instance, Rulers_Rank(*(i32 *)entry, perRank) + 0x56f, text, 20);
+                DrawText(dc, text, lstrlen(text), &box, DT_NOPREFIX | DT_EXTERNALLEADING | DT_NOCLIP | DT_WORDBREAK |
+                    DT_RIGHT);
+                LoadString(g_instance, Rulers_Rank(*(i32 *)entry, perRank) + STR_RANKS, text, 20);
                 TextOut(dc, rect->left + 350, y, text, lstrlen(text));
             }
             y += tm.tmExternalLeading + tm.tmHeight;
@@ -86,7 +88,7 @@ void Rulers_DrawList(i16 dc, i16 list, RECT *rect)
         if (any == 0) {
             SetRect(&box, rect->left, (rect->bottom - rect->top) / 2, rect->right, rect->bottom);
             lstrcpy(text, "There are currently no Reef Rulers.");
-            DrawText(dc, text, lstrlen(text), &box, 785);
+            DrawText(dc, text, lstrlen(text), &box, DT_EXTERNALLEADING | DT_NOCLIP | DT_WORDBREAK | DT_CENTER);
         }
         SetTextColor(dc, oldColour);
         SetBkMode(dc, oldMode);

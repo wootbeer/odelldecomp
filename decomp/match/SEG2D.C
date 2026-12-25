@@ -73,7 +73,7 @@ int far Img_Draw(Dib far *dib, Image far *img, int cell, int srcX, int srcY, int
     unsigned char far *dst;
     unsigned row;
 
-    if (srcX < 0 || srcX > 512 || srcY < 0 || srcY > 342)
+    if (srcX < 0 || srcX > SCREEN_W || srcY < 0 || srcY > WINDOW_H)
         return;
     f = &img[0].frame[cell];
     src = (char huge *)img + f->bits;
@@ -175,8 +175,9 @@ int far Dib_Show(unsigned dc, Dib far *dib, int srcX, int srcY, int x, int y, in
         w = LOWORD(dib->bmi.biWidth);
     if (h == 0)
         h = LOWORD(dib->bmi.biHeight);
-    if (LOWORD(dib->bmi.biWidth) != 512)
-        lines = StretchDIBits(dc, x, y, w, h, srcX, height - srcY - h, w, h, dib->bits, &dib->bmi, 1, 0xcc0020);
+    if (LOWORD(dib->bmi.biWidth) != SCREEN_W)
+        lines = StretchDIBits(dc, x, y, w, h, srcX, height - srcY - h, w, h, dib->bits, &dib->bmi, DIB_PAL_COLORS,
+            SRCCOPY);
     else {
         y += h;
         srcY = LOWORD(dib->bmi.biHeight) - srcY - h + 4;
@@ -186,15 +187,15 @@ int far Dib_Show(unsigned dc, Dib far *dib, int srcX, int srcY, int x, int y, in
             rows = 128 - srcY;
             y -= rows;
             dib->bmi.biHeight = 128;
-            lines = StretchDIBits(dc, x, y, w, rows, srcX, srcY, w, rows, MAKELONG(0,
-                HIWORD(dib->bits) + part * g_selectorStep), &dib->bmi, 1, 0xcc0020);
+            lines = StretchDIBits(dc, x, y, w, rows, srcX, srcY, w, rows,
+                MAKELONG(0, HIWORD(dib->bits) + part * g_selectorStep), &dib->bmi, DIB_PAL_COLORS, SRCCOPY);
             h -= rows;
             srcY = 0;
         }
         dib->bmi.biHeight = srcY + h;
         if (h != 0)
-            lines = StretchDIBits(dc, x, y - h, w, h, srcX, srcY, w, h, MAKELONG(0,
-                HIWORD(dib->bits) + part * g_selectorStep), &dib->bmi, 1, 0xcc0020);
+            lines = StretchDIBits(dc, x, y - h, w, h, srcX, srcY, w, h,
+                MAKELONG(0, HIWORD(dib->bits) + part * g_selectorStep), &dib->bmi, DIB_PAL_COLORS, SRCCOPY);
         dib->bmi.biHeight = height;
     }
     return 0;
@@ -210,26 +211,26 @@ int far Dib_CreateDC(Dib far *dib)
 Dib far * far Dib_Create(int w, int h)
 {
     int mem;
-    void far *dib;
+    Dib far *dib;
     int i;
 
-    mem = GlobalAlloc(64, (long)h * ((long)(unsigned)(w + 3 & -4)) + 0x804);
+    mem = GlobalAlloc(GMEM_ZEROINIT, (long)h * ((long)(unsigned)(w + 3 & -4)) + 2052);
     if (mem != 0) {
         dib = GlobalLock(mem);
-        *(int far *)((char far *)dib + 982) = mem;
-        *(long far *)((char far *)dib + 984) = 40;
-        *(int far *)((char far *)dib + 996) = 1;
-        *(int far *)((char far *)dib + 998) = 8;
-        *(long far *)((char far *)dib + 1000) = 0;
-        *(long far *)((char far *)dib + 1004) = 0;
-        *(long far *)((char far *)dib + 1008) = 0xb13;
-        *(long far *)((char far *)dib + 1012) = 0xb13;
-        *(long far *)((char far *)dib + 1016) = 0;
-        *(long far *)((char far *)dib + 1020) = 0;
-        *(long far *)((char far *)dib + 988) = (long)(unsigned)(w + 3 & -4);
-        *(long far *)((char far *)dib + 992) = h;
+        dib->handle = mem;
+        dib->bmi.biSize = sizeof(BITMAPINFOHEADER);
+        dib->bmi.biPlanes = 1;
+        dib->bmi.biBitCount = 8;
+        dib->bmi.biCompression = 0;
+        dib->bmi.biSizeImage = 0;
+        dib->bmi.biXPelsPerMeter = 2835;
+        dib->bmi.biYPelsPerMeter = 2835;
+        dib->bmi.biClrUsed = 0;
+        dib->bmi.biClrImportant = 0;
+        dib->bmi.biWidth = (long)(unsigned)(w + 3 & -4);
+        dib->bmi.biHeight = h;
         for (i = 0; i < 256; i++)
-            *(int far *)((char far *)dib + 1024 + i * 2) = i;
+            ((int far *)dib->colors)[i] = i;
     } else
         return 0;
     return dib;

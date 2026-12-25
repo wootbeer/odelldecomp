@@ -12,7 +12,7 @@ int far *g_animTimes;
 void far Sprite_SetAnim(Stage far *stage, Sprite far *sprite, int anim)
 {
     if (*sprite->anims <= anim)
-        anim = 0;
+        anim = ANIM_SWIM;
     sprite->anim = anim;
     sprite->step = sprite->anims[anim];
     sprite->endStep = sprite->anims[anim + 1];
@@ -60,7 +60,7 @@ void far Sprite_SetTime(Sprite far *sprite)
     times++;
     most = *times;
     if (entry == 2)
-        extra = species == 20 ? (long)((unsigned)(500 - g_ownAgility) / 50) : (long)((least >> 1) * (-1));
+        extra = species == SP_OWN_FISH ? (long)((unsigned)(500 - g_ownAgility) / 50) : (long)((least >> 1) * (-1));
     else {
         range = most - least + 1;
         extra = (long)rand() % range;
@@ -73,7 +73,7 @@ Sprite far * far Sprite_New(Stage far *stage, int species, POINT at, int flip, i
 {
     Sprite far *sprite;
 
-    if (species < 0 || species > 95) {
+    if (species < 0 || species > SPRITE_KINDS) {
         L_161e:
         return 0;
     }
@@ -108,7 +108,7 @@ void far Sprite_SetCell(Stage far *stage, Sprite far *which, int cell)
     sprite = which;
     species = sprite->species;
     if (cell < 0) {
-        cell &= 0x7fff;
+        cell &= CELL_NUMBER;
         sprite->flip = !sprite->flip;
     }
     if (sprite->cellOffset != 0) {
@@ -130,7 +130,7 @@ void far Sprite_Delete(Stage far *stage, Sprite far *sprite, int now)
     int species;
 
     species = sprite->species;
-    if (species < 0 || species > 95)
+    if (species < 0 || species > SPRITE_KINDS)
         return;
     if (g_spriteRes[sprite->species].used > 0 && sprite->deleted == 0)
         g_spriteRes[sprite->species].used--;
@@ -151,17 +151,17 @@ void far Sprites_Init(void)
     int i;
     int found;
 
-    for (i = 0; i < 75; i++)
+    for (i = 0; i < SPRITES; i++)
         g_sprites[i].used = 0;
-    g_spriteResMem = GlobalAlloc(0, 0x6ae);
+    g_spriteResMem = GlobalAlloc(GMEM_FIXED, 1710);
     g_spriteRes = GlobalLock(g_spriteResMem);
-    found = FindResource(g_dataRes, MAKEINTRESOURCE(0x1b5a), MAKEINTRESOURCE(10));
+    found = FindResource(g_dataRes, MAKEINTRESOURCE(RC_ANIM_TIMES), RT_RCDATA);
     g_animTimesRes = LoadResource(g_dataRes, found);
     g_animTimes = LockResource(g_animTimesRes);
-    found = FindResource(g_dataRes, MAKEINTRESOURCE(128), MAKEINTRESOURCE(10));
+    found = FindResource(g_dataRes, MAKEINTRESOURCE(RC_CENTRES), RT_RCDATA);
     g_centresRes = LoadResource(g_dataRes, found);
     g_centres = LockResource(g_centresRes);
-    for (i = 0; i < 95; i++) {
+    for (i = 0; i < SPRITE_KINDS; i++) {
         g_spriteRes[i].used = 0;
         g_spriteRes[i].count = 0;
         g_spriteRes[i].image = NULL;
@@ -186,11 +186,11 @@ int far SpriteRes_Load(int species)
     int ok;
 
     ok = 0;
-    if (species == 20)
+    if (species == SP_OWN_FISH)
         g_spriteRes[species].own = 1;
     else
         g_spriteRes[species].own = 0;
-    if (species == 20) {
+    if (species == SP_OWN_FISH) {
         SpriteRes_SetOwnCentre();
         if (g_spriteRes[species].image == NULL) {
             g_spriteRes[species].image = g_ownImage;
@@ -202,11 +202,11 @@ int far SpriteRes_Load(int species)
         ok = 1;
     if (ok == 0) {
         g_spriteRes[species].image = NULL;
-        g_spriteRes[species].res = LoadResource(g_dataRes, FindResource(g_dataRes, (LPSTR)(unsigned)(species + 0xbb8),
-            MAKEINTRESOURCE(10)));
+        g_spriteRes[species].res = LoadResource(g_dataRes, FindResource(g_dataRes,
+            (LPSTR)(unsigned)(species + RC_ANIMS), RT_RCDATA));
         if (g_spriteRes[species].res != 0) {
             g_spriteRes[species].frames = LockResource(g_spriteRes[species].res);
-            g_spriteRes[species].image = Res_Lock(g_fishRes, (LPSTR)(unsigned)(species + 0x7d0), "IMAGE");
+            g_spriteRes[species].image = Res_Lock(g_fishRes, (LPSTR)(unsigned)(species + IMG_SPECIES), "IMAGE");
             if (g_spriteRes[species].image == NULL) {
                 GlobalUnlock(g_spriteRes[species].res);
                 FreeResource(g_spriteRes[species].res);
@@ -226,7 +226,7 @@ void far SpriteRes_Free(unsigned species)
 
     unused = MAKELONG(0, species);
     if (g_spriteRes[species].image != NULL) {
-        if (species != 20) {
+        if (species != SP_OWN_FISH) {
             Res_Free(g_spriteRes[species].image);
             GlobalUnlock(g_spriteRes[species].res);
             FreeResource(g_spriteRes[species].res);
@@ -239,6 +239,6 @@ void far SpriteRes_Free(unsigned species)
 /* 8:1cd8 */
 void far SpriteRes_SetOwnCentre(void)
 {
-    g_centres[20].x = (Img_CellWidth(g_ownImage, 0) >> 2) * 3;
-    g_centres[20].y = Img_CellHeight(g_ownImage, 0) >> 1;
+    g_centres[SP_OWN_FISH].x = (Img_CellWidth(g_ownImage, 0) >> 2) * 3;
+    g_centres[SP_OWN_FISH].y = Img_CellHeight(g_ownImage, 0) >> 1;
 }

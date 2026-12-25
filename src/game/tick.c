@@ -32,7 +32,7 @@ void Game_Tick(void)
         if (reef_wide)
             g_screenShown = g_fish->screen;
         else if (g_fish->screen != g_screenShown) {
-            Sound_Play(305);
+            Sound_Play(SOUND_NEW_SCREEN);
             Screen_Leave();
             Screen_Enter();
         }
@@ -43,9 +43,9 @@ void Game_Tick(void)
         g_targetCount = 0;
         for (; sprite != NULL; sprite = sprite->next) {
             fish = sprite->fish;
-            if (fish != NULL && fish->state & 0x60014) {
+            if (fish != NULL && fish->state & (STATE_PURSUING | STATE_ATTACKING | STATE_EATING | STATE_BITING)) {
                 target = g_fish[fish->other].sprite;
-                if (target != NULL && target != (Sprite *)0xffff) {
+                if (target != NULL && target != (Sprite *)NOT_SHOWN) {
                     g_targets[g_targetCount] = target;
                     g_targetCount++;
                 }
@@ -62,10 +62,10 @@ void Game_Tick(void)
             if (fish == g_fish) {
                 Player_Move(g_fish, sprite);
                 Player_CheckHiding(g_stage, sprite);
-                if (g_fish->state & 256 && g_cursor != g_cursorHidden) {
+                if (g_fish->state & STATE_HIDDEN && g_cursor != g_cursorHidden) {
                     SetCursor(g_cursorHidden);
                     g_cursor = g_cursorHidden;
-                } else if (!(g_fish->state & 256) && g_cursor != g_cursorPlay) {
+                } else if (!(g_fish->state & STATE_HIDDEN) && g_cursor != g_cursorPlay) {
                     SetCursor(g_cursorPlay);
                     g_cursor = g_cursorPlay;
                 }
@@ -81,15 +81,15 @@ void Game_Tick(void)
         sprite = g_stage->first;
         while (sprite != NULL) {
             if (sprite->fish != NULL)
-                dead = sprite->fish->state == 0x400;
+                dead = sprite->fish->state == STATE_DEAD;
             else
                 dead = 0;
             if (sprite->remove != 0 || dead != 0) {
                 if (dead != 0) {
                     at.x = sprite->cur.pos.x + sprite->cur.box.right / 2;
                     at.y = sprite->cur.pos.y + sprite->cur.box.bottom / 2;
-                    if ((puff = Sprite_New(g_stage, 78, at, 0, 1, 1)) != NULL) {
-                        Sprite_SetAnim(g_stage, puff, 0);
+                    if ((puff = Sprite_New(g_stage, SPRITE_ARRRGH, at, 0, 1, 1)) != NULL) {
+                        Sprite_SetAnim(g_stage, puff, ANIM_SWIM);
                         puff->once = 1;
                         puff->fish = NULL;
                     }
@@ -111,8 +111,9 @@ void Game_Tick(void)
             Stage_Draw(g_stage, g_screenDib, g_backdrop, dc, 0, NULL);
         }
         ReleaseDC(g_hwnd, dc);
-        if (g_fish->state & 0x400 || ((g_gameKind == 1 || g_gameKind == 2) && g_score >= g_goal)) {
-            if (g_fish->state & 0x400) {
+        if (g_fish->state & STATE_DEAD || ((g_gameKind == GAME_CHALLENGE || g_gameKind == GAME_TOURNAMENT) &&
+            g_score >= g_goal)) {
+            if (g_fish->state & STATE_DEAD) {
                 
                 until = Time_Ticks60() + 180;
                 do {
@@ -127,49 +128,49 @@ void Game_Tick(void)
                     port_idle();
                 } while (Time_Ticks60() < until);
                 switch (g_deathCause) {
-                case 1:
-                    death = 2;
+                case BITE_FOOD:
+                    death = DIED_EATEN;
                     break;
-                case 5:
-                case 6:
-                case 7:
-                    death = 3;
+                case BITE_STOMACHACHE:
+                case BITE_POISONOUS:
+                case BITE_DEADLY:
+                    death = DIED_POISONED;
                     break;
-                case 16:
-                case 17:
-                    death = 4;
+                case BITE_CHUNK_VERY_SICK:
+                case BITE_CHUNK_SICK:
+                    death = DIED_BIT_POISON;
                     break;
-                case 15:
-                    death = 5;
+                case BITE_CHUNK_STOMACHACHE:
+                    death = DIED_BITTEN;
                     break;
-                case 28:
-                    death = 1;
+                case DEATH_STARVED:
+                    death = DIED_STARVED;
                     break;
-                case 29:
-                    death = 6;
+                case DEATH_INFECTION:
+                    death = DIED_INFECTION;
                     break;
                 default:
-                    death = 1;
+                    death = DIED_STARVED;
                     break;
                 }
-                LoadString(g_instance, rand() % 20 + 0x515, exclaim, 255);
-                if (g_killer == 45)
-                    death = 7;
-                LoadString(g_instance, (UINT)(death + 0x566) - 1, cause, 255);
+                LoadString(g_instance, rand() % 20 + STR_EXCLAIM_BAD, exclaim, 255);
+                if (g_killer == SP_GIANT_CLAM)
+                    death = DIED_CRUSHED;
+                LoadString(g_instance, (UINT)(death + STR_DIED) - 1, cause, 255);
                 if (g_killer != 0)
-                    LoadString(g_instance, g_killer + 0x44d, killer, 255);
+                    LoadString(g_instance, g_killer + STR_SPECIES, killer, 255);
                 g_fishNumber++;
                 Text_Fill(text, cause, exclaim, killer);
-                MessageBox(g_hwnd, text, "", 0);
-                Game_End(1);
+                MessageBox(g_hwnd, text, "", MB_OK);
+                Game_End(END_DIED);
             } else {
                 if (g_score >= g_goal)
                     g_score = g_goal;
                 g_fishNumber++;
                 proc = MakeProcInstance((FARPROC)DlgBonus, g_instance);
-                DialogBox(g_instance, MAKEINTRESOURCE(105), g_hwnd, proc);
+                DialogBox(g_instance, MAKEINTRESOURCE(DLG_BONUS), g_hwnd, proc);
                 FreeProcInstance(proc);
-                Game_End(2);
+                Game_End(END_NEXT_FISH);
             }
         }
     }
@@ -181,7 +182,7 @@ void Screen_Enter(void)
     i16 found;
     i16 res;
     void *data;
-    RECT rect = { 0, 0, 512, 320 };
+    RECT rect = { 0, 0, SCREEN_W, SCREEN_H };
     void *extra;
     i16 x;
     i16 y;
@@ -195,7 +196,7 @@ void Screen_Enter(void)
     y = 0;
     g_needsPaint = 1;
     g_screenShown = g_fish->screen;
-    g_stageMem = GlobalAlloc(0, sizeof(Stage));
+    g_stageMem = GlobalAlloc(GMEM_FIXED, sizeof(Stage));
     g_stage = GlobalLock(g_stageMem);
     Stage_Init(g_stage, &rect);
     i = g_fish->screen;
@@ -203,16 +204,16 @@ void Screen_Enter(void)
     g_gridX = i % 3;
     Stage_AddFish();
     Stage_StartAnims();
-    g_fish->state = 0x100000;
+    g_fish->state = STATE_PLAYER;
     g_stage->corals = 0;
-    found = FindResource(g_dataRes, MAKEINTRESOURCE(g_screenShown + 0x514), MAKEINTRESOURCE(10));
+    found = FindResource(g_dataRes, MAKEINTRESOURCE(g_screenShown + RC_CORALS), RT_RCDATA);
     res = LoadResource(g_dataRes, found);
     if (res != 0) {
         data = LockResource(res);
         g_stage->corals = *(i16 *)data;
         data = (char *)data + 2;
         for (i = 0; g_stage->corals > i; i++) {
-            g_stage[0].coral[i] = Res_Lock(g_imgRes, MAKEINTRESOURCE(*(i16 *)data + 0x4af), "IMAGE");
+            g_stage[0].coral[i] = Res_Lock(g_imgRes, MAKEINTRESOURCE(*(i16 *)data + IMG_CORALS), "IMAGE");
             data = (char *)data + 2;
             g_stage[0].coralRect[i].left = *(i16 *)data;
             data = (char *)data + 2;
@@ -227,22 +228,22 @@ void Screen_Enter(void)
     Screen_LoadBackdrop();
     Painted_Load(g_fish->screen);
     Sponge_Load(g_fish->screen);
-    if (g_screenShown == 0 && g_extras & 1) {
-        extra = Res_Lock(g_imgRes, MAKEINTRESOURCE(0x3ec), "IMAGE");
+    if (g_screenShown == 0 && g_extras & EXTRA_MAST) {
+        extra = Res_Lock(g_imgRes, MAKEINTRESOURCE(IMG_MAST), "IMAGE");
         if (extra != NULL) {
-            y = 320 - Img_CellHeight(extra, 0);
+            y = SCREEN_H - Img_CellHeight(extra, 0);
             if (g_backdrop != NULL)
                 Img_DrawOnImage(g_backdrop, 0, extra, 0, 0, 0, 0, 0, x, y, 0, 0);
             Res_Free(extra);
         }
     }
     if (g_screenShown == 8 && g_extras >= 2) {
-        if (g_extras & 2)
-            extra = Res_Lock(g_imgRes, MAKEINTRESOURCE(0x3ed), "IMAGE");
+        if (g_extras & EXTRA_WRECK)
+            extra = Res_Lock(g_imgRes, MAKEINTRESOURCE(IMG_WRECK), "IMAGE");
         else
-            extra = Res_Lock(g_imgRes, MAKEINTRESOURCE(0x3ee), "IMAGE");
+            extra = Res_Lock(g_imgRes, MAKEINTRESOURCE(IMG_SHIP), "IMAGE");
         if (extra != NULL) {
-            x = 512 - Img_CellWidth(extra, 0) - 1;
+            x = SCREEN_W - Img_CellWidth(extra, 0) - 1;
             y = 1;
             if (g_backdrop != NULL)
                 Img_DrawOnImage(g_backdrop, 0, extra, 0, 0, 0, 0, 0, x, y, 0, 0);
@@ -283,17 +284,17 @@ void Bonus_SetText(i16 control, i16 won)
     char praise[256];
     char points[50];
 
-    if (g_gameKind == 2)
-        goal = g_score + (i32)(((i32)g_fishNumber > 0) * 0x1388) + 0x2710;
+    if (g_gameKind == GAME_TOURNAMENT)
+        goal = g_score + (i32)(((i32)g_fishNumber > 0) * 5000) + 10000;
     else
-        goal = ((i32)g_fishNumber - 1) * 0x1388 + g_score + 0x4e20;
+        goal = ((i32)g_fishNumber - 1) * 5000 + g_score + 20000;
     g_goal = goal;
     g_goalSet = 1;
-    LoadString(g_instance, rand() % 11 + 0x591, praise, 255);
+    LoadString(g_instance, rand() % 11 + STR_PRAISE, praise, 255);
     if (won == 0)
-        LoadString(g_instance, 0x58c, format, 255);
+        LoadString(g_instance, STR_NEXT_LEVEL, format, 255);
     else
-        LoadString(g_instance, 0x590, format, 255);
+        LoadString(g_instance, STR_GAME_WON, format, 255);
     ltoa(goal, points, 10);
     Text_Fill(text, format, praise, points);
     SetWindowText(control, text);
@@ -308,31 +309,32 @@ BOOL DlgBonus(HWND dlg, UINT msg, WPARAM wParam, LPARAM lParam)
     char text[256];
 
     switch (msg) {
-    case 272:
-        won = (g_gameKind != 1 || g_fishNumber >= 4) && (g_gameKind != 2 || g_fishNumber >= g_challengeFish[0]);
-        control = GetDlgItem(dlg, 0x3f5);
+    case WM_INITDIALOG:
+        won = (g_gameKind != GAME_CHALLENGE || g_fishNumber >= CHALLENGE_FISH) &&
+            (g_gameKind != GAME_TOURNAMENT || g_fishNumber >= g_challengeFish[0]);
+        control = GetDlgItem(dlg, ID_BONUS_MESSAGE);
         Bonus_SetText(control, won);
-        SetWindowText(GetDlgItem(dlg, 0x3f6), ltoa(g_score, text, 10));
-        g_bonusLeft = won * 0x2710 + 0x2710;
-        SetWindowText(GetDlgItem(dlg, 0x3f7), ltoa(g_bonusLeft, text, 10));
+        SetWindowText(GetDlgItem(dlg, ID_BONUS_POINTS), ltoa(g_score, text, 10));
+        g_bonusLeft = won * 10000 + 10000;
+        SetWindowText(GetDlgItem(dlg, ID_BONUS_BONUS), ltoa(g_bonusLeft, text, 10));
         g_bonusScore = g_score;
         g_bonusTotal = g_bonusScore + g_bonusLeft;
-        SetWindowText(GetDlgItem(dlg, 0x3f8), ltoa(g_bonusScore, text, 10));
-        SetTimer(dlg, 398, 20, 0);
+        SetWindowText(GetDlgItem(dlg, ID_BONUS_TOTAL), ltoa(g_bonusScore, text, 10));
+        SetTimer(dlg, TIMER_BONUS, 20, 0);
         Dlg_Centre(dlg);
         return 1;
-    case 275:
+    case WM_TIMER:
         step = 100;
         if (g_bonusLeft - (i32)step < 0)
             step = LOWORD(g_bonusLeft);
         g_bonusLeft -= (i32)step;
         g_bonusScore += (i32)step;
-        SetWindowText(GetDlgItem(dlg, 0x3f7), ltoa(g_bonusLeft, text, 10));
-        SetWindowText(GetDlgItem(dlg, 0x3f8), ltoa(g_bonusScore, text, 10));
-        Sound_Play(316);
-if (g_bonusLeft <= 0) {KillTimer(dlg, 398); g_score = g_bonusScore; return 0;} return 0;
-case 273:
-if (wParam == 1 || wParam == 2) {EndDialog(dlg, 1); g_score = g_bonusTotal; break;}
+        SetWindowText(GetDlgItem(dlg, ID_BONUS_BONUS), ltoa(g_bonusLeft, text, 10));
+        SetWindowText(GetDlgItem(dlg, ID_BONUS_TOTAL), ltoa(g_bonusScore, text, 10));
+        Sound_Play(SOUND_BONUS);
+if (g_bonusLeft <= 0) {KillTimer(dlg, TIMER_BONUS); g_score = g_bonusScore; return 0;} return 0;
+case WM_COMMAND:
+if (wParam == IDOK || wParam == IDCANCEL) {EndDialog(dlg, 1); g_score = g_bonusTotal; break;}
     }
     return 0;
 }
