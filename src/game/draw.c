@@ -22,13 +22,13 @@ void Dirty_Restore(Dib *dib, Image *backdrop)
         y = g_merged[i].top;
         h = g_merged[i].bottom - y + 1;
         w = g_merged[i].right - x + 1;
-        if (x + w >= 512)
-            w = 512 - x;
-        if (g_mode == 1) {
-            if (y + h >= 342)
-                h = 342 - y;
-        } else if (y + h >= 320)
-            h = 320 - y;
+        if (x + w >= SCREEN_W)
+            w = SCREEN_W - x;
+        if (g_mode == MODE_RULERS) {
+            if (y + h >= WINDOW_H)
+                h = WINDOW_H - y;
+        } else if (y + h >= SCREEN_H)
+            h = SCREEN_H - y;
         Img_Draw(dib, backdrop, 0, x, y, w, h, x, y, -1, 0);
     }
     g_dirtyCount = 0;
@@ -48,13 +48,13 @@ void Dirty_RestoreNew(Dib *dib, Image *backdrop)
         y = g_dirty[i].top;
         h = g_dirty[i].bottom - y + 1;
         w = g_dirty[i].right - x + 1;
-        if (x + w >= 512)
-            w = 512 - x;
-        if (g_mode == 1) {
-            if (y + h >= 342)
-                h = 342 - y;
-        } else if (y + h >= 320)
-            h = 320 - y;
+        if (x + w >= SCREEN_W)
+            w = SCREEN_W - x;
+        if (g_mode == MODE_RULERS) {
+            if (y + h >= WINDOW_H)
+                h = WINDOW_H - y;
+        } else if (y + h >= SCREEN_H)
+            h = SCREEN_H - y;
         Img_Draw(dib, backdrop, 0, x, y, w, h, x, y, -1, 0);
     }
 }

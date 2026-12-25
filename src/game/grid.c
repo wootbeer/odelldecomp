@@ -20,10 +20,10 @@ void Stage_Click(POINT *at)
 
     done = 0;
     if (reef_wide) {
-        if (at->x < -reef_side || at->x >= 512 + reef_side || at->y < 0 || at->y >= 320)
+        if (at->x < -reef_side || at->x >= SCREEN_W + reef_side || at->y < 0 || at->y >= SCREEN_H)
             return;
-        sprite = Reef_SpriteAt(Reef_Point(*at), g_mode == 3 ? 5 : 10, g_mode == 3);
-        if (g_mode == 3) {
+        sprite = Reef_SpriteAt(Reef_Point(*at), g_mode == MODE_PAUSED ? 5 : 10, g_mode == MODE_PAUSED);
+        if (g_mode == MODE_PAUSED) {
             if (sprite != NULL)
                 Info_ShowAt(at, sprite->slot);
             else if (Sponge_At(at, &found) != 0)
@@ -42,12 +42,12 @@ void Stage_Click(POINT *at)
         return;
     }
     if (PtInRect(&g_stage->rect, *at) != 0) {
-        if (g_mode == 3) {
+        if (g_mode == MODE_PAUSED) {
             sprite = g_stage->last;
             while (sprite != NULL && done == 0) {
                 rect = sprite->cur.rect;
                 InflateRect(&rect, 5, 5);
-                if (PtInRect(&rect, *at) != 0 && sprite->species != 78) {
+                if (PtInRect(&rect, *at) != 0 && sprite->species != SP_GRASS) {
                     Info_ShowAt(at, sprite->slot);
                     done = 1;
                 }
@@ -106,15 +106,15 @@ void Sponge_Load(i16 screen)
     sponges = 0;
     if (screen < 0 || screen > 8)
         return;
-    g_spongeImage = Res_Lock(g_imgRes, MAKEINTRESOURCE(screen + 0xa8c), "IMAGE");
+    g_spongeImage = Res_Lock(g_imgRes, MAKEINTRESOURCE(screen + IMG_SPONGES), "IMAGE");
     if (g_spongeImage != NULL) {
-        res = LoadResource(g_dataRes, FindResource(g_dataRes, MAKEINTRESOURCE(screen + 0x4ba), MAKEINTRESOURCE(10)));
+        res = LoadResource(g_dataRes, FindResource(g_dataRes, MAKEINTRESOURCE(screen + RC_SPONGE_SLOTS), RT_RCDATA));
         count = LockResource(res);
         g_spongeCount = *(i16 *)count;
         GlobalUnlock(res);
         FreeResource(res);
-        g_spongeRectsRes = LoadResource(g_dataRes, FindResource(g_dataRes, MAKEINTRESOURCE(screen + 0x4b0),
-            MAKEINTRESOURCE(10)));
+        g_spongeRectsRes = LoadResource(g_dataRes, FindResource(g_dataRes, MAKEINTRESOURCE(screen + RC_SPONGE_RECTS),
+            RT_RCDATA));
         if (g_spongeRectsRes != 0)
             g_spongeRects = LockResource(g_spongeRectsRes);
         else {
@@ -131,7 +131,7 @@ void Sponge_Load(i16 screen)
         do {
             fish = &g_fish[slot];
             found = -1;
-            if (fish->species == 30) {
+            if (fish->species == SP_SPONGE) {
                 sponges++;
                 at.x = fish->pos.x - view.left;
                 at.y = fish->pos.y - view.top;
@@ -149,7 +149,7 @@ void Sponge_Load(i16 screen)
                     g_spongeSlot[found] = slot;
             }
             slot = fish->next;
-        } while (slot != 255);
+        } while (slot != NONE);
         for (n = 0; n < sponges; n++)
             Sponge_Draw(n, 0);
     }
@@ -191,11 +191,11 @@ void Sponge_Draw(i16 n, i16 show)
     at.y = rect.top;
     at.x = rect.left;
     energy = LOWORD(g_fish[g_spongeSlot[n]].energy);
-    if (g_fish[g_spongeSlot[n]].state & 0x400)
+    if (g_fish[g_spongeSlot[n]].state & STATE_DEAD)
         energy = 0;
-    if (energy > 0x1a0a)
+    if (energy > 6666)
         g_spongeStage[n] = 0;
-    else if (energy > 0xd05)
+    else if (energy > 3333)
         g_spongeStage[n] = 1;
     else if (energy > 0)
         g_spongeStage[n] = 2;
@@ -239,7 +239,7 @@ void Stage_StartAnims(void)
             if ((void *)sprite->fish->sprite == g_fish)
                 Sprite_SetAnim(g_stage, sprite, g_playerAnim);
             else
-                Sprite_SetAnim(g_stage, sprite, 0);
+                Sprite_SetAnim(g_stage, sprite, ANIM_SWIM);
         }
         sprite = sprite->next;
     }
@@ -256,7 +256,7 @@ static void Fish_AddSprite(i16 n)
 
     at.x = f->pos.x - screen.left;
     at.y = f->pos.y - screen.top;
-    s = Sprite_New(g_stage, f->species, at, 0, 1, Species_Get(f->species)->movement == 0);
+    s = Sprite_New(g_stage, f->species, at, 0, 1, Species_Get(f->species)->movement == MOVE_SWIMS);
     if (s == NULL) {
         Fish_Remove(n);
         return;
@@ -288,15 +288,15 @@ void Reef_AddSprites(void)
 {
     i16 i;
 
-    for (i = 0; i < 119; i++) {
-        if (g_fish[i].sprite != NULL || g_fish[i].state & 0x400)
+    for (i = 0; i < CREATURES; i++) {
+        if (g_fish[i].sprite != NULL || g_fish[i].state & STATE_DEAD)
             continue;
         switch (g_fish[i].species) {
         case 30:
         case 77:
         case 78:
         case 80:
-            g_fish[i].sprite = (Sprite *)0xffff;
+            g_fish[i].sprite = (Sprite *)NOT_SHOWN;
             break;
         default:
             Fish_AddSprite(i);
@@ -321,16 +321,16 @@ void Stage_AddFish(void)
     added = 0;
     slot = g_firstOnScreen[player->screen];
     fish = &g_fish[slot];
-    while (slot <= 119) {
+    while (slot <= CREATURES) {
         switch (fish->species) {
-        case 30:
-        case 77:
-        case 78:
-        case 80:
+        case SP_SPONGE:
+        case SP_ALGAE:
+        case SP_GRASS:
+        case SP_CORAL:
             add = 0;
             break;
         default:
-            add = fish->sprite == NULL && fish->state != 0x400;
+            add = fish->sprite == NULL && fish->state != STATE_DEAD;
         }
         if (add != 0) {
             added++;
@@ -348,7 +348,7 @@ void Stage_AddFish(void)
         if (add != 0) {
             Fish_AddSprite(slot);
         } else if (fish->sprite == NULL)
-            fish->sprite = (Sprite *)0xffff;
+            fish->sprite = (Sprite *)NOT_SHOWN;
         slot = fish->next;
         fish = &g_fish[slot];
     }
@@ -371,46 +371,46 @@ void Sprite_Update(Sprite *which)
     fish = sprite->fish;
     view = g_gridRects[g_gridX][g_gridY];
     if (fish != NULL) {
-        state = fish->state & -0x190001;
+        state = fish->state & (~(STATE_NEVER_SET | STATE_BITTEN | STATE_PLAYER));
         anim = sprite->anim;
         dx = fish->pos.x - sprite->reef.x;
         dy = fish->pos.y - sprite->reef.y;
-        if (!(sprite->state & 128) && state & 128)
+        if (!(sprite->state & STATE_SPECIAL) && state & STATE_SPECIAL)
             anim = Sprite_StartSpecial(fish, sprite, state);
-        else if (sprite->state & 128 && !(state & 128)) {
+        else if (sprite->state & STATE_SPECIAL && !(state & STATE_SPECIAL)) {
             anim = Sprite_EndSpecial(fish, sprite, state);
         }
-        if (state & 0x60000)
-            anim = 4;
-        if (anim < 4 && anim != 1) {
+        if (state & (STATE_EATING | STATE_BITING))
+            anim = ANIM_BITE;
+        if (anim < ANIM_BITE && anim != ANIM_TURN) {
             if ((((toLeft = fish->pos.x - sprite->reef.x) < 0 && sprite->flip == 0 && abs(toLeft) < 100) ||
                 ((toRight = fish->pos.x - sprite->reef.x) > 0 && sprite->flip != 0 && abs(toRight) < 100)) &&
                 Sprite_MustTurn(fish, sprite, state) != 0) {
-                anim = 1;
+                anim = ANIM_TURN;
                 if (sprite->slot == 0)
-                    Sound_Play(308);
+                    Sound_Play(SOUND_TURN);
             } else {
                 if (abs(dy) >= abs(dx) && (dx != 0 || dy != 0)) {
                     if (dy < 0)
-                        anim = 2;
+                        anim = ANIM_UP;
                     else
-                        anim = 3;
+                        anim = ANIM_DOWN;
                 } else
-                    anim = 0;
+                    anim = ANIM_SWIM;
                 switch (sprite->anim) {
-                case 2:
-                case 3:
-                    if (anim == 0 && Time_Ticks60() < sprite->holdUntil)
+                case ANIM_UP:
+                case ANIM_DOWN:
+                    if (anim == ANIM_SWIM && Time_Ticks60() < sprite->holdUntil)
                         anim = sprite->anim;
                     break;
-                case 0:
-                    if ((anim == 2 || anim == 3) && Time_Ticks60() < sprite->holdUntil)
+                case ANIM_SWIM:
+                    if ((anim == ANIM_UP || anim == ANIM_DOWN) && Time_Ticks60() < sprite->holdUntil)
                         anim = sprite->anim;
                     break;
                 }
             }
         }
-        if (anim == 1) {
+        if (anim == ANIM_TURN) {
             fish->pos.x = sprite->reef.x;
             dx = 0;
             Fish_UpdateScreen(which->slot);
@@ -419,35 +419,35 @@ void Sprite_Update(Sprite *which)
         anim = sprite->anim;
         dx = dy = 0;
     }
-    if (sprite->anim == 1) {
+    if (sprite->anim == ANIM_TURN) {
         if (Sprite_Animate(g_stage, sprite) == 0) {
             Sprite_ShiftTurned(sprite, fish);
             dx = dy = 0;
             sprite->reef.x = fish->pos.x;
             sprite->reef.y = fish->pos.y;
             Fish_UpdateScreen(sprite->slot);
-            Sprite_SetAnim(g_stage, sprite, 0);
+            Sprite_SetAnim(g_stage, sprite, ANIM_SWIM);
         }
-    } else if (sprite->anim == 4) {
+    } else if (sprite->anim == ANIM_BITE) {
         if (Sprite_Animate(g_stage, sprite) == 0) {
             if (sprite->slot == 0)
-                Sound_Play(306);
-            fish->state |= 0x80000;
-            anim = 0;
+                Sound_Play(SOUND_BITE);
+            fish->state |= STATE_BITTEN;
+            anim = ANIM_SWIM;
             if (sprite->slot == 0 && g_biteResult != 0)
-                g_biteResult += 100;
+                g_biteResult += BITE_TO_SHOW;
             else {
             }
-            if (sprite->species == 6) {
+            if (sprite->species == SP_CUTTLEFISH) {
                 Sprite_ShiftTurned(sprite, fish);
                 dx = dy = 0;
                 sprite->reef.x = fish->pos.x;
                 sprite->reef.y = fish->pos.y;
                 Fish_UpdateScreen(sprite->slot);
             }
-            Sprite_SetAnim(g_stage, sprite, 0);
+            Sprite_SetAnim(g_stage, sprite, ANIM_SWIM);
         }
-    } else if (sprite->anim >= 5 && sprite->anim == anim) {
+    } else if (sprite->anim >= ANIM_SPECIAL && sprite->anim == anim) {
         if (Sprite_Animate(g_stage, sprite) == 0) {
             anim = Sprite_NextSpecial(fish, sprite, state);
             Sprite_SetAnim(g_stage, sprite, anim);
@@ -464,7 +464,7 @@ void Sprite_Update(Sprite *which)
     sprite->reef.y += dy;
     if (dx != 0 || dy != 0)
         Fish_UpdateScreen(sprite->slot);
-    if (g_unset_45e2 != 0 && state & 256 && Rect_IsHidden(&sprite->cur.rect) != 0)
+    if (g_unset_45e2 != 0 && state & STATE_HIDDEN && Rect_IsHidden(&sprite->cur.rect) != 0)
         ;
     sprite->state = state;
 }
@@ -480,7 +480,7 @@ i16 Sprite_MustTurn(Fish *fish, Sprite *sprite, i32 state)
 
     w = sprite->width;
     x = sprite->cur.pos.x;
-    if (state & 0x6001c) {
+    if (state & (STATE_PURSUING | STATE_PAINTED | STATE_ATTACKING | STATE_EATING | STATE_BITING)) {
         inReef = g_fish[fish->other].pos;
         Grid_ToScreen(&inReef, &at);
         turn = at.x < x || x + w < at.x;
@@ -505,11 +505,11 @@ void Sprite_SquirtInk(Sprite *sprite)
         at.x = sprite->cur.pos.x - 126;
         at.y = sprite->cur.pos.y - 24;
     }
-    if ((ink = Sprite_New(g_stage, 87, at, sprite->flip, 1, 1)) != NULL) {
-        Sprite_SetAnim(g_stage, ink, 0);
+    if ((ink = Sprite_New(g_stage, SPRITE_INK, at, sprite->flip, 1, 1)) != NULL) {
+        Sprite_SetAnim(g_stage, ink, ANIM_SWIM);
         ink->once = 1;
         ink->fish = NULL;
-        Sound_Play(313);
+        Sound_Play(SOUND_INK);
     }
 }
 
@@ -520,51 +520,51 @@ i16 Sprite_StartSpecial(Fish *fish, Sprite *sprite, i32 state)
     /* the compiler's temporary for a switch is at switch_temp_6 */
 
     switch (sprite->species) {
-    case 20:
-        if (g_ownSpecial == 6)
+    case SP_OWN_FISH:
+        if (g_ownSpecial == SPECIAL_INK)
             Sprite_SquirtInk(sprite);
         break;
-    case 6:
+    case SP_CUTTLEFISH:
         Sprite_SquirtInk(sprite);
         break;
-    case 59:
+    case SP_FLASHLIGHTFISH:
         if (sprite->slot == 0)
-            Sound_Play(314);
+            Sound_Play(SOUND_LIGHT);
         sprite->cellOffset = 8;
         sprite->offsetUntil = (i16)Time_Ticks60() + 60;
-        anim = 0;
+        anim = ANIM_SWIM;
         break;
-    case 42:
-        anim = 5;
+    case SP_PAINTED_FROGFISH:
+        anim = ANIM_SPECIAL;
         if (sprite->slot == 0)
-            Sound_Play(312);
+            Sound_Play(SOUND_LURE);
         break;
-    case 45:
-    case 49:
-        anim = 7;
-        Sound_Play(309);
+    case SP_GIANT_CLAM:
+    case SP_SHRIMP:
+        anim = ANIM_SPECIAL_START;
+        Sound_Play(SOUND_SNAP);
         break;
-    case 7:
-        anim = 7;
-        Sound_Play(317);
+    case SP_BLACKSPOTTED_PUFFER:
+        anim = ANIM_SPECIAL_START;
+        Sound_Play(SOUND_PUFF);
         break;
-    case 60:
+    case SP_LONGSNOUT_FLATHEAD:
         if (sprite->slot == 0)
-            Sound_Play(307);
+            Sound_Play(SOUND_DIG_IN);
         break;
-    case 71:
-        anim = 7;
+    case SP_PRAWN_GOBY:
+        anim = ANIM_SPECIAL_START;
         if (sprite->slot == 0)
-            Sound_Play(307);
+            Sound_Play(SOUND_DIG_IN);
         break;
-    case 3:
-        Sound_Play(319);
+    case SP_SHORT_TAIL_ELECTRIC_RAY:
+        Sound_Play(SOUND_ELECTRIC);
         break;
     default:
-        if (*sprite->anims > 5)
-            anim = 5;
+        if (*sprite->anims > ANIM_SPECIAL)
+            anim = ANIM_SPECIAL;
         else
-            anim = 0;
+            anim = ANIM_SWIM;
         break;
     }
     return anim;
@@ -577,15 +577,15 @@ i16 Sprite_EndSpecial(Fish *fish, Sprite *sprite, i32 state)
     /* the compiler's temporary for a switch is at switch_temp_6 */
 
     switch (sprite->species) {
-    case 42:
+    case SP_PAINTED_FROGFISH:
         break;
-    case 7:
-    case 45:
-    case 71:
-        anim = 5;
+    case SP_BLACKSPOTTED_PUFFER:
+    case SP_GIANT_CLAM:
+    case SP_PRAWN_GOBY:
+        anim = ANIM_SPECIAL;
         break;
     default:
-        anim = 0;
+        anim = ANIM_SWIM;
         break;
     }
     return anim;
@@ -597,20 +597,20 @@ i16 Sprite_NextSpecial(Fish *fish, Sprite *sprite, i32 state)
     i16 anim;
 
     switch (sprite->species) {
-    case 7:
-    case 45:
-    case 71:
-        if (sprite->anim == 7) {
+    case SP_BLACKSPOTTED_PUFFER:
+    case SP_GIANT_CLAM:
+    case SP_PRAWN_GOBY:
+        if (sprite->anim == ANIM_SPECIAL_START) {
             L_1147:
-            anim = 6;
+            anim = ANIM_SPECIAL_ON;
         } else {
-            if (sprite->anim == 6 && sprite->state & 128)
+            if (sprite->anim == ANIM_SPECIAL_ON && sprite->state & STATE_SPECIAL)
                 goto L_1147;
-            anim = 0;
+            anim = ANIM_SWIM;
         }
         break;
     default:
-        anim = 0;
+        anim = ANIM_SWIM;
         break;
     }
     return anim;
@@ -646,8 +646,8 @@ void Grid_Init(void)
             n++;
             rect->left = x << 9;
             rect->right = x + 1 << 9;
-            rect->top = y * 320;
-            rect->bottom = (y + 1) * 320;
+            rect->top = y * SCREEN_H;
+            rect->bottom = (y + 1) * SCREEN_H;
         }
     }
 }
@@ -673,7 +673,7 @@ i16 Fish_Touches(i16 slot, i16 other)
 
     view = g_gridRects[g_gridX][g_gridY];
     touches = 0;
-    if (g_fish[slot].state & 8) {
+    if (g_fish[slot].state & STATE_PAINTED) {
         L_1307:
         touches = 1;
     } else {
@@ -686,7 +686,7 @@ i16 Fish_Touches(i16 slot, i16 other)
         fish = &g_fish[slot];
         sprite = fish->sprite;
         otherSprite = g_fish[other].sprite;
-        if (sprite != NULL && otherSprite != NULL && otherSprite != (Sprite *)0xffff) {
+        if (sprite != NULL && otherSprite != NULL && otherSprite != (Sprite *)NOT_SHOWN) {
             at.x = fish->pos.x - view.left;
             at.y = fish->pos.y - view.top;
             rect = otherSprite->cur.rect;

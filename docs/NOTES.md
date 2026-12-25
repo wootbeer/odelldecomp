@@ -3,7 +3,7 @@ How Odell Down Under is put together
 
 What is known about the original, from the binaries. Code addresses are `segment:offset` in
 ODELL.EXE; `[xxxx]` is an offset in its data segment. `decomp/symbols.txt` and `decomp/match/ODELL.H` list every name
-with its address.
+with its address; `decomp/match/CONSTS.H` says what the numbers mean.
 
 The files
 ---------
@@ -79,7 +79,7 @@ stay where they are. In those only type 45 (giant clam) is updated.
 
 | Offset | Field |
 |---|---|
-| 00 | u32 what it is doing, as bits; the list is above `Fish` in `decomp/match/ODELL.H` |
+| 00 | u32 what it is doing, as bits: `STATE_...` in `decomp/match/CONSTS.H` |
 | 04 | species |
 | 06 | the other creature: prey, enemy, cleaner; 0xFF none |
 | 08 | screen, 0-8 |

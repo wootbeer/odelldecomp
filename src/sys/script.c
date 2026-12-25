@@ -127,6 +127,13 @@ static int random_below(int n)
     return (int)((random_seed >> 16 & 0x7fff) % (unsigned)n);
 }
 
+/* a menu command, if a player could choose it now: not when it is grey, or behind a dialog */
+static void choose(WPARAM id)
+{
+    if (!w32_main_window->u.win.disabled && w32_menu_enabled(w32_GetMenu(w32_main_window), (UINT)id))
+        w32_PostMessage(w32_main_window, WM_COMMAND, id, 0);
+}
+
 /* moves, clicks and keys at random, and a menu command now and then */
 static void play_randomly(void)
 {
@@ -156,10 +163,8 @@ static void play_randomly(void)
         w32_post_key(keys[k % 8], 0);
     } else if (k < 710)
         w32_post_char('a' + k % 26);
-    else if (k < 713 && Game_Ready() && !w32_main_window->u.win.disabled) {     /* no menu behind the logo */
-        WPARAM id = menu[random_below(sizeof menu / sizeof menu[0])];
-        if (w32_menu_enabled(w32_GetMenu(w32_main_window), (UINT)id))
-            w32_PostMessage(w32_main_window, WM_COMMAND, id, 0);
+    else if (k < 713 && Game_Ready()) {      /* no menu behind the logo */
+        choose(menu[random_below(sizeof menu / sizeof menu[0])]);
     }
 }
 
@@ -216,7 +221,8 @@ static void play(int i)
         SDL_PushEvent(&e);
         break;
     case EV_MENU:
-        w32_PostMessage(w32_main_window, WM_COMMAND, events[i].vk, 0);
+        if (w32_main_window)
+            choose(events[i].vk);
         break;
     case EV_PAD:
         e.type = SDL_CONTROLLERBUTTONDOWN;

@@ -58,8 +58,9 @@ static int Sane(const Snapshot *s)
     for (i = 0; i < 119; i++) {
         const Fish *f = &fish[i];
 
-        if (f->species > 82 || f->screen < 0 || f->screen > 8 || f->other < 0 || (f->other > 118 && f->other != 255) ||
-            f->custom < 0 || f->custom > 81 || f->pos.x < 0 || f->pos.x > 1535 || f->pos.y < 0 || f->pos.y > 959)
+        if (f->species > SPECIES || f->screen < 0 || f->screen > 8 || f->other < 0 ||
+            (f->other > 118 && f->other != NONE) || f->custom < 0 || f->custom > 81 || f->pos.x < 0 ||
+            f->pos.x > 1535 || f->pos.y < 0 || f->pos.y > 959)
             return 0;
     }
     return 1;
@@ -67,10 +68,10 @@ static int Sane(const Snapshot *s)
 
 static void Menu_Saving(void)
 {
-    UINT how = g_gameKind == 0 ? 3 : 0;
+    UINT how = g_gameKind == GAME_PRACTICE ? 3 : 0;
 
-    EnableMenuItem(GetMenu(g_hwnd), 104, how);
-    EnableMenuItem(GetMenu(g_hwnd), 120, how);
+    EnableMenuItem(GetMenu(g_hwnd), CMD_SAVE, how);
+    EnableMenuItem(GetMenu(g_hwnd), CMD_SAVE_AS, how);
 }
 
 static void Put_Back(const Snapshot *s)
@@ -78,16 +79,16 @@ static void Put_Back(const Snapshot *s)
     int i, running = g_stage != NULL;
 
     if (running) {
-        if (g_mode == 4)
+        if (g_mode == MODE_INFO)
             Info_Hide(g_hwnd);
         Screen_Leave();
         Reef_Close();
-        g_mode = 2;
+        g_mode = MODE_PLAYING;
         SetWindowText(g_infoButton, "Info");
     }
     if (g_ownFish != 0) {          /* as when a game ends */
         CreateFish_Free();
-        g_species[20].loaded = 0;
+        g_species[SP_OWN_FISH].loaded = 0;
     }
     Save_Head((u8 *)s->head, 1);
     Save_Fish((u8 *)s->fish, g_fish, 1);
@@ -117,7 +118,7 @@ int State_Save(int slot)
     FILE *f;
     int ok;
 
-    if (!Game_Running() || g_fish->state & 0x400)
+    if (!Game_Running() || g_fish->state & STATE_DEAD)
         return 0;
     Take(&s);
     memset(&h, 0, sizeof h);
@@ -200,7 +201,7 @@ void Rewind_Forget(void)
 
 void Rewind_Note(void)
 {
-    if (!Game_Playing() || g_fish->state & 0x400)
+    if (!Game_Playing() || g_fish->state & STATE_DEAD)
         return;
     if (++steps < EVERY)
         return;

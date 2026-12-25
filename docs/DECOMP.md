@@ -7,6 +7,7 @@ Decomp
 | Function map, 339 functions | `decomp/functions.txt` |
 | Functions' names by address, all 272 of the game's | `decomp/symbols.txt` |
 | Globals' names and addresses, the structures | `decomp/match/ODELL.H` |
+| What the numbers mean: species, states, sounds, strings, dialogs | `decomp/match/CONSTS.H` |
 | The matching C and assembly | `decomp/match/` |
 
 The names are ours, chosen from what the code does; the original's are lost. The matching C and the port use the same

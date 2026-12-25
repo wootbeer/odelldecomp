@@ -10,26 +10,26 @@ void Data_Load(void)
     i16 species;
     i16 i;
 
-    g_speciesMem = GlobalAlloc(66, 82 * sizeof(Species));
+    g_speciesMem = GlobalAlloc(GHND, 82 * sizeof(Species));
     g_species = GlobalLock(g_speciesMem);
-    g_fishMem = GlobalAlloc(66, 119 * sizeof(Fish));
+    g_fishMem = GlobalAlloc(GHND, 119 * sizeof(Fish));
     g_fish = GlobalLock(g_fishMem);
-    res = LoadResource(g_instance, FindResource(g_instance, MAKEINTRESOURCE(141), MAKEINTRESOURCE(10)));
+    res = LoadResource(g_instance, FindResource(g_instance, MAKEINTRESOURCE(RC_SPECIES), RT_RCDATA));
     data = LockResource(res);
-    for (species = 0; species < 82; species++) {
-        for (i = 0; i < 82; i++) {
+    for (species = 0; species < SPECIES; species++) {
+        for (i = 0; i < SPECIES; i++) {
             g_species[species].eats[i] = *(i16 *)data;
             data = (char *)data + 2;
         }
-        for (i = 0; i < 82; i++) {
+        for (i = 0; i < SPECIES; i++) {
             g_species[species].whenAttacked[i] = *(i16 *)data;
             data = (char *)data + 2;
         }
-        for (i = 0; i < 82; i++) {
+        for (i = 0; i < SPECIES; i++) {
             g_species[species].whenNear[i] = *(i16 *)data;
             data = (char *)data + 2;
         }
-        for (i = 0; i < 82; i++) {
+        for (i = 0; i < SPECIES; i++) {
             g_species[species].specialOn[i] = *(i16 *)data;
             data = (char *)data + 2;
         }

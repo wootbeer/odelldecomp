@@ -20,7 +20,7 @@ int far Sprite_Draw(Dib far *dib, Sprite far *sprite)
     h = f->h;
     x = sprite->cur.rect.left;
     y = sprite->cur.rect.top;
-    if (y >= 320 || y + h < 0 || (long)x >= dib->bmi.biWidth || x + w < 0) {
+    if (y >= SCREEN_H || y + h < 0 || (long)x >= dib->bmi.biWidth || x + w < 0) {
         return 0;
     }
     srcY = 0;
@@ -47,12 +47,12 @@ int far Sprite_Draw(Dib far *dib, Sprite far *sprite)
         srcY -= y;
         y = 0;
     }
-    if (y > 320) {
+    if (y > SCREEN_H) {
         y = 319;
         h = 0;
     }
-    if (y + h > 320)
-        h = 320 - y;
+    if (y + h > SCREEN_H)
+        h = SCREEN_H - y;
     row = LOWORD(dib->bmi.biHeight) - y - h;
     dst = dib->bits;
     if (w > 0 && h > 0) {

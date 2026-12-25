@@ -163,7 +163,7 @@ Sprite far * far Sprite_Alloc(void)
     int tries;
 
     tries = 0;
-    if (g_spriteCount >= 75) {
+    if (g_spriteCount >= SPRITES) {
         L_06ae:
         return 0;
     }
@@ -181,7 +181,7 @@ Sprite far * far Sprite_Alloc(void)
             sprite->species = 0;
             sprite->fish = NULL;
             sprite->slot = 0;
-            sprite->anim = 0;
+            sprite->anim = ANIM_SWIM;
             sprite->step = 0;
             sprite->endStep = 0;
             sprite->once = 0;
@@ -200,7 +200,7 @@ Sprite far * far Sprite_Alloc(void)
             return sprite;
         }
         g_nextSprite++;
-        if (g_nextSprite == 75)
+        if (g_nextSprite == SPRITES)
             g_nextSprite = 0;
         tries++;
         if (tries > 76)
@@ -365,15 +365,15 @@ int far Sprite_MouthTouches(Sprite far *sprite, Sprite far *other, int far *area
 }
 
 /* 9:0cab */
-void far Sprite_Show(void far *sprite)
+void far Sprite_Show(Sprite far *sprite)
 {
-    *(int far *)((char far *)sprite + 2) = 1;
-    *(int far *)((char far *)sprite + 78) = 1;
+    sprite->cur.shown = 1;
+    sprite->redraw = 1;
 }
 
 /* 9:0cc8 */
-void far Sprite_Hide(void far *sprite)
+void far Sprite_Hide(Sprite far *sprite)
 {
-    *(int far *)((char far *)sprite + 2) = 0;
-    *(int far *)((char far *)sprite + 78) = 1;
+    sprite->cur.shown = 0;
+    sprite->redraw = 1;
 }

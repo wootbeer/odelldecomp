@@ -35,109 +35,109 @@ void Status_Draw(i16 dc, i16 whole)
     char exclaim[256];
     char text[1024];
 
-    message = 0x53f;
-    exclaimId = 0x515;
+    message = STR_BITE;
+    exclaimId = STR_EXCLAIM_BAD;
     oldText = SetTextColor(dc, 0);
-    oldBack = SetBkColor(dc, 0x100000b);
-    backBrush = CreateSolidBrush(0x100000b);
-    energy = (i16)((g_fish->energy + 333) / 333);
-    health = (g_fish->health + 266) / 266;
+    oldBack = SetBkColor(dc, PALETTEINDEX(11));
+    backBrush = CreateSolidBrush(PALETTEINDEX(11));
+    energy = (i16)((g_fish->energy + ENERGY_STEP) / ENERGY_STEP);
+    health = (g_fish->health + HEALTH_STEP) / HEALTH_STEP;
     at.y = (u16)g_fish->screen / 3;
     at.x = (u16)g_fish->screen % 3;
     if (energy < 0)
         energy = 0;
-    if (energy > 30)
-        energy = 30;
+    if (energy > BAR_STEPS)
+        energy = BAR_STEPS;
     if (health < 0)
         health = 0;
-    if (health > 30)
-        health = 30;
-    if (!(g_fish->state & 256))
+    if (health > BAR_STEPS)
+        health = BAR_STEPS;
+    if (!(g_fish->state & STATE_HIDDEN))
         g_score += (i32)(energy + health >> 4);
-    if (g_biteResult > 100) {
-        g_biteResult -= 100;
+    if (g_biteResult > BITE_TO_SHOW) {
+        g_biteResult -= BITE_TO_SHOW;
         n = g_biteResult - 1;
         switch (g_biteResult) {
-        case 1:
-            exclaimId = 0x52a;
-            message = 0x55c;
+        case BITE_FOOD:
+            exclaimId = STR_EXCLAIM_GOOD;
+            message = STR_BITE_FOOD;
             n = rand() % 5;
-            Sound_Play(311);
-            g_score += 0x3e8;
+            Sound_Play(SOUND_YUM);
+            g_score += 1000;
             break;
-        case 2:
-        case 3:
-            Sound_Play(301);
+        case BITE_NOT_ON_MENU:
+        case BITE_TOO_HARD:
+            Sound_Play(SOUND_NOT_FOOD);
             break;
-        case 4:
-            Sound_Play(304);
+        case BITE_NOT_TO_TASTE:
+            Sound_Play(SOUND_BAD_FOOD);
             g_score -= 250;
             break;
-        case 5:
-            Sound_Play(304);
+        case BITE_STOMACHACHE:
+            Sound_Play(SOUND_BAD_FOOD);
             g_score -= 500;
             g_fish->health -= 200;
             break;
-        case 6:
-            Sound_Play(304);
-            g_score -= 0x3e8;
+        case BITE_POISONOUS:
+            Sound_Play(SOUND_BAD_FOOD);
+            g_score -= 1000;
             g_fish->health -= 400;
             break;
-        case 7:
-            Sound_Play(304);
-            g_score -= 0x7d0;
+        case BITE_DEADLY:
+            Sound_Play(SOUND_BAD_FOOD);
+            g_score -= 2000;
             g_fish->health -= 600;
             break;
-        case 8:
-            Sound_Play(304);
+        case BITE_SPINES:
+            Sound_Play(SOUND_BAD_FOOD);
             g_score -= 300;
             break;
-        case 9:
-        case 10:
-            Sound_Play(301);
+        case BITE_PLANT:
+        case BITE_SWALLOWED:
+            Sound_Play(SOUND_NOT_FOOD);
             break;
-        case 11:
-            exclaimId = 0x52a;
-            Sound_Play(311);
+        case BITE_CHUNK:
+            exclaimId = STR_EXCLAIM_GOOD;
+            Sound_Play(SOUND_YUM);
             g_score += 500;
             g_fish->energy += 300;
             break;
-        case 15:
-            Sound_Play(304);
+        case BITE_CHUNK_STOMACHACHE:
+            Sound_Play(SOUND_BAD_FOOD);
             g_score -= 500;
             g_fish->energy += 300;
             break;
-        case 16:
-            Sound_Play(304);
-            g_score -= 0x3e8;
+        case BITE_CHUNK_VERY_SICK:
+            Sound_Play(SOUND_BAD_FOOD);
+            g_score -= 1000;
             break;
-        case 17:
-            Sound_Play(304);
-            g_score -= 0x7d0;
+        case BITE_CHUNK_SICK:
+            Sound_Play(SOUND_BAD_FOOD);
+            g_score -= 2000;
             g_fish->health -= 200;
             break;
-        case 25:
-            Sound_Play(304);
+        case BITE_POISON_1:
+            Sound_Play(SOUND_BAD_FOOD);
             g_score -= 250;
             g_fish->health -= 200;
             break;
-        case 26:
-            Sound_Play(304);
+        case BITE_POISON_2:
+            Sound_Play(SOUND_BAD_FOOD);
             g_score -= 500;
             g_fish->health -= 200;
             break;
-        case 27:
-            Sound_Play(304);
-            g_score -= 0x3e8;
+        case BITE_POISON_3:
+            Sound_Play(SOUND_BAD_FOOD);
+            g_score -= 1000;
             g_fish->health -= 200;
             break;
         }
         if (g_verbose != 0) {
             LoadString(g_instance, exclaimId + rand() % 20 + 1, exclaim, 255);
             LoadString(g_instance, message + n, line, 255);
-            LoadString(g_instance, g_bitten + 0x44d, word, 255);
+            LoadString(g_instance, g_bitten + STR_SPECIES, word, 255);
             Text_Fill(text, line, exclaim, word);
-            MessageBox(g_hwnd, text, "", 0);
+            MessageBox(g_hwnd, text, "", MB_OK);
         }
         g_biteResult = 0;
         if (g_score < 0)
@@ -145,35 +145,35 @@ void Status_Draw(i16 dc, i16 whole)
     }
     if (g_score > g_goal)
         g_score = g_goal;
-    SetRect(&bar, 0, 320, 512, 342);
-    oldPen = SelectObject(dc, GetStockObject(7));
+    SetRect(&bar, 0, SCREEN_H, SCREEN_W, WINDOW_H);
+    oldPen = SelectObject(dc, GetStockObject(BLACK_PEN));
     if (whole != 0) {
         FillRect(dc, &bar, backBrush);
         MoveTo(dc, bar.left, bar.top);
         LineTo(dc, bar.right, bar.top);
-        if (g_dayNight == 1) {
-            iconId = 107;
+        if (g_dayNight == DAY) {
+            iconId = ICON_DAY;
             icon = LoadIcon(g_instance, MAKEINTRESOURCE(iconId));
             DrawIcon(dc, 125, 315, icon);
         } else {
-            iconId = 109;
+            iconId = ICON_NIGHT;
             icon = LoadIcon(g_instance, MAKEINTRESOURCE(iconId));
             DrawIcon(dc, 125, 315, icon);
         }
         DestroyIcon(icon);
         g_scoreShown = -1;
-        if (g_gameKind == 0) {
+        if (g_gameKind == GAME_PRACTICE) {
             lstrcpy(line, "Practice Game");
             x = 510 - (i16)GetTextExtent(dc, line, lstrlen(line));
             TextOut(dc, x, 324, line, lstrlen(line));
         }
     }
-    if (g_gameKind != 0 && g_score != g_scoreShown) {
+    if (g_gameKind != GAME_PRACTICE && g_score != g_scoreShown) {
         if (g_score < g_scoreShown) {
             rect.top = 321;
-            rect.bottom = 342;
+            rect.bottom = WINDOW_H;
             rect.left = 400;
-            rect.right = 512;
+            rect.right = SCREEN_W;
             FillRect(dc, &rect, backBrush);
         }
         g_scoreShown = g_score;
@@ -202,11 +202,11 @@ void Status_Draw(i16 dc, i16 whole)
         rect.top = 323;
         rect.bottom = 330;
         if (energy <= 5)
-            colour = 0x10000e2;
+            colour = PALETTEINDEX(226);
         else if (energy <= 10)
-            colour = 0x10000cc;
+            colour = PALETTEINDEX(204);
         else
-            colour = 0x100009c;
+            colour = PALETTEINDEX(156);
         brush = CreateSolidBrush(colour);
         for (i = 0; i < energy; i++) {
             rect.left = i * 6 + 200;
@@ -214,7 +214,7 @@ void Status_Draw(i16 dc, i16 whole)
             FillRect(dc, &rect, brush);
         }
         DeleteObject(brush);
-        brush = CreateSolidBrush(0x100000e);
+        brush = CreateSolidBrush(PALETTEINDEX(14));
         for (i = energy; i < 30; i++) {
             rect.left = i * 6 + 200;
             rect.right = rect.left + 4;
@@ -232,11 +232,11 @@ void Status_Draw(i16 dc, i16 whole)
         rect.top = 333;
         rect.bottom = 340;
         if (health <= 5)
-            colour = 0x10000e2;
+            colour = PALETTEINDEX(226);
         else if (health <= 10)
-            colour = 0x10000cc;
+            colour = PALETTEINDEX(204);
         else
-            colour = 0x100009c;
+            colour = PALETTEINDEX(156);
         brush = CreateSolidBrush(colour);
         for (i = 0; i < health; i++) {
             rect.left = i * 6 + 200;
@@ -244,7 +244,7 @@ void Status_Draw(i16 dc, i16 whole)
             FillRect(dc, &rect, brush);
         }
         DeleteObject(brush);
-        brush = CreateSolidBrush(0x100000e);
+        brush = CreateSolidBrush(PALETTEINDEX(14));
         for (i = health; i < 30; i++) {
             rect.left = i * 6 + 200;
             rect.right = rect.left + 4;

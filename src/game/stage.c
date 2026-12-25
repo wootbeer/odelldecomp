@@ -184,7 +184,7 @@ Sprite *Sprite_Alloc(void)
             sprite->species = 0;
             sprite->fish = NULL;
             sprite->slot = 0;
-            sprite->anim = 0;
+            sprite->anim = ANIM_SWIM;
             sprite->step = 0;
             sprite->endStep = 0;
             sprite->once = 0;
@@ -368,15 +368,15 @@ i16 Sprite_MouthTouches(Sprite *sprite, Sprite *other, i16 *area)
 }
 
 /* 9:0cab */
-void Sprite_Show(void *sprite)
+void Sprite_Show(Sprite *sprite)
 {
-    *(i16 *)((char *)sprite + 2) = 1;
-    *(i16 *)((char *)sprite + 78) = 1;
+    sprite->cur.shown = 1;
+    sprite->redraw = 1;
 }
 
 /* 9:0cc8 */
-void Sprite_Hide(void *sprite)
+void Sprite_Hide(Sprite *sprite)
 {
-    *(i16 *)((char *)sprite + 2) = 0;
-    *(i16 *)((char *)sprite + 78) = 1;
+    sprite->cur.shown = 0;
+    sprite->redraw = 1;
 }

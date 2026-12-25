@@ -12,26 +12,26 @@ void far Data_Load(void)
     int species;
     int i;
 
-    g_speciesMem = GlobalAlloc(66, 0xdf94);
+    g_speciesMem = GlobalAlloc(GHND, 0xdf94);
     g_species = GlobalLock(g_speciesMem);
-    g_fishMem = GlobalAlloc(66, 0x1650);
+    g_fishMem = GlobalAlloc(GHND, 5712);
     g_fish = GlobalLock(g_fishMem);
-    res = LoadResource(g_instance, FindResource(g_instance, MAKEINTRESOURCE(141), MAKEINTRESOURCE(10)));
+    res = LoadResource(g_instance, FindResource(g_instance, MAKEINTRESOURCE(RC_SPECIES), RT_RCDATA));
     data = LockResource(res);
-    for (species = 0; species < 82; species++) {
-        for (i = 0; i < 82; i++) {
+    for (species = 0; species < SPECIES; species++) {
+        for (i = 0; i < SPECIES; i++) {
             g_species[species].eats[i] = *(int far *)data;
             LOWORD(data) += 2;
         }
-        for (i = 0; i < 82; i++) {
+        for (i = 0; i < SPECIES; i++) {
             g_species[species].whenAttacked[i] = *(int far *)data;
             LOWORD(data) += 2;
         }
-        for (i = 0; i < 82; i++) {
+        for (i = 0; i < SPECIES; i++) {
             g_species[species].whenNear[i] = *(int far *)data;
             LOWORD(data) += 2;
         }
-        for (i = 0; i < 82; i++) {
+        for (i = 0; i < SPECIES; i++) {
             g_species[species].specialOn[i] = *(int far *)data;
             LOWORD(data) += 2;
         }

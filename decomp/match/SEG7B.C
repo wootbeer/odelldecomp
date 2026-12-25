@@ -1,8 +1,8 @@
 #include "ODELL.H"
 
 RECT far *g_paintedRects = NULL;
-void far *g_paintedFirst = NULL;
-void far *g_paintedKinds = NULL;
+PaintedList far *g_paintedFirst = NULL;
+int far *g_paintedKinds = NULL;
 RECT g_infoIconRect;
 RECT g_infoRect;
 char g_unused_142a[2];
@@ -32,7 +32,7 @@ void far Info_ShowAt(POINT far *at, int slot)
             Info_Draw(g_hwnd, at, &name, doing);
         else
             Info_Draw(g_hwnd, at, &name, NULL);
-        g_mode = 4;
+        g_mode = MODE_INFO;
         Cursor_Set(0, 0);
     }
 }
@@ -44,7 +44,7 @@ void far Info_ShowSponge(POINT far *at)
     char name[7] = "Sponge";
 
     Info_Draw(g_hwnd, at, name, NULL);
-    g_mode = 4;
+    g_mode = MODE_INFO;
     Cursor_Set(0, 0);
 }
 
@@ -57,20 +57,20 @@ void far Painted_Load(int screen)
     int end;
 
     g_pntRes = LoadLibrary("PNTRES.DLL");
-    g_paintedRectsRes = LoadResource(g_pntRes, FindResource(g_pntRes, (LPSTR)(unsigned)(screen + 609),
-        MAKEINTRESOURCE(10)));
+    g_paintedRectsRes = LoadResource(g_pntRes, FindResource(g_pntRes, (LPSTR)(unsigned)(screen + RC_PAINTED_RECTS),
+        RT_RCDATA));
     g_paintedRects = LockResource(g_paintedRectsRes);
-    g_paintedFirstRes = LoadResource(g_pntRes, FindResource(g_pntRes, (LPSTR)(unsigned)(screen + 618),
-        MAKEINTRESOURCE(10)));
+    g_paintedFirstRes = LoadResource(g_pntRes, FindResource(g_pntRes, (LPSTR)(unsigned)(screen + RC_PAINTED_FIRST),
+        RT_RCDATA));
     g_paintedFirst = LockResource(g_paintedFirstRes);
-    g_paintedKindsRes = LoadResource(g_pntRes, FindResource(g_pntRes, (LPSTR)(unsigned)(screen + 600),
-        MAKEINTRESOURCE(10)));
+    g_paintedKindsRes = LoadResource(g_pntRes, FindResource(g_pntRes, (LPSTR)(unsigned)(screen + RC_PAINTED_KINDS),
+        RT_RCDATA));
     g_paintedKinds = LockResource(g_paintedKindsRes);
-    g_paintedCount = *(int far *)g_paintedFirst;
+    g_paintedCount = g_paintedFirst->count;
     for (i = 0; i < g_paintedCount; i++) {
         SetRectEmpty(&g_paintedBounds[i]);
-        first = *(int far *)((char far *)g_paintedFirst + 2 + i * 2);
-        end = *(int far *)((char far *)g_paintedFirst + 2 + (i + 1) * 2);
+        first = g_paintedFirst->first[i];
+        end = g_paintedFirst->first[i + 1];
         g_paintedRectCount[i] = end - first;
         g_paintedBounds[i] = g_paintedRects[first];
         for (j = first + 1; j < end; j++)
@@ -93,7 +93,7 @@ void far Painted_Free(void)
         GlobalUnlock(g_paintedKindsRes);
         FreeResource(g_paintedKindsRes);
     }
-    if (g_pntRes > 32)
+    if (g_pntRes > HINSTANCE_ERROR)
         FreeLibrary(g_pntRes);
 }
 
@@ -102,7 +102,7 @@ void far Painted_Name(int n, char far *text)
 {
     int kind;
 
-    kind = *(int far *)((char far *)g_paintedKinds + n * 2) - 1;
+    kind = g_paintedKinds[n] - 1;
     LoadString(g_pntRes, kind + 1, text, 55);
     if (kind < 18)
         lstrcat(text, " Coral");
@@ -118,85 +118,85 @@ void far Info_Describe(int slot, char far *name, char far *doing)
     withOther = 0;
     *name = 0;
     *doing = 0;
-    if (g_gameKind == 3 && slot == 0)
+    if (g_gameKind == GAME_CREATE && slot == 0)
         lstrcpy(name, g_ownName);
     else
-        LoadString(g_instance, g_fish[slot].species + 0x44d, name, 55);
+        LoadString(g_instance, g_fish[slot].species + STR_SPECIES, name, 55);
     if (slot == 0)
-        Info_AddText(doing, 22);
+        Info_AddText(doing, DOING_YOUR_FISH);
     else {
         state = LOWORD(g_fish[slot].state);
-        state &= ~0x10000;
-        state &= ~0x100000;
-        state &= ~0x200000;
-        state &= ~0x400000;
-        state &= ~0x800000;
-        state &= ~8;
+        state &= ~STATE_NEVER_SET;
+        state &= ~STATE_PLAYER;
+        state &= ~STATE_CAUGHT;
+        state &= ~STATE_NEVER_SET_2;
+        state &= ~STATE_LURED;
+        state &= ~STATE_PAINTED;
         switch (g_fish[slot].state) {
         case 0:
             Info_AddText(doing, 1);
             break;
-        case 1:
-            Info_AddText(doing, 2);
+        case STATE_WANDERING:
+            Info_AddText(doing, DOING_WANDERING);
             break;
-        case 2:
-            Info_AddText(doing, 3);
+        case STATE_FLEEING:
+            Info_AddText(doing, DOING_FLEEING);
             withOther = 1;
             break;
-        case 4:
-            Info_AddText(doing, 4);
+        case STATE_PURSUING:
+            Info_AddText(doing, DOING_PURSUING);
             withOther = 1;
             break;
-        case 16:
-            Info_AddText(doing, 5);
+        case STATE_ATTACKING:
+            Info_AddText(doing, DOING_ATTACKING);
             withOther = 1;
             break;
-        case 0x20000:
-        case 0x40000:
-            Info_AddText(doing, 6);
+        case STATE_EATING:
+        case STATE_BITING:
+            Info_AddText(doing, DOING_EATING);
             withOther = 1;
             break;
-        case 32:
-            Info_AddText(doing, 8);
+        case STATE_BEING_CLEANED:
+            Info_AddText(doing, DOING_BEING_CLEANED);
             withOther = 1;
             break;
-        case 64:
-            Info_AddText(doing, 9);
+        case STATE_SEEKING_CLEANER:
+            Info_AddText(doing, DOING_SEEKING_CLEANER);
             break;
-        case 0x4000:
-            Info_AddText(doing, 10);
+        case STATE_GOING_TO_CLEAN:
+            Info_AddText(doing, DOING_GOING_TO_CLEAN);
             break;
-        case 128:
-            if (g_fish[slot].species = 42)
-                Info_AddText(doing, 19);
+        case STATE_SPECIAL:
+            if (g_fish[slot].species = SP_PAINTED_FROGFISH)
+                Info_AddText(doing, DOING_LURING);
             else
-                Info_AddText(doing, 11);
+                Info_AddText(doing, DOING_SPECIAL);
             break;
-        case 256:
-            Info_AddText(doing, 12);
+        case STATE_HIDDEN:
+            Info_AddText(doing, DOING_HIDING);
             break;
-        case 512:
-            Info_AddText(doing, 13);
+        case STATE_SEEKING_HIDING:
+            Info_AddText(doing, DOING_SEEKING_HIDING);
             break;
-        case 0x400:
-        case 0x8000:
-            Info_AddText(doing, 14);
+        case STATE_DEAD:
+        case STATE_DYING:
+            Info_AddText(doing, DOING_DYING);
             break;
-        case 0x800:
-            Info_AddText(doing, 15);
+        case STATE_CLEANING:
+            Info_AddText(doing, DOING_CLEANING);
             withOther = 1;
             break;
-        case 0x2000:
-            Info_AddText(doing, 16);
+        case STATE_LEAVING:
+            Info_AddText(doing, DOING_LEAVING);
             break;
-        case 0x1000:
-            Info_AddText(doing, 17);
+        case STATE_SCHOOLING:
+            Info_AddText(doing, DOING_SCHOOLING);
             break;
-        case 0x800000:
-            Info_AddText(doing, 21);
+        case STATE_LURED:
+            Info_AddText(doing, DOING_LURED);
             withOther = 1;
             break;
-        case 0x100000:
+        case STATE_PLAYER:
             break;
         default:
             break;
@@ -207,25 +207,25 @@ void far Info_Describe(int slot, char far *name, char far *doing)
         char otherName[56];
         
         species = g_fish[g_fish[slot].other].species;
-        if (g_fish[slot].other != 255) {
+        if (g_fish[slot].other != NONE) {
             char some[6] = "some ";
             
             switch (g_fish[g_fish[slot].other].species) {
-            case 77:
-            case 78:
-            case 79:
-            case 80:
+            case SP_ALGAE:
+            case SP_GRASS:
+            case SP_PLANKTON:
+            case SP_CORAL:
                 doing[lstrlen(doing) - 2] = 0;
                 lstrcat(doing, &some);
                 break;
             default:
                 break;
             }
-            if (g_gameKind == 3 && species == 20) {
+            if (g_gameKind == GAME_CREATE && species == SP_OWN_FISH) {
                 lstrcpy(otherName, g_ownName);
-                g_fish[slot].state = 0x100000;
+                g_fish[slot].state = STATE_PLAYER;
             } else
-                LoadString(g_instance, g_fish[g_fish[slot].other].species + 0x44d, otherName, 55);
+                LoadString(g_instance, g_fish[g_fish[slot].other].species + STR_SPECIES, otherName, 55);
             lstrcat(doing, otherName);
         }
     }
@@ -236,7 +236,7 @@ void far Info_AddText(char far *text, int n)
 {
     char more[56];
 
-    LoadString(g_instance, n + 0x4b0, &more, 55);
+    LoadString(g_instance, n + STR_DOING, &more, 55);
     lstrcat(text, &more);
     lstrcat(text, " ");
 }
@@ -262,14 +262,14 @@ void far Info_Draw(int hwnd, POINT far *at, char far *name, char far *doing)
     int iconLeft;
     char text[112];
 
-    iconId = 143;
+    iconId = ICON_INFO_ABOVE;
     iconUp = 8;
     iconLeft = 0;
     dc = GetDC(hwnd);
     g_infoRect.left = at->x + 2;
     g_infoRect.bottom = at->y - iconUp + 4;
-    if (g_infoRect.bottom > 320) {
-        at->y = 320 - iconUp + 4;
+    if (g_infoRect.bottom > SCREEN_H) {
+        at->y = SCREEN_H - iconUp + 4;
         g_infoRect.bottom = at->y - iconUp + 4;
     }
     nameSize = GetTextExtent(dc, name, lstrlen(name));
@@ -280,9 +280,9 @@ void far Info_Draw(int hwnd, POINT far *at, char far *name, char far *doing)
     w += 20;
     h = HIWORD(nameSize) + HIWORD(doingSize) + 10;
     g_infoRect.right = g_infoRect.left + w;
-    if (g_infoRect.right > 512) {
-        if (g_infoRect.right - 512 > 14) {
-            iconId = 145;
+    if (g_infoRect.right > SCREEN_W) {
+        if (g_infoRect.right - SCREEN_W > 14) {
+            iconId = ICON_INFO_LEFT;
             iconLeft = 8;
         }
         g_infoRect.right = 511;
@@ -293,7 +293,7 @@ void far Info_Draw(int hwnd, POINT far *at, char far *name, char far *doing)
         iconUp = 0;
         g_infoRect.top = at->y;
         g_infoRect.bottom = g_infoRect.top + h;
-        iconId = 144;
+        iconId = ICON_INFO_BELOW;
     }
     icon = LoadIcon(g_instance, MAKEINTRESOURCE(iconId));
     g_infoIconRect.left = at->x - iconLeft;
@@ -302,7 +302,7 @@ void far Info_Draw(int hwnd, POINT far *at, char far *name, char far *doing)
     g_infoIconRect.bottom = at->y + 16;
     DrawIcon(dc, g_infoIconRect.left, g_infoIconRect.top, icon);
     DestroyIcon(icon);
-    pen = GetStockObject(7);
+    pen = GetStockObject(BLACK_PEN);
     oldPen = SelectObject(dc, pen);
     brush = GetStockObject(0);
     oldBrush = SelectObject(dc, brush);
@@ -315,7 +315,7 @@ void far Info_Draw(int hwnd, POINT far *at, char far *name, char far *doing)
     SelectObject(dc, oldPen);
     SelectObject(dc, oldBrush);
     oldText = SetTextColor(dc, 0);
-    oldBack = SetBkColor(dc, 0xffffff);
+    oldBack = SetBkColor(dc, RGB(255, 255, 255));
     lstrcpy(&text, name);
     lstrcat(&text, "\r\n");
     if (doing != NULL)
@@ -329,7 +329,7 @@ void far Info_Draw(int hwnd, POINT far *at, char far *name, char far *doing)
 /* 7:0cba */
 void far Info_Hide(int hwnd)
 {
-    g_mode = 3;
+    g_mode = MODE_PAUSED;
     InvalidateRect(hwnd, &g_infoRect, 0);
     InvalidateRect(hwnd, &g_infoIconRect, 0);
 }
@@ -348,7 +348,7 @@ int far Stage_SlotAt(POINT far *at)
     while (sprite != NULL) {
         rect = sprite->cur.rect;
         InflateRect(&rect, 5, 5);
-        if (PtInRect(&rect, *at) != 0 && sprite->species != 78)
+        if (PtInRect(&rect, *at) != 0 && sprite->species != SP_GRASS)
             slot = sprite->slot;
         sprite = sprite->prev;
     }
@@ -367,8 +367,8 @@ int far Painted_At(POINT far *at)
     found = -1;
     for (i = 0; found < 0 && i < g_paintedCount; i++) {
         if (PtInRect(&g_paintedBounds[i], *at) != 0) {
-            first = *(int far *)((char far *)g_paintedFirst + 2 + i * 2);
-            end = *(int far *)((char far *)g_paintedFirst + 2 + (i + 1) * 2);
+            first = g_paintedFirst->first[i];
+            end = g_paintedFirst->first[i + 1];
             for (j = first; found < 0 && j < end; j++) {
                 if (PtInRect(&g_paintedRects[j], *at) != 0)
                     found = i;
@@ -381,5 +381,5 @@ int far Painted_At(POINT far *at)
 /* 7:0e41 */
 int far Painted_Kind(int n)
 {
-    return *(int far *)((char far *)g_paintedKinds + n * 2);
+    return g_paintedKinds[n];
 }
