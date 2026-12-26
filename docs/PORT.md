@@ -12,9 +12,10 @@ ODELL.EXE. It calls Windows 3.1 by its own names (`src/sys/win16.h`), and these 
 | `sound.c`, `opl_music.cpp` | sounds, and music on an emulated OPL3 (or on `soundfont.sf2` in the game's folder) |
 | `font_data.h` | the fonts, drawn by `tools/mkfont.py` from Liberation Sans |
 | `smooth.c` | the same text again at the display's resolution, from the letters' outlines (`font_outline.h`) |
-| `port.c`, `port.h` | what is new: the Port menu, the settings (`port.ini` in the user folder), keys and gamepad |
+| `port.c`, `port.h` | what is new: the Port menu, the settings (`port.ini` in `userdata`), keys and gamepad |
 | `touch.c` | fingers as the pointer, and the round buttons |
-| `port_main.c` | the program's start: options, finding the game's files |
+| `port_main.c` | the program's start: finding the game's files, and the folder for saves and settings |
+| `options.c` | the command line's words for the settings, and `--help` |
 | `display.c` | the window: scaling, filters, the reef's picture, the sides of wide displays |
 | `script.c` | the test options |
 
@@ -71,6 +72,7 @@ plays by itself, `--speed N` runs the clock faster. With the sanitizers:
     build/dbg/OdellDownUnder --game gamefiles --headless --speed 12 --random 1 --quit 40000
 
 `--set NAME=VALUE` changes a setting of `port.ini` for one run, such as `--set reef=2` for the whole reef.
+`--data-dir DIR` keeps a test's saves and settings away from the program's own `userdata`.
 `--set touch=2` shows the touch buttons and large menus on a desktop; `--fdown`, `--fmove` and `--fup X,Y@MS` are a
 finger, in thousandths of the screen, and `--gdown`, `--gmove`, `--gup` a second one; `--pad N@MS` presses a gamepad's button.
 

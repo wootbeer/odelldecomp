@@ -16,7 +16,7 @@ static char title[128] = "Odell Down Under";
 
 /* --- the window ---------------------------------------------------------------------------- */
 
-int display_open(int scale, int full)
+int display_open(int scale, int w, int h, int full)
 {
     SDL_DisplayMode dm;
 
@@ -27,7 +27,7 @@ int display_open(int scale, int full)
             for (scale = 1; 512 * (scale + 1) <= dm.w * 9 / 10 && 362 * (scale + 1) <= dm.h * 9 / 10; scale++)
                 ;
     }
-    window = SDL_CreateWindow(title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 512 * scale, 362 * scale,
+    window = SDL_CreateWindow(title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, w ? w : 512 * scale, w ? h : 362 * scale,
                               SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI |
                               (fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0));
     renderer = window ? SDL_CreateRenderer(window, -1, 0) : NULL;
@@ -94,7 +94,7 @@ static SDL_Rect canvas(int w, int h)
     return r;
 }
 
-void display_shape(void)
+void display_shape(int centre)
 {
     int w, h, a = shapes[port_settings.shape].w, b = shapes[port_settings.shape].h;
     SDL_Rect room;
@@ -109,6 +109,8 @@ void display_shape(void)
     }
     SDL_RestoreWindow(window);
     SDL_SetWindowSize(window, w, h);
+    if (centre)
+        SDL_SetWindowPosition(window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
 }
 
 /* --- where things are ----------------------------------------------------------------------- */

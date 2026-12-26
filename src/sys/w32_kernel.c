@@ -66,9 +66,91 @@ static void closedir(DIR *d)
 #ifdef _WIN32
 #include <direct.h>
 #define make_dir(d) _mkdir(d)
+#define rmdir _rmdir
 #else
+#include <unistd.h>
 #define make_dir(d) mkdir(d, 0755)
 #endif
+
+/* the folder is there or could be made, and files can be written in it */
+int w32_folder_ready(const char *dir)
+{
+    char path[1100];
+    FILE *f;
+
+    make_dir(dir);
+    snprintf(path, sizeof path, "%s/write.tmp", dir);
+    if ((f = fopen(path, "wb")) == NULL)
+        return 0;
+    fclose(f);
+    remove(path);
+    return 1;
+}
+
+static int copy_file(const char *from, const char *to)
+{
+    char buf[8192];
+    size_t n;
+    int ok;
+    FILE *in = fopen(from, "rb"), *out = in ? fopen(to, "wb") : NULL;
+
+    ok = out != NULL;
+    while (ok && (n = fread(buf, 1, sizeof buf, in)) > 0)
+        ok = fwrite(buf, 1, n, out) == n;
+    if (in) {
+        ok = ok && !ferror(in);
+        fclose(in);
+    }
+    if (out && fclose(out))
+        ok = 0;
+    return ok;
+}
+
+int w32_folder_exists(const char *dir)
+{
+    struct stat st;
+
+    return stat(dir, &st) == 0 && S_ISDIR(st.st_mode);
+}
+
+int w32_folder_has_files(const char *dir)
+{
+    DIR *d = opendir(dir);
+    struct dirent *e;
+    int n = 0;
+
+    while (d && (e = readdir(d)) != NULL)
+        n += strcmp(e->d_name, ".") && strcmp(e->d_name, "..");
+    if (d)
+        closedir(d);
+    return n;
+}
+
+void w32_remove_empty(const char *dir) { rmdir(dir); }
+
+/* a folder with all in it. 0: something could not be copied */
+int w32_copy_folder(const char *from, const char *to)
+{
+    DIR *d = opendir(from);
+    struct dirent *e;
+    struct stat st;
+    char a[1024], b[1024];
+    int ok = 1;
+
+    if (!d || !w32_folder_ready(to))
+        ok = 0;
+    while (ok && (e = readdir(d)) != NULL) {
+        if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, ".."))
+            continue;
+        ok = snprintf(a, sizeof a, "%s/%s", from, e->d_name) < (int)sizeof a &&
+             snprintf(b, sizeof b, "%s/%s", to, e->d_name) < (int)sizeof b && stat(a, &st) == 0;
+        if (ok)
+            ok = S_ISDIR(st.st_mode) ? w32_copy_folder(a, b) : copy_file(a, b);
+    }
+    if (d)
+        closedir(d);
+    return ok;
+}
 
 static char game_dir[1024] = ".";
 static char user_dir[1024] = ".";

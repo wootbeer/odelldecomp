@@ -9,6 +9,9 @@ The game's own files are not included: you need your own copy.
 3. The Port menu has everything that is new. F7 shows the whole reef and F8 a scrolling one, F11 is
    full screen. A gamepad works too.
 
+Your saves and settings are in the userdata folder next to the program. To update, extract the new
+version over this one, or copy gamefiles and userdata to it. OdellDownUnder --help lists the options.
+
 Android: install the APK, start it, and pick the zip or the files when it asks.
 
 More: README.md, and https://github.com/wootbeer/odelldecomp

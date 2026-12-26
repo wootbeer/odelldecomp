@@ -67,6 +67,7 @@ void port_actions_reset(void)
 }
 
 int port_action_count(void) { return ACTIONS; }
+const char *port_action_name(int i) { return defaults[i].name; }
 
 static const char *pad_name(int pad)
 {
@@ -163,8 +164,40 @@ int port_setting(const char *line)
     return 0;
 }
 
+void port_set_value(const char *name, int v)
+{
+    int i;
+
+    for (i = 0; i < VALUES; i++)
+        if (!strcmp(values[i].name, name))
+            *values[i].at = v;
+    reef_native = port_settings.wide == 2;
+}
+
+/* What port.ini has, and what this run started with. They differ where the command line set something: that is only
+ * written when the player changes it. */
+static struct { int value[VALUES]; int key[ACTIONS][3]; } in_file, at_start;
+
+static void act_get(int i, int k[3])
+{
+    k[0] = act[i].key;
+    k[1] = act[i].key2;
+    k[2] = act[i].pad;
+}
+
+void port_settings_once(void)
+{
+    int i;
+
+    for (i = 0; i < VALUES; i++)
+        at_start.value[i] = *values[i].at;
+    for (i = 0; i < ACTIONS; i++)
+        act_get(i, at_start.key[i]);
+}
+
 static void save(void)
 {
+    int k[3];
     char path[1100];
     FILE *f;
     int i;
@@ -174,11 +207,21 @@ static void save(void)
     snprintf(path, sizeof path, "%s/port.ini", dir);
     if ((f = fopen(path, "w")) == NULL)
         return;
-    for (i = 0; i < VALUES; i++)
-        fprintf(f, "%s=%d\n", values[i].name, *values[i].at);
-    for (i = 0; i < ACTIONS; i++)
-        if (act[i].key != defaults[i].key || act[i].key2 != defaults[i].key2 || act[i].pad != defaults[i].pad)
-            fprintf(f, "key.%s=%d,%d,%d\n", defaults[i].name, (int)act[i].key, (int)act[i].key2, act[i].pad);
+    for (i = 0; i < VALUES; i++) {
+        if (*values[i].at != at_start.value[i])
+            in_file.value[i] = at_start.value[i] = *values[i].at;
+        fprintf(f, "%s=%d\n", values[i].name, in_file.value[i]);
+    }
+    for (i = 0; i < ACTIONS; i++) {
+        act_get(i, k);
+        if (memcmp(k, at_start.key[i], sizeof k)) {
+            memcpy(at_start.key[i], k, sizeof k);
+            memcpy(in_file.key[i], k, sizeof k);
+        }
+        memcpy(k, in_file.key[i], sizeof k);
+        if (k[0] != (int)defaults[i].key || k[1] != (int)defaults[i].key2 || k[2] != defaults[i].pad)
+            fprintf(f, "key.%s=%d,%d,%d\n", defaults[i].name, k[0], k[1], k[2]);
+    }
     fclose(f);
 }
 
@@ -186,15 +229,20 @@ void port_settings_load(const char *d)
 {
     char path[1100], line[200];
     FILE *f;
+    int i;
 
     snprintf(dir, sizeof dir, "%s", d);
     port_actions_reset();
+    for (i = 0; i < VALUES; i++)
+        *values[i].at = at_start.value[i];
     snprintf(path, sizeof path, "%s/port.ini", dir);
     if ((f = fopen(path, "r")) != NULL) {
         while (fgets(line, sizeof line, f))
             port_setting(line);
         fclose(f);
     }
+    port_settings_once();
+    in_file = at_start;
     loaded = 1;
 }
 
@@ -540,7 +588,7 @@ int port_command(int id)
             Reef_SetNative(port_settings.wide == 2);
         } else if (id >= P_SHAPE && id < P_SHAPE + 6) {
             port_settings.shape = id - P_SHAPE;
-            display_shape();
+            display_shape(0);
         } else if (id >= P_TOUCH && id < P_TOUCH + 3)
             port_settings.touch = id - P_TOUCH;
     }
@@ -660,11 +708,12 @@ int port_rewinding(void)
     return 1;
 }
 
-static void bind(int key, int pad)
+/* takes a key or a button from the action that has it: it can only have one */
+static void unbind(int key, int pad)
 {
     int i;
 
-    for (i = 0; i < ACTIONS; i++) {     /* a key can only have one action */
+    for (i = 0; i < ACTIONS; i++) {
         if (key && act[i].key == key)
             act[i].key = 0;
         if (key && act[i].key2 == key)
@@ -672,6 +721,39 @@ static void bind(int key, int pad)
         if (pad != PAD_NONE && act[i].pad == pad)
             act[i].pad = PAD_NONE;
     }
+}
+
+int port_bind(const char *line, int pad)
+{
+    const char *eq = strchr(line, '=');
+    size_t n = eq ? (size_t)(eq - line) : 0;
+    int i, v;
+
+    for (i = 0; i < ACTIONS; i++)
+        if (n && strlen(defaults[i].name) == n && !strncasecmp(line, defaults[i].name, n))
+            break;
+    if (i == ACTIONS)
+        return 0;
+    if (!pad) {
+        if ((v = SDL_GetKeyFromName(eq + 1)) == SDLK_UNKNOWN)
+            return 0;
+        unbind(v, PAD_NONE);
+        act[i].key = v;
+        act[i].key2 = 0;
+        return 1;
+    }
+    v = !SDL_strcasecmp(eq + 1, "lefttrigger") ? PAD_LT : !SDL_strcasecmp(eq + 1, "righttrigger") ? PAD_RT
+        : (int)SDL_GameControllerGetButtonFromString(eq + 1);
+    if (v < 0)
+        return 0;
+    unbind(0, v);
+    act[i].pad = v;
+    return 1;
+}
+
+static void bind(int key, int pad)
+{
+    unbind(key, pad);
     if (key == SDLK_DELETE) {
         act[listening].key = act[listening].key2 = 0;
         act[listening].pad = PAD_NONE;
