@@ -191,6 +191,11 @@ void w32_modal_leave(void);
 /* files (w32_kernel.c) */
 const char *w32_path(const char *winpath, int for_write);
 void w32_set_dirs(const char *game_dir, const char *user_dir);
+int w32_folder_ready(const char *dir);         /* there or made now, and writable */
+int w32_folder_exists(const char *dir);
+int w32_folder_has_files(const char *dir);
+void w32_remove_empty(const char *dir);
+int w32_copy_folder(const char *from, const char *to);
 int w32_list_dir(const char *winpattern, char ***names);
 
 /* between the game's Windows 3.1 and this (w16.c) */
@@ -213,9 +218,17 @@ void port_menu_refresh(HMENU bar);      /* before it opens */
 int port_event(const void *sdl_event);  /* 1: taken */
 void port_input_step(void);
 void port_settings_load(const char *dir);
-int port_setting(const char *name_value);       /* name=value */
+int port_setting(const char *name_value);       /* name=value, as in port.ini. 0: no such setting */
+void port_set_value(const char *name, int v);
+int port_bind(const char *action_name, int pad);        /* bite=F, or a gamepad's button; 0: not one */
+void port_settings_once(void);  /* what was set since loading is for this run, and isn't written to port.ini */
+int option_set(const char *option, const char *arg);    /* options.c. 0: not a setting, -1: arg is wrong */
+int option_size(const char *arg, int *w, int *h);
+void option_help(void);
+void option_version(void);
 void port_controls(HWND owner); /* the Controls dialog (w32_dialog.c) */
 int port_action_count(void);
+const char *port_action_name(int i);
 const char *port_action_text(int i, char *buf, int n);
 void port_action_listen(int i); /* the next key or button becomes this action's; -1: stop */
 int port_action_listening(void);
@@ -250,9 +263,9 @@ extern PortSettings port_settings;
 
 /* the window (display.c) */
 extern int port_headless;               /* there is none, for tests */
-int display_open(int scale, int full);  /* scale 0: what fits. 0: failed */
+int display_open(int scale, int w, int h, int full);    /* w 0: by scale; that 0: what fits. 0: failed */
 void display_resize(int w, int h);
-void display_shape(void);               /* port_settings.shape was chosen: the window takes it */
+void display_shape(int centre);         /* port_settings.shape was chosen: the window takes it */
 int display_save(const char *path);     /* a .bmp; 0: failed */
 void port_present(void);
 void port_textures_lost(void);

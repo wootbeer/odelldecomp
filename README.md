@@ -12,6 +12,7 @@ your own copy of the game.
 - Native widescreen for any display, full screen, scaling, filters and smooth text
 - Gamepad, touch and keyboard controls, all keys and buttons changeable
 - Save states, rewind and fast-forward
+- Portable: everything stays in the program's folder
 
 The decompile is finished: the source in `decomp/match` builds the original ODELL.EXE, byte for byte. The port is new, so
 expect a bug or two; [tell us](https://github.com/wootbeer/odelldecomp/issues) when you find one. It has been played on
@@ -31,8 +32,7 @@ since 1994 is in [CHANGELOG.md](CHANGELOG.md).
   `https://github.com/wootbeer/odelldecomp`.
 
 ## Playing
-Put the game files (below) in a `gamefiles` folder next to the program and start it. Saved games go to your user
-folder. Building it yourself: [docs/PORT.md](docs/PORT.md).
+Put the game files (below) in a `gamefiles` folder next to the program and start it. Building it yourself: [docs/PORT.md](docs/PORT.md).
 
 The game starts as it was in 1994. Everything new is in the **Port** menu, and is remembered:
 
@@ -68,9 +68,28 @@ gamepad; Port > Touch buttons can also keep them always or never.
 
 **On Android** the game is saved when you leave it: Port > Load state > Automatic.
 
-**Saved games** (`.gam`) are the same files as the original's, so old ones still work, and the original can load new
-ones. On Windows they are in `%APPDATA%\Odell Down Under\SAVES`, on Linux in `~/.local/share/Odell Down Under/SAVES`:
-copy yours there (make the folder if there is none yet) and choose File > Load Game.
+**Saves and settings** are in the `userdata` folder next to the program (Windows and Linux), so you can move or copy the
+whole folder. For a new version, extract it over the old one, or copy `gamefiles` and `userdata` to the new folder. If the
+program's folder can't be written to, they are in `%APPDATA%\Odell Down Under` or `~/.local/share/Odell Down Under`.
+
+**Saved games** (`.gam`) are the same files as the original's, so old ones still work, and the original can load new ones.
+Copy yours to `userdata/SAVES` (make the folder if there is none yet) and choose File > Load Game.
+
+**Command line**: nearly every setting has an option, for that run only. `--help` lists them all.
+
+    OdellDownUnder --fullscreen --widescreen native --view scrolling --volume 80
+
+| Option | |
+|---|---|
+| `--game DIR`, `--data-dir DIR` | the folders of the game's files, and of saves and settings |
+| `--fullscreen`, `--windowed`, `--size 1280x720`, `--scale 2` | the window |
+| `--view screen\|scrolling\|whole`, `--camera 1-5` | the reef |
+| `--widescreen off\|sides\|native`, `--aspect window\|4:3\|16:10\|16:9\|21:9\|32:9` | wide and tall displays |
+| `--scaling sharp\|smooth\|whole`, `--filter none\|scanlines\|monitor`, `--smooth-text on\|off` | the picture |
+| `--smooth-motion`, `--blend-seams`, `--mark-fish` `on\|off` | the large reef |
+| `--menu-bar show\|hide`, `--touch auto\|always\|hidden` | what is on the screen |
+| `--speed 1-100`, `--volume`, `--sounds`, `--music` `0-100` | speed and sound |
+| `--key bite=F`, `--button bite=x` | keys and gamepad buttons |
 
 More: [docs/PORT.md](docs/PORT.md) for the port, [docs/DECOMP.md](docs/DECOMP.md) for the decompile and its tools, and
 [docs/NOTES.md](docs/NOTES.md) for how the game works.

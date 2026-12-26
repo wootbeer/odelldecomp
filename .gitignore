@@ -32,7 +32,9 @@ borlandc/
 *.[Ll][Ii][Bb]
 *.[Mm][Aa][Pp]
 
-# save states, crash dumps and logs
+# the player's saves and settings, crash dumps and logs
+userdata/
+userdata.new/
 *.ods
 *.dmp
 core

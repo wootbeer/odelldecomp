@@ -1,6 +1,21 @@
 Changelog
 =========
 
+0.4.0
+-----
+### Added
+- Options for nearly every setting on the command line, such as `--widescreen native --aspect 16:9 --view scrolling`. They
+  are for that run only. `--help` lists them
+
+### Changed
+- Portable: on Windows and Linux saves and settings are in a `userdata` folder next to the program. What 0.3.0 saved in your
+  user folder is copied there at the first start, and stays where it was too. `--data-dir` chooses another folder
+- The window opens in the shape chosen for the picture
+
+### Fixed
+- `--set` and `--speed` no longer end up in the settings file
+- On Windows the program's folder can have letters of any language in its name
+
 0.3.0
 -----
 The first release. Everything here is compared with the original game of 1994.

@@ -1,2 +1,5 @@
 /* the program's icon, which its window gets too; tools/mkicon.py draws it */
 1 ICON "odell.ico"
+
+/* 24: a manifest */
+1 24 "odell.manifest"
