@@ -1146,6 +1146,8 @@ void w32_post_char(int c)
     w32_PostMessage(key_target(), WM_CHAR, (WPARAM)c, 1);
 }
 
+static int close_later;         /* the window's X was pressed before the game could take it */
+
 void w32_pump_events(void)
 {
     SDL_Event e;
@@ -1156,7 +1158,12 @@ void w32_pump_events(void)
             continue;
         switch (e.type) {
         case SDL_QUIT:
-            w32_PostMessage(w32_main_window, WM_CLOSE, 0, 0);
+            if (!Game_Ready())
+                close_later = 1;        /* behind the logo */
+            else if (w32_menu_tracking())
+                w32_menu_quit();
+            else
+                w32_PostMessage(w32_main_window, WM_CLOSE, 0, 0);
             break;
         case SDL_KEYDOWN:
         case SDL_KEYUP: {
@@ -1256,14 +1263,31 @@ static HWND next_paint(void)
     return p;
 }
 
+/* Shows the picture, but not one with a window that has yet to paint itself, such as a menu that has just opened:
+ * what is under it would flash. Unless that takes long. */
+static void show(void)
+{
+    static Uint32 last;
+    Uint32 now = SDL_GetTicks();
+
+    if (next_paint() && now - last < 100)
+        return;
+    last = now;
+    port_present();
+}
+
 BOOL w32_PeekMessage(MSG *m, HWND h, UINT lo, UINT hi, UINT flags)
 {
     HWND p;
 
     (void)h, (void)lo, (void)hi;
-    port_present();
+    show();
     script_step();
     w32_pump_events();
+    if (close_later && Game_Ready() && !w32_modal()) {
+        close_later = 0;
+        w32_PostMessage(w32_main_window, WM_CLOSE, 0, 0);
+    }
     if (!next_paint())          /* painting goes first, or on a slow machine the timers leave no time for it */
         w16_timers();
     w16_music_poll();
@@ -1271,6 +1295,10 @@ BOOL w32_PeekMessage(MSG *m, HWND h, UINT lo, UINT hi, UINT flags)
         *m = queue[qhead];
         if (m->message == WM_NULL) { /* for a window that has gone */
             qhead = (qhead + 1) % QUEUE;
+            continue;
+        }
+        if (m->message == WM_CLOSE && m->hwnd == w32_main_window && w32_modal()) {
+            qhead = (qhead + 1) % QUEUE;    /* as in Windows, a window can't be closed under its dialog */
             continue;
         }
         if (flags & PM_REMOVE)
