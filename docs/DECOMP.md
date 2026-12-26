@@ -13,7 +13,7 @@ Decomp
 The names are ours, chosen from what the code does; the original's are lost. The matching C and the port use the same
 ones.
 
-More: [NOTES.md](NOTES.md) (how the original works), [MATCHING.md](MATCHING.md), [PLAN.md](PLAN.md).
+More: [NOTES.md](NOTES.md) (how the original works), [MATCHING.md](MATCHING.md).
 
 Tools
 -----

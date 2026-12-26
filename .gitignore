@@ -18,12 +18,19 @@ gamefiles/
 *.rar
 *.sf2
 
-# screenshots of the game
+# pictures and sounds taken from the game, and screenshots; only the port's own icons belong here
 *.[Bb][Mm][Pp]
+*.[Dd][Ii][Bb]
+*.png
+!res/*.png
+!android/app/src/main/res/**/*.png
 
 # the original compiler: never committed either
 bc31/
 borlandc/
+*.[Oo][Bb][Jj]
+*.[Ll][Ii][Bb]
+*.[Mm][Aa][Pp]
 
 # save states, crash dumps and logs
 *.ods
@@ -37,6 +44,8 @@ build-*/
 dist/
 *.apk
 *.aab
+*.apks
+*.idsig
 __pycache__/
 *.pyc
 

@@ -6,19 +6,20 @@ the Steam Deck and Android.
 Unofficial fan project, not affiliated with the rights holders. **No game files are included.** You need
 your own copy of the game.
 
-## Status
-The decompile is finished: the source in `decomp/match` builds the original ODELL.EXE, byte for byte. The port
-plays the whole game; it is new, so expect bugs.
-- [x] The original mapped: every function found, the resource formats read
-- [x] Byte-matching C: the whole EXE is identical
-- [x] Port: all game modes, the field guide, saved games, sound and music, any window size, full screen (F11)
-- [x] The whole reef as one large or scrolling screen, if you want it
-- [x] Gamepad, own keys, save states, rewind, fast-forward, picture and volume settings
-- [x] Android, with touch controls. New: tried in an emulator (Android 9), not on a real device yet
+## Features
+- The whole game: every mode, the field guide, saved games, sound and music
+- The reef as one large or scrolling screen, if you want it
+- Native widescreen for any display, full screen, scaling, filters and smooth text
+- Gamepad, touch and keyboard controls, all keys and buttons changeable
+- Save states, rewind and fast-forward
+
+The decompile is finished: the source in `decomp/match` builds the original ODELL.EXE, byte for byte. The port is new, so
+expect a bug or two; [tell us](https://github.com/wootbeer/odelldecomp/issues) when you find one. It has been played on
+Windows and Android; the Steam Deck has not been tried yet.
 
 ## Download
-Get the latest version from [Releases](https://github.com/wootbeer/odelldecomp/releases) (none yet: until then, a build
-from [Actions](https://github.com/wootbeer/odelldecomp/actions)). What changed is in [CHANGELOG.md](CHANGELOG.md).
+Get the latest version from [Releases](https://github.com/wootbeer/odelldecomp/releases). What is new, changed and fixed
+since 1994 is in [CHANGELOG.md](CHANGELOG.md).
 
 - **Windows**: the `windows-x64` download. Extract it, copy the game files (below) into `gamefiles`, start `OdellDownUnder.exe`.
 - **Linux**: the `linux-x64` download, the same way. It needs nothing installed.
@@ -52,11 +53,13 @@ The game starts as it was in 1994. Everything new is in the **Port** menu, and i
 
 Port > Controls changes the keys and buttons.
 
-**On a wide or tall display** Port > Picture > Widescreen > Native lets the living reef go on around the screen you are in,
-at 16:9, 16:10, ultrawide or any other size of the window. The view changes when your fish leaves the picture. The default,
-Darker sides, has only the painting there, as nothing outside the screen was seen in 1994; Off leaves it black. The scrolling
-and the whole reef show more of the reef with either. Below that you can choose the picture's shape, from 4:3 to 32:9.
-Port > Hide the menu bar gives the reef that room too while you play: F10, Alt, or Start on a gamepad opens the menu.
+**On a wide or tall display** choose how to fill it in Port > Picture > Widescreen:
+- **Native**: the living reef goes on around the screen you are in. The view changes when your fish leaves the picture.
+- **Darker sides** (the default): only the painting goes on, as nothing outside the screen was seen in 1994.
+- **Off**: black bars.
+
+The picture's shape, from 4:3 to 32:9, is in the same menu. Port > Hide the menu bar gives the reef that room too while you
+play: F10, Alt, or Start on a gamepad opens the menu.
 
 **On a touch screen** the fish follows your finger: tap a creature to bite it, spread or pinch two fingers to move
 the camera. The round buttons are Reef (the whole reef), Faster, Rewind, Special (your fish's ability), Bite (the nearest
@@ -69,7 +72,7 @@ gamepad; Port > Touch buttons can also keep them always or never.
 ones. On Windows they are in `%APPDATA%\Odell Down Under\SAVES`, on Linux in `~/.local/share/Odell Down Under/SAVES`:
 copy yours there (make the folder if there is none yet) and choose File > Load Game.
 
-See [docs/PLAN.md](docs/PLAN.md), [docs/DECOMP.md](docs/DECOMP.md) for the tools and
+More: [docs/PORT.md](docs/PORT.md) for the port, [docs/DECOMP.md](docs/DECOMP.md) for the decompile and its tools, and
 [docs/NOTES.md](docs/NOTES.md) for how the game works.
 
 ## Game Files
@@ -102,5 +105,8 @@ Copy these from the game's `ODELL` folder into `gamefiles`:
   [licenses](licenses)
 
 ## License
-The project's own code is GPL-3.0; see [COPYING](COPYING). The game itself remains the property of its
-rights holders.
+Copyright (C) 2026 wootbeer. The project's own code is free software under the GNU GPL, version 3; see [COPYING](COPYING).
+The libraries and the font in it keep their own licenses, in [licenses](licenses).
+
+Odell Down Under itself, and what the decompiled source has of it, remains the property of its rights holders. The project
+claims no rights to it.

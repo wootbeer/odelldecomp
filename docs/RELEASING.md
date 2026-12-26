@@ -20,14 +20,15 @@ Obtainium, take a higher `versionCode` as an update, so every release needs a hi
 
 To release:
 
-1. Put the new version in `VERSION` (for example `0.2.0`) and commit it on `main`.
+1. Put the new version in `VERSION` (for example `0.4.0`) and what is new in `CHANGELOG.md` under the same number (it is
+   the release's text), and commit them on `main`.
 2. Tag that commit `v` and the version, and push the tag:
 
    ```
    git checkout main
    git pull
-   git tag v0.2.0
-   git push origin v0.2.0
+   git tag v0.4.0
+   git push origin v0.4.0
    ```
 
 The release job checks that the tag matches `VERSION`, and stops if it does not.

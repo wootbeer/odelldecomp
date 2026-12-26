@@ -8,6 +8,7 @@ A=$2
 D=$3
 HERE=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$D"
+rm -f "$D/OdellDownUnder-$V-"*       # zip would add to an old one
 D=$(cd "$D" && pwd)
 
 # one desktop download: the program, README, licenses, START-HERE.txt and an empty gamefiles folder
