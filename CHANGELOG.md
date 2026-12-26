@@ -1,6 +1,14 @@
 Changelog
 =========
 
+0.4.1
+-----
+### Fixed
+- Closing the window while a menu is open, or a second time while the game asks about saving, left a game that did nothing
+  and couldn't be closed. Now the menu closes first, and the question stays until it is answered
+- Closing the window during the opening logo works
+- No more flash of green under a menu that opens during a game
+
 0.4.0
 -----
 ### Added

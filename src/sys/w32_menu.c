@@ -220,10 +220,17 @@ static struct {
     int sel[MAX_DEPTH];
     int active, keyboard;
     UINT chosen;
+    int quit;                   /* the program is to close */
     HWND old_focus;
 } T;
 
 int w32_menu_tracking(void) { return T.active; }
+
+void w32_menu_quit(void)
+{
+    T.active = 0;
+    T.quit = 1;
+}
 
 /* the bar items' extents, in the bar, which is `bar` wide. From an item with MF_HELP on they stand at its right end. */
 static int bar_item_x(HDC dc, HMENU m, int i, int bar, int *w)
@@ -760,7 +767,9 @@ void w32_menu_track(HWND owner, int item, int keyboard, int ch)
     T.active = 0;
     close_from(0);
     w32_ReleaseCapture();
-    chosen = T.chosen;
+    chosen = T.quit ? 0 : T.chosen;
+    if (T.quit)                 /* only now: the menu's loop needs the window */
+        w32_PostMessage(owner, WM_CLOSE, 0, 0);
     owner->u.win.needs_paint = 1;
     w32_InvalidateRect(owner, NULL, FALSE);
     if (T.old_focus && w32_IsWindow(T.old_focus))
