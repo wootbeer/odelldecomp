@@ -348,5 +348,3 @@ int w32_MulDiv(int a, int b, int c)
     return (int)v;
 }
 
-/* Microsoft C's rand: the game scales it by 32768 */
-static unsigned long rand_state = 1;

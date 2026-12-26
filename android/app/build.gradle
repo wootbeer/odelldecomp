@@ -32,6 +32,9 @@ android {
         }
     }
 
+    // the licenses go into the APK too
+    sourceSets.main.assets.srcDirs += layout.buildDirectory.dir('legal').get().asFile
+
     externalNativeBuild {
         cmake {
             path '../../CMakeLists.txt'
@@ -66,3 +69,10 @@ android {
         abortOnError false
     }
 }
+
+tasks.register('legal', Copy) {
+    from(rootProject.file('../COPYING'))
+    from(rootProject.file('../licenses')) { into 'licenses' }
+    into layout.buildDirectory.dir('legal')
+}
+preBuild.dependsOn 'legal'
